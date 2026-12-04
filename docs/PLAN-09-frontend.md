@@ -9,7 +9,7 @@
 > staged. Ativar: `bash scripts/instalar-hooks.sh`. O agente atualiza; você só revisa o diff.
 
 1. Mudar o status da tela na tabela abaixo (⬜ → 🟨 em andamento → ✅ feita).
-2. Acrescentar uma linha no **Registro**: `cd frontend && npm run plano:registro -- --escrever` gera a linha
+2. Acrescentar uma linha no **Registro**: `node scripts/living-doc-log.mjs --write` gera a linha
    a partir do git; complete com "Pendente: ..." se houver. É **uma linha por branch**: rodar de novo
    substitui a anterior e preserva o "Pendente:". Antes do merge, rode de novo com tudo commitado
    (commit `docs: registro`).
@@ -176,16 +176,16 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   `KpiCard`/`ProgressBar`. Guia: `.claude/rules/frontend-design.md`. Do protótipo vem só a aparência; conteúdo é do SPEC.
 - **Só desktop web** (SPEC §10): sem layout mobile; larguras de referência 1440px e 1280px. (O guia de design
   chegou a pedir 390px por engano; corrigido após a rodada supervisionada do Fechamento.)
-- Verificação visual no loop: `design-reviewer` compara a captura da tela (`scripts/capturar-tela.mjs` + mocks do
+- Verificação visual no loop: `design-reviewer` compara a captura da tela (`scripts/capture-screen.mjs` + mocks do
   tester em `frontend/e2e/mocks/`) com a referência.
 - Pendência de ambiente: o registro do shadcn (`ui.shadcn.com`) é bloqueado na sessão de nuvem; `table`/`tabs`/`alert`
   foram escritos a partir do código padrão do shadcn. Rodar agentes à noite na nuvem exige resolver isso
   (liberar o domínio ou rodar no Mac).
-- **Execução noturna no Mac do usuário** (decisão out/2026; a nuvem não tem .NET/NuGet/shadcn/`gh`): `scripts/noite.sh`
-  via launchd roda `claude -p "/ciclo-tela <tela>"` com `KHAZ_NOITE=1`, limites de tempo/turnos/custo e 1 retomada pelo
-  estado em `.noite/atual.json`; o agente não dá push (hook `guarda-noite.sh`), o script faz push + PR no fim.
-  Fila em `noite.fila`. Guia: `docs/NOITE.md`.
-- Entrega de tela autônoma pela skill `ciclo-tela`: builder ↔ tester em loop (tester nunca corrige produção,
+- **Execução noturna no Mac do usuário** (decisão out/2026; a nuvem não tem .NET/NuGet/shadcn/`gh`): `scripts/run-unattended.sh`
+  via launchd roda `claude -p` com a skill `delivery-cycle` e `TRELLIS_UNATTENDED=1`, limites de tempo/turnos/custo e 1 retomada pelo
+  estado em `.trellis/run/current.json`; o agente não dá push (hook `guard-unattended`), o script faz push + PR no fim.
+  Fila em `noite.fila`. Guia: `docs/NOITE.md`. (Desde dez/2026 vem do Trellis; antes era `noite.sh`.)
+- Entrega de tela autônoma pela skill `delivery-cycle`: builder ↔ tester em loop (tester nunca corrige produção,
   builder nunca mexe nos testes do tester), máx. 3 rodadas, escala ao usuário em divergência/sem progresso.
 - Interfaces/tipos da API em `src/interfaces/`; componente só tem a interface das próprias props; um
   componente por arquivo; ordem fixa dentro do componente (`.claude/rules/frontend-componentes.md`).
@@ -195,7 +195,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - Sessão/auth em `src/auth/` (usada por várias telas); `modules/auth/` só tem a tela de login.
 - Node 20.19+ (ou 22.12+) por causa do Vite 8.
 - Uma branch por tela (`feat/<tela>`); nunca commitar direto na `main`.
-- Atualização do plano é travada no commit (hook versionado) e o Registro é gerado do git (`plano:registro`).
+- Atualização do plano é travada no commit (hook versionado) e o Registro é gerado do git (`scripts/living-doc-log.mjs`).
 - Testes de rota passam pelo `renderApp` (helper) com MSW; endpoint não stubado derruba o teste.
 - **Aprovação de medição é do cliente** (decisão do dono; SPEC §5 item 4 e §8): o engenheiro gera, o cliente revisa e
   aprova para emitir a NF. `POST /medicoes/{id}/approve` usa a política `ClientOnly` (só `Client`; Admin/Master = 403)

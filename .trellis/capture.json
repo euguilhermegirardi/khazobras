@@ -1,0 +1,22 @@
+{
+  "frontendDir": "frontend",
+  "devCommand": [
+    "npm",
+    "run",
+    "dev"
+  ],
+  "base": "http://localhost:5173",
+  "api": "http://localhost:5285",
+  "sessionKey": "khazobras.session",
+  "session": {
+    "token": "token-sintetico",
+    "userId": "00000000-0000-0000-0000-000000000001",
+    "name": "Usuário $ROLE",
+    "email": "teste@example.com",
+    "role": "$ROLE"
+  },
+  "widths": [
+    1440,
+    1280
+  ]
+}

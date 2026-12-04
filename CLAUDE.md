@@ -10,17 +10,20 @@ frontend React em construção. O usuário (Guilherme) fala português — respo
   (consultar só para entender o porquê de uma decisão).
 - `docs/design/` — referência visual (HTML anonimizado do engenheiro + capturas): aparência, não funcionalidades.
   Guia: `.claude/rules/frontend-design.md`.
-- `docs/NOITE.md` — execução noturna no Mac (`scripts/noite.sh`, launchd, guardas em `.claude/hooks/`).
+- `docs/NOITE.md` — execução noturna no Mac (`scripts/run-unattended.sh`, launchd, guarda em `.claude/hooks/guard-unattended.sh`).
 - `docs/relatorios/` — relatório da manhã de cada ciclo de tela (modelo em `MODELO.md`, métricas no cabeçalho).
 - `docs/PLAN-09-frontend.md` — **plano vivo**: status por tela, lacunas do backend, decisões, registro.
 - `frontend/CLAUDE.md` — regras do front (carrega ao mexer em `frontend/`).
-- `.claude/rules/` — convenções por caminho (backend, banco, componentes e testes do front), sob demanda.
-- `.claude/agents/` — `backend-gap-filler`, `frontend-builder`, `frontend-tester`, `design-reviewer`, `security-reviewer`.
-- `.claude/skills/` — `ciclo-tela`, `novo-endpoint-backend`, `nova-tela-frontend`, `checagem-pre-commit`.
+- `.claude/rules/` — convenções por caminho, sob demanda. `khazobras-dominio.md` guarda o que é só deste projeto;
+  o resto (`dotnet-backend`, `postgres-dapper`, `secure-endpoints`, `react-testing`, `react-e2e`, `pull-requests`) vem do Trellis.
+- `.claude/agents/` e `.claude/skills/` — vêm do **Trellis** (`builder`, `tester`, `gap-filler`, `delivery-cycle`, `new-screen`,
+  `new-endpoint`, `pre-commit-check`, `close-and-pr`, `living-doc`, `unattended-mode`), exceto `design-reviewer` e
+  `security-reviewer`, que são deste projeto. Config do Trellis em `.trellis/` (plano vivo, ciclo, captura, execução noturna).
+  Para atualizar: `scripts/install.sh <este repo> --stack react --stack dotnet` a partir do clone do Trellis.
 
-Fluxo por tela (skill `ciclo-tela`, a sessão principal orquestra): lacuna? → `backend-gap-filler` →
-`frontend-builder` → `frontend-tester` → `design-reviewer` ⟲ (falhas voltam ao builder, máx. 3 rodadas, depois
-escala ao usuário) → `security-reviewer` (telas com escrita/restrição) → `checagem-pre-commit` → PR.
+Fluxo por tela (skill `delivery-cycle`, a sessão principal orquestra): lacuna? → `gap-filler` →
+`builder` → `tester` → `design-reviewer` ⟲ (falhas voltam ao builder, máx. 3 rodadas, depois
+escala ao usuário) → `security-reviewer` (telas com escrita/restrição) → `pre-commit-check` → `close-and-pr`.
 
 ## Estrutura
 
@@ -50,9 +53,10 @@ bash scripts/instalar-hooks.sh                                 # uma vez por clo
 Commit que mexe em telas (`frontend/src/modules/**`, exceto testes), `routes/AppRoutes.tsx`, `Program.cs` ou
 `database/schema/**` é bloqueado pelo hook se `docs/PLAN-09-frontend.md` não estiver junto.
 **Se bloquear, o agente resolve sozinho, sem esperar o usuário**: atualiza status/lacunas/decisões a partir
-do `git diff --cached`, roda `cd frontend && npm run plano:registro -- --escrever` (uma linha por branch),
-`git add docs/PLAN-09-frontend.md` e commita de novo. `SKIP_PLAN_CHECK=1` ou branch `wip/*` só se o
-usuário pedir. Antes do merge: `plano:registro -- --escrever` com tudo commitado + commit `docs: registro`.
+do `git diff --cached`, roda `node scripts/living-doc-log.mjs --write` (uma linha por branch no Registro),
+`git add docs/PLAN-09-frontend.md` e commita de novo. Não há variável que desligue a trava; branch `wip/*` só se o
+usuário pedir. Antes do merge: `node scripts/living-doc-log.mjs --write` com tudo commitado + commit `docs: registro`.
+Os gatilhos estão em `.trellis/living-doc.json`; a formatação (Prettier) é checada por `.githooks/pre-commit.d/10-prettier`.
 
 ## Commits e pull requests
 
@@ -98,9 +102,88 @@ renomeado para `.docx/.xlsx` com checagem fraca.
 ## Lacunas do backend
 
 O backend não cobre todo o SPEC. A lista e quais telas cada lacuna bloqueia estão no
-`docs/PLAN-09-frontend.md`. Ao esbarrar numa, implementar no backend (`backend-gap-filler`) antes da tela.
+`docs/PLAN-09-frontend.md`. Ao esbarrar numa, implementar no backend (`gap-filler`) antes da tela.
 
 ## Decisão em aberto
 
 Possível transformação em SaaS (multi-tenant, nome neutro). Adiada até depois do frontend — não iniciar
 sem o usuário pedir.
+
+<!-- trellis:begin commands-rule -->
+## Commands: one per call
+
+Applies always, and is mandatory in unattended runs.
+
+Run **one command per shell call**: no `&&`, `;`, `|`, `&`, `$(...)`, here-documents or redirection to a
+file. A compound command passes permission checks only if every part is allowed, and in an unattended
+run nobody is there to approve the rest.
+
+- Write files with the editor tools (Write/Edit), not with shell redirection.
+- Change directory by passing a path or a directory flag to the tool
+  (for example `npm --prefix <dir> run test`), not with `cd <dir> && ...`.
+- Before committing, run the project's formatter on the files you touched. A pre-commit hook may
+  reject files that are not formatted.
+<!-- trellis:end commands-rule -->
+
+<!-- trellis:begin report-contract -->
+## Agent report contract
+
+Every reviewing or testing agent ends its work with a report in this exact shape. The orchestrator
+parses the first line to decide what happens next, so the format is a contract, not a suggestion.
+
+### Shape
+
+```
+RESULT: GREEN | FAILURES | BLOCKED
+<one summary line with the facts the orchestrator needs: counts, commands run, artifacts>
+
+FAILURE 1
+- Type: <one of the types allowed for this agent>
+- Where: <test name, file, component or screen>
+- Scenario: <what the user does, or the data involved>
+- Expected: <behavior>  (Source: <spec section | project rule | rule file>)
+- Actual: <behavior or a short error message>
+- Hint: <likely file or line, without fixing it>
+```
+
+### Rules for `RESULT`
+
+- `GREEN`: everything passed and nothing needs attention.
+- `FAILURES`: at least one failure the builder can fix. The orchestrator sends the report back to the
+  builder.
+- `BLOCKED`: only failures that no builder can fix: the specification contradicts the backend, or the
+  environment could not run the checks. The orchestrator stops and escalates to the human.
+
+### Failure types
+
+Types are declared per agent so the orchestrator can route them. A sensible starting set:
+
+| Type | Raised by | Routed to |
+|---|---|---|
+| `feature-bug` | tester, design reviewer, security reviewer | builder |
+| `design` | design reviewer | builder |
+| `spec-backend-mismatch` | tester | human (`BLOCKED`) |
+| `environment` | any | human (`BLOCKED`) |
+
+### Honesty rules
+
+- **Never fake a result.** If a check could not run (for example end-to-end tests without a browser),
+  say `not run` and give the reason. A missing check is `BLOCKED` or reported as skipped, never "passed".
+- **Never weaken a check to make it pass.** Do not delete, skip or replace the expected value with the
+  actual one when the expectation comes from the specification, a project rule or a role test.
+- **Retest rounds:** run everything again and state which failures from the previous round disappeared,
+  which remain and which are new.
+- If nothing was found, say what was verified. Do not invent findings to look useful.
+
+### Variant for security findings
+
+A security reviewer replaces `FAILURE n` with `FINDING n` and adds:
+
+- `Severity: critical | high | medium | low`
+- `Confidence: confirmed | suspected, to verify`
+- `Attack scenario: <who does what and what they gain>`
+- `Suggested fix: <short>`
+
+Medium severity or above blocks the cycle and returns to the builder. Violating a written project
+security rule is at least medium, even with no impact today.
+<!-- trellis:end report-contract -->

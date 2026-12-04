@@ -1,66 +1,13 @@
 #!/usr/bin/env bash
-# Trava de commit: (1) arquivos staged de frontend/ e scripts/ formatados pelo Prettier;
-# (2) mudança que altera o estado do produto precisa levar o PLAN-09 junto.
-# Dispara quando entram no commit: telas (frontend/src/modules, exceto testes), rotas do front
-# (routes/AppRoutes.tsx), endpoints (Program.cs) ou scripts de banco (database/schema).
-# Liberado: merge commits, branches wip/*, e SKIP_PLAN_CHECK=1 (uso consciente).
+# Trellis pre-commit: secret scan, the living-document gate (a no-op without .trellis/living-doc.json), then the
+# project's own checks: every executable file in .githooks/pre-commit.d/ runs in name order (10-format, 20-lint, ...).
+# The installer never touches pre-commit.d, so project checks survive upgrades.
 set -euo pipefail
-
-PLAN="docs/PLAN-09-frontend.md"
-
-[ "${SKIP_PLAN_CHECK:-0}" = "1" ] && exit 0
-[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
-
-branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")"
-case "$branch" in wip/*) exit 0 ;; esac
-
-staged="$(git diff --cached --name-only --diff-filter=ACMRD)"
-
-# --- Formatação (Prettier, frontend/ e scripts/) ---------------------------------------------
-# Confere os arquivos staged (o conteúdo da árvore de trabalho). Não formata sozinho: o agente roda
-# `npm --prefix frontend run format` e commita de novo.
-formataveis="$(git diff --cached --name-only --diff-filter=ACMR \
-  | grep -E '^(frontend|scripts)/.*\.(ts|tsx|js|jsx|mjs|cjs|json|css|html)$' || true)"
-if [ -n "$formataveis" ]; then
-  PRETTIER="frontend/node_modules/.bin/prettier"
-  if [ ! -x "$PRETTIER" ]; then
-    echo "✋ Commit bloqueado: Prettier não instalado. Rode: npm --prefix frontend install" >&2
-    exit 1
-  fi
-  # shellcheck disable=SC2086
-  if ! nao_formatados="$(printf '%s\n' "$formataveis" | xargs "$PRETTIER" --list-different --ignore-unknown \
-      --ignore-path .prettierignore --ignore-path frontend/.gitignore 2>&1)"; then
-    {
-      echo "✋ Commit bloqueado: arquivos fora do padrão do Prettier:"
-      printf '%s\n' "$nao_formatados" | sed 's/^/  - /'
-      echo
-      echo "Agente: rode  npm --prefix frontend run format , confira o diff, git add  e commite de novo."
-    } >&2
-    exit 1
-  fi
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+"$here/scan-secrets.sh"
+"$here/living-doc-check.sh"
+if [ -d "$here/pre-commit.d" ]; then
+  for check in "$here"/pre-commit.d/*; do
+    if [ -f "$check" ] && [ -x "$check" ]; then "$check"; fi
+  done
 fi
-
-gatilhos="$(printf '%s\n' "$staged" | grep -E \
-  '^(frontend/src/modules/|frontend/src/routes/AppRoutes\.tsx$|backend/src/KhazObras\.Api/Program\.cs$|database/schema/)' \
-  | grep -vE '\.test\.tsx?$' || true)"
-
-[ -z "$gatilhos" ] && exit 0
-
-if printf '%s\n' "$staged" | grep -qx "$PLAN"; then
-  exit 0
-fi
-
-{
-  echo "✋ Commit bloqueado: mudou estado do produto, mas $PLAN não está neste commit."
-  echo
-  echo "Arquivos que dispararam a trava:"
-  printf '%s\n' "$gatilhos" | sed 's/^/  - /'
-  echo
-  echo "O que fazer (agente: faça sozinho, sem esperar o usuário):"
-  echo "  1. Atualize o status da tela / lacunas / decisões no $PLAN."
-  echo "  2. Gere a linha do Registro:  cd frontend && npm run plano:registro -- --escrever"
-  echo "  3. git add $PLAN  e commite de novo."
-  echo
-  echo "Não se aplica (ex.: só refactor)? Só o usuário decide usar SKIP_PLAN_CHECK=1 ou uma branch wip/*."
-} >&2
-exit 1
