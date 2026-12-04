@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Check do projeto (roda depois da varredura de segredos e do living-doc, pelo dispatcher .githooks/pre-commit):
+# arquivos staged de frontend/ e scripts/ precisam estar formatados pelo Prettier.
+set -euo pipefail
+
+# Liberado como antes: merge commits e branches wip/*.
+[ -f "$(git rev-parse --git-dir)/MERGE_HEAD" ] && exit 0
+case "$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo "")" in wip/*) exit 0 ;; esac
+
+# --- Formatação (Prettier, frontend/ e scripts/) ---------------------------------------------
+# Confere os arquivos staged (o conteúdo da árvore de trabalho). Não formata sozinho: o agente roda
+# `npm --prefix frontend run format` e commita de novo.
+formataveis="$(git diff --cached --name-only --diff-filter=ACMR \
+  | grep -E '^(frontend|scripts)/.*\.(ts|tsx|js|jsx|mjs|cjs|json|css|html)$' || true)"
+if [ -n "$formataveis" ]; then
+  PRETTIER="frontend/node_modules/.bin/prettier"
+  if [ ! -x "$PRETTIER" ]; then
+    echo "✋ Commit bloqueado: Prettier não instalado. Rode: npm --prefix frontend install" >&2
+    exit 1
+  fi
+  # shellcheck disable=SC2086
+  if ! nao_formatados="$(printf '%s\n' "$formataveis" | xargs "$PRETTIER" --list-different --ignore-unknown \
+      --ignore-path .prettierignore --ignore-path frontend/.gitignore 2>&1)"; then
+    {
+      echo "✋ Commit bloqueado: arquivos fora do padrão do Prettier:"
+      printf '%s\n' "$nao_formatados" | sed 's/^/  - /'
+      echo
+      echo "Agente: rode  npm --prefix frontend run format , confira o diff, git add  e commite de novo."
+    } >&2
+    exit 1
+  fi
+fi

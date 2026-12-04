@@ -8,3 +8,7 @@ frontend/coverage/
 frontend/playwright-report/
 frontend/test-results/
 frontend/package-lock.json
+
+# Arquivos gerenciados pelo Trellis (atualizados pelo instalador; não formatar)
+scripts/capture-screen.mjs
+scripts/living-doc-log.mjs

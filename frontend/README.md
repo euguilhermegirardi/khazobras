@@ -26,4 +26,4 @@ A API precisa estar no ar (`dotnet run --project src/KhazObras.Api`, na pasta `b
 
 Esqueleto pronto: cliente de API (`services/apiClient.ts`), sessão em `sessionStorage`, login,
 guardas de rota por papel e layouts vazios de cliente e admin. As telas entram uma a uma, seguindo
-a skill `nova-tela-frontend`.
+a skill `new-screen`.
