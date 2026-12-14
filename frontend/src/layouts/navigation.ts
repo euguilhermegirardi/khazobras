@@ -10,8 +10,11 @@ import {
   LayoutGrid,
   type LucideIcon,
   Ruler,
+  Users,
   Wallet,
 } from 'lucide-react';
+import { MASTER_ROLES } from '@/auth/roles';
+import type { Role } from '@/interfaces/auth';
 
 /**
  * Itens da sidebar por visão. Ordem e nomes: SPEC §5 (cliente) e §6 (admin).
@@ -25,6 +28,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Marca ativo só no caminho exato (para a "home" de um bloco). */
   end?: boolean;
+  /** Papéis que veem o item; sem a lista, todos os papéis da visão. Só reflete o backend, não é controle de acesso. */
+  roles?: readonly Role[];
 }
 
 export interface NavConfig {
@@ -63,8 +68,9 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Projetos', to: '/admin/obras/:obraId/projetos', icon: FolderOpen },
     { label: 'Relatório ao cliente', to: '/admin/obras/:obraId/relatorio-ao-cliente', icon: FileText },
   ],
-  // Itens da empresa (Pipeline, Rentabilidade, Histórico, Administração) entram com as suas telas.
-  empresa: [],
+  // Itens da empresa (Pipeline, Rentabilidade, Histórico, Administração) entram com as suas telas (ordem do SPEC §6:
+  // Gestão de usuários, item 20, vem antes de Administração, item 21).
+  empresa: [{ label: 'Gestão de usuários', to: '/admin/usuarios', icon: Users, roles: MASTER_ROLES }],
 };
 
 export const EMPRESA = { nome: 'Khaz Engenharia', sub: 'Gestão geral', icon: Building2 };

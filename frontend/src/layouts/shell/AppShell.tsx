@@ -32,6 +32,8 @@ export const AppShell = ({ nav, obraRoute, topbarActions }: AppShellProps) => {
   const obraId = obraMatch?.params.obraId;
   const resolve = (to: string) => (obraId ? to.replace(':obraId', obraId) : to);
   const EmpresaIcon = EMPRESA.icon;
+  // Itens com `roles` só aparecem para esses papéis (o bloco some se não sobrar item).
+  const empresaItens = nav.empresa.filter((item) => !item.roles || (session && item.roles.includes(session.role)));
 
   // Return
   return (
@@ -58,11 +60,11 @@ export const AppShell = ({ nav, obraRoute, topbarActions }: AppShellProps) => {
             </SidebarBlock>
           )}
 
-          {nav.empresa.length > 0 && (
+          {empresaItens.length > 0 && (
             <>
               {obraId && nav.obra.length > 0 && <div className="mx-3.5 my-2.5 border-t border-sidebar-border" />}
               <SidebarBlock title={EMPRESA.nome} subtitle={EMPRESA.sub} icon={EmpresaIcon} tone="empresa">
-                {nav.empresa.map((item) => (
+                {empresaItens.map((item) => (
                   <SidebarLink key={item.to} item={item} to={resolve(item.to)} tone="empresa" />
                 ))}
               </SidebarBlock>

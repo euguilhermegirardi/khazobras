@@ -2,7 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { homePathFor } from '@/auth/homePath';
 import { useAuth } from '@/auth/useAuth';
 import { LoginPage } from '@/modules/auth/LoginPage';
-import { ADMIN_ROLES, CLIENT_ROLES } from '@/auth/roles';
+import { ADMIN_ROLES, CLIENT_ROLES, MASTER_ROLES } from '@/auth/roles';
 import { ContratosPage } from '@/modules/contratos/pages/ContratosPage';
 import { ContratosAdminPage } from '@/modules/contratos-admin/pages/ContratosAdminPage';
 import { CronogramaPage } from '@/modules/cronograma/pages/CronogramaPage';
@@ -25,6 +25,7 @@ import { RelatorioAdminDetalhePage } from '@/modules/relatorio-mensal-admin/page
 import { RelatorioAdminListaPage } from '@/modules/relatorio-mensal-admin/pages/RelatorioAdminListaPage';
 import { RelatorioAdminNovoPage } from '@/modules/relatorio-mensal-admin/pages/RelatorioAdminNovoPage';
 import { RelatorioMensalPage } from '@/modules/relatorio-mensal/pages/RelatorioMensalPage';
+import { UsuariosAdminPage } from '@/modules/usuarios-admin/pages/UsuariosAdminPage';
 import { AdminLayout, ClientLayout } from '@/layouts/RoleLayouts';
 import { AdminObraDashboardPage, ForbiddenPage, NotFoundPage } from './pages';
 import { ProtectedRoute } from './ProtectedRoute';
@@ -104,6 +105,11 @@ export const AppRoutes = () => {
             path="/admin/obras/:obraId/relatorio-ao-cliente/:relatorioId"
             element={<RelatorioAdminDetalhePage />}
           />
+
+          {/* Só Master (SPEC §6 item 20): Admin cai em /sem-permissao. O backend também exige MasterOnly. */}
+          <Route element={<ProtectedRoute allow={MASTER_ROLES} />}>
+            <Route path="/admin/usuarios" element={<UsuariosAdminPage />} />
+          </Route>
         </Route>
       </Route>
 
