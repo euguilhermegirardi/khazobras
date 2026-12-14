@@ -22,7 +22,7 @@ export const NotificacaoItem = ({ notificacao, onOpen }: NotificacaoItemProps) =
         onClick={() => onOpen(notificacao)}
         className={cn(
           'flex items-start gap-2.5 rounded-md px-2.5 py-2 text-[13px] outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
-          naoLida && 'bg-info-soft text-info-soft-foreground hover:bg-info-soft',
+          naoLida && 'bg-info-soft text-info-soft-foreground hover:bg-info/25',
         )}
       >
         <span

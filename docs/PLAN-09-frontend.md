@@ -982,6 +982,9 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     `components/ui/popover.tsx` escrito à mão no padrão do `dialog.tsx` (new-york-v4, tokens do tema). **Reconciliar um dia** com `npx shadcn@latest add popover` (deve gerar o mesmo arquivo).
   - **DECISÃO A CONFIRMAR (Guilherme):** a regra 6 do CLAUDE.md diz que a única escrita do cliente é aprovar medição. Marcar notificação como lida é uma escrita do cliente sobre o próprio estado,
     permitida pelo backend (só da dona; 403/404 caso contrário). Foi implementada; confirmar que esta exceção vale e atualizar a regra 6 (CLAUDE.md raiz e `frontend/CLAUDE.md` item 8) se sim.
+  - **Ajustes da revisão de design (rodada 1):** badge usa `border-danger bg-danger-soft text-danger-soft-foreground` (antes branco sobre `bg-danger`, 3,9:1 no escuro; agora 8,98:1 claro e 8,04:1 escuro,
+    borda `danger` vs card 7,07:1 e 4,25:1); hover do item não lido é `hover:bg-info/25` (muda de fato; texto `info-soft-foreground` 6,69:1 claro e 5,65:1 escuro); a lista tem `px-1 py-1` para o anel de foco
+    (3px) não ser cortado pelo `overflow-y-auto`, inclusive no primeiro e no último item.
   - **Teste:** `test/server.ts` ganhou um handler inicial de `GET /notificacoes/minhas` (lista vazia), porque toda tela do cliente passa a buscar as notificações e o MSW está com `onUnhandledFrame: 'error'`.
     `server.use(...)` sobrescreve. Nenhum teste existente foi alterado.
   - **Risco anotado:** o backend filtra por usuário, não por obra; notificação de obra a que o cliente perdeu acesso ainda aparece, e o clique leva a uma rota que o backend recusa (403, tela "sem permissão").
@@ -989,7 +992,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Registro
 
-- 2026-12-14 — `feat/notificacoes-cliente`: (no commits yet; describe what is staged). Files: other (1), front (5), front/rotas-layouts (3), modules/notificacoes (5).
+- 2026-12-14 — `feat/notificacoes-cliente`: feat(notificacoes): sino de notificações no topbar do cliente; test: notificações do cliente (sino no topbar) - componente, limite, e2e e mock de captura. Files: other (1), front (7), front/rotas-layouts (3), modules/notificacoes (7).
 - 2026-12-04 — `chore/adotar-trellis`: Adota o Trellis no KhazObras. Files: infra (51), other (3), docs (2), front (3).
 - 2026-11-23 — `feat/relatorio-editor-markdown`: feat(relatorio): funções puras de edição Markdown e texto simples para prévias; feat(relatorio): componente MarkdownTexto seguro (sem HTML cru, links nem imagens) no cartão do relatório; feat(relatorio-mensal-admin): editor Markdown simples com barra, abas Escrever/Pre-visualizar e resumo em texto simples; docs: registro; fix(relatorio): resumo em texto simples remove negrito com itálico dentro e link com parênteses; test(relatorio): casos adversariais do editor Markdown, limite de 20000, caracteres proibidos e envio cru; test: casos adversariais do editor Markdown (parcial); fix(relatorio): texto patológico e entidades bidi não derrubam nem enganam a tela; test(e2e): relatorio admin cobre editor Markdown (foco, seleção, atalhos, abas, emoji, envio cru); test(relatorio): texto cru (aninhamento extremo), listas por recuo e entidades bidi no editor e no cartao; test(e2e): relatorio barra de formatação, prévia igual ao cliente, envio cru e visão do cliente sem HTML/links/imagens; docs: relatorio da manha, backlog e capturas do editor Markdown. Arquivos: docs (20), front (15), front/rotas-layouts (1), modules/relatorio-mensal-admin (9), modules/relatorio-mensal (1).
 - 2026-11-23 — `feat/projetos-nome-sem-extensao`: feat(projetos-admin): editar documento altera so o nome, com a extensao fixa. Arquivos: front (1), modules/projetos-admin (6).

@@ -39,7 +39,7 @@ export const NotificacoesBell = () => {
             <span
               data-testid="notificacoes-badge"
               aria-hidden
-              className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] leading-none font-semibold text-primary-foreground"
+              className="absolute -top-1.5 -right-1.5 flex h-4 min-w-4 items-center justify-center rounded-full border border-danger bg-danger-soft px-1 text-[10px] leading-none font-semibold text-danger-soft-foreground"
             >
               {badge}
             </span>
@@ -66,7 +66,7 @@ export const NotificacoesBell = () => {
           <p className="px-2.5 pb-3 text-[13px] text-muted-foreground">Você não tem notificações.</p>
         )}
         {data && ordenadas.length > 0 && (
-          <ul aria-label="Lista de notificações" className="flex max-h-96 flex-col gap-1 overflow-y-auto">
+          <ul aria-label="Lista de notificações" className="flex max-h-96 flex-col gap-1 overflow-y-auto px-1 py-1">
             {ordenadas.map((notificacao) => (
               <NotificacaoItem key={notificacao.id} notificacao={notificacao} onOpen={handleOpen} />
             ))}
