@@ -10,6 +10,8 @@
     "npm --prefix frontend run format:check",
     "npm --prefix frontend run lint",
     "npm --prefix frontend run typecheck",
-    "npm --prefix frontend run test"
+    "npm --prefix frontend run test",
+    "dotnet build backend/KhazObras.slnx",
+    "dotnet test backend/tests/KhazObras.Security.Tests"
   ]
 }
