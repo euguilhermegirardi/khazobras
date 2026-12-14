@@ -47,7 +47,7 @@ da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
 ### Visão admin/master (SPEC §6), na ordem sugerida
 
 Bloco A: acesso e contas
-- [ ] 20. Gestão de usuários (somente master). Lacunas: `GET /users/{id}`, desativar usuário.
+- [ ] 20. Gestão de usuários (somente master). Backend pronto em `feat/usuarios-admin` (sem SQL novo; não compilado na nuvem: `dotnet build` + `dotnet test` no Mac). A tela consome (todas Master, contrato em `backend/docs/API.md` > Módulo Usuários): `GET /users` (lista), `POST /users` (201; 409 e-mail repetido; 400 senha fraca), `GET /users/{id}` (usuário + `obras: [{id, nome}]`; 404), `PATCH /users/{id}/ativo` com `{ isActive }` (204; 404; 400 sem o campo; **409** ao desativar a si mesmo ou o último Master ativo), `POST /users/{userId}/obras/{obraId}` (204 idempotente; 404 usuário/obra) e `DELETE /users/{userId}/obras/{obraId}` (204; 404 sem vínculo). Obras para o seletor de vínculo: `GET /obras`. Usuário inativo não faz login (401).
 - [ ] 21. Administração (dados da empresa, equipe, categorias, troca de senha). Lacunas: CRUD de categorias, empresa e equipe.
 - [ ] 14. Notificar cliente (checkbox de módulos atualizados). Backend de notificações existe; envio real de e-mail depende da decisão do provedor. **Lacuna obrigatória na mesma branch:** `POST /notificacoes` sem `ObraAccessService.EnsureAccessAsync` e sem conferir que o destinatário é cliente da obra (regra 4; achado médio do security-reviewer em 14/12). Ordem: acesso → validar corpo → destinatário da obra → INSERT; teste em `Security.Tests/Http/` (403 sem acesso, 404 obra inexistente) e teste HTTP de `marcar-lida` (401, 403 de outro usuário, 404).
 
@@ -206,7 +206,12 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   relatórios antigos com `competencia` fora do dia 1 continuam como estão (só os novos e os editados são normalizados);
   `GET /relatorios-mensais/{id}/historico` não tem paginação (até 100 registros).
 - Categorias (CRUD); Empresa / equipe (Administração) — telas admin
-- PUT/PATCH/DELETE nos módulos que ainda não têm (Financeiro já tem); `GET /users/{id}`, desativar usuário — telas admin
+- PUT/PATCH/DELETE nos módulos que ainda não têm (Financeiro já tem) — telas admin
+- Usuários (backend fechado em `feat/usuarios-admin`, **não compilado na nuvem**; backlog): sem editar nome/e-mail/perfil nem redefinir
+  senha de outro usuário; sem busca/paginação em `GET /users` (array puro); `GET /users` não traz as obras (a tela chama
+  `GET /users/{id}` ao abrir o usuário); sem listar usuários de uma obra; e-mail comparado sem normalizar caixa (`A@x.com` e `a@x.com`
+  são usuários distintos); JWT de usuário desativado segue válido até expirar (8h, lacuna aceita do V1); auditoria fora da transação
+  da escrita; o SQL real (`COUNT` de Masters, `JOIN obras`) não é coberto por teste automático (os HTTP usam repositório falso).
 - Envio real de e-mail / WhatsApp nas notificações
 - Integração do `LogAuditoria` nas ações dos demais módulos (estrutura pronta; plugada só em Medições)
 - PDF consolidado (Fase 10)
@@ -1004,6 +1009,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Registro
 
+- 2026-12-14 — `feat/usuarios-admin`: backend de Gestão de usuários (Master): `GET /users/{id}`, `PATCH /users/{id}/ativo`, `DELETE /users/{userId}/obras/{obraId}`, vínculo idempotente com 404, 409 em e-mail repetido (era 500), auditoria; testes HTTP; não compilado na nuvem.
 - 2026-12-14 — `feat/notificacoes-cliente`: feat(notificacoes): sino de notificações no topbar do cliente; test: notificações do cliente (sino no topbar) - componente, limite, e2e e mock de captura; fix(notificacoes): contraste do badge no escuro, hover do item não lido e anel de foco dentro do painel; test: notificações do cliente - mock de dashboard na captura, foco por teclado em lista longa e e2e de outras telas com o sino. Files: other (1), front (9), front/rotas-layouts (3), modules/notificacoes (7).
 - 2026-12-04 — `chore/adotar-trellis`: Adota o Trellis no KhazObras. Files: infra (51), other (3), docs (2), front (3).
 - 2026-11-23 — `feat/relatorio-editor-markdown`: feat(relatorio): funções puras de edição Markdown e texto simples para prévias; feat(relatorio): componente MarkdownTexto seguro (sem HTML cru, links nem imagens) no cartão do relatório; feat(relatorio-mensal-admin): editor Markdown simples com barra, abas Escrever/Pre-visualizar e resumo em texto simples; docs: registro; fix(relatorio): resumo em texto simples remove negrito com itálico dentro e link com parênteses; test(relatorio): casos adversariais do editor Markdown, limite de 20000, caracteres proibidos e envio cru; test: casos adversariais do editor Markdown (parcial); fix(relatorio): texto patológico e entidades bidi não derrubam nem enganam a tela; test(e2e): relatorio admin cobre editor Markdown (foco, seleção, atalhos, abas, emoji, envio cru); test(relatorio): texto cru (aninhamento extremo), listas por recuo e entidades bidi no editor e no cartao; test(e2e): relatorio barra de formatação, prévia igual ao cliente, envio cru e visão do cliente sem HTML/links/imagens; docs: relatorio da manha, backlog e capturas do editor Markdown. Arquivos: docs (20), front (15), front/rotas-layouts (1), modules/relatorio-mensal-admin (9), modules/relatorio-mensal (1).

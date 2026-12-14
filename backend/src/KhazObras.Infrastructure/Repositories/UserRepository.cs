@@ -3,6 +3,7 @@ using KhazObras.Application.Abstractions;
 using KhazObras.Domain.Entities;
 using KhazObras.Domain.Enums;
 using KhazObras.Infrastructure.Persistence;
+using Npgsql;
 
 namespace KhazObras.Infrastructure.Repositories;
 
@@ -53,20 +54,48 @@ public sealed class UserRepository : IUserRepository
             INSERT INTO users (id, name, email, password_hash, role, invited_by_user_id, is_active, created_at, updated_at)
             VALUES (@Id, @Name, @Email, @PasswordHash, @Role::user_role, @InvitedByUserId, @IsActive, @CreatedAt, @UpdatedAt)";
 
-        await connection.ExecuteAsync(sql, new
+        try
         {
-            user.Id,
-            user.Name,
-            user.Email,
-            user.PasswordHash,
-            Role = user.Role.ToString().ToLowerInvariant(),
-            user.InvitedByUserId,
-            user.IsActive,
-            user.CreatedAt,
-            user.UpdatedAt
-        });
+            await connection.ExecuteAsync(sql, new
+            {
+                user.Id,
+                user.Name,
+                user.Email,
+                user.PasswordHash,
+                Role = user.Role.ToString().ToLowerInvariant(),
+                user.InvitedByUserId,
+                user.IsActive,
+                user.CreatedAt,
+                user.UpdatedAt
+            });
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23505")
+        {
+            // UNIQUE (email): corrida entre dois pedidos com o mesmo e-mail.
+            throw new EmailDuplicadoException();
+        }
 
         return user;
+    }
+
+    public async Task SetAtivoAsync(Guid id, bool isActive)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        const string sql = @"
+            UPDATE users
+            SET is_active = @IsActive, updated_at = @UpdatedAt
+            WHERE id = @Id";
+
+        await connection.ExecuteAsync(sql, new { Id = id, IsActive = isActive, UpdatedAt = DateTime.UtcNow });
+    }
+
+    public async Task<int> CountMastersAtivosAsync()
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        const string sql = "SELECT COUNT(1) FROM users WHERE role = 'master'::user_role AND is_active = TRUE";
+        return await connection.ExecuteScalarAsync<int>(sql);
     }
 
     public async Task<IReadOnlyList<User>> GetAllAsync()
