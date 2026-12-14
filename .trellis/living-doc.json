@@ -1,0 +1,54 @@
+{
+  "plan": "docs/PLAN-09-frontend.md",
+  "logHeading": "## Registro",
+  "baseBranch": "main",
+  "timezone": "America/Sao_Paulo",
+  "triggers": [
+    "frontend/src/modules/**",
+    "frontend/src/routes/AppRoutes.tsx",
+    "backend/src/KhazObras.Api/Program.cs",
+    "database/schema/**"
+  ],
+  "excludes": [
+    "**/*.test.ts",
+    "**/*.test.tsx"
+  ],
+  "skipBranches": [
+    "wip/*"
+  ],
+  "logCommand": "node scripts/living-doc-log.mjs --write",
+  "areas": [
+    {
+      "match": "^frontend/src/modules/([^/]+)/",
+      "label": "modules/$1"
+    },
+    {
+      "match": "^frontend/src/(routes|layouts)/",
+      "label": "front/rotas-layouts"
+    },
+    {
+      "match": "^frontend/",
+      "label": "front"
+    },
+    {
+      "match": "^backend/src/",
+      "label": "backend"
+    },
+    {
+      "match": "^backend/tests/",
+      "label": "testes backend"
+    },
+    {
+      "match": "^database/",
+      "label": "banco"
+    },
+    {
+      "match": "^docs/",
+      "label": "docs"
+    },
+    {
+      "match": "^(\\.claude|\\.githooks|\\.trellis|scripts)/",
+      "label": "infra"
+    }
+  ]
+}

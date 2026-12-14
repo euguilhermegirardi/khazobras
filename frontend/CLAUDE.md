@@ -109,11 +109,11 @@ auth, hooks). Um módulo nunca importa de outro módulo; o que for comum sobe pa
 ## Git
 
 Uma branch por tela (`feat/<tela>`); nunca commitar na `main`; nunca commitar `dist/`, `.env`,
-`node_modules/`. Antes do commit: skill `checagem-pre-commit`.
-O hook `.githooks/pre-commit` bloqueia commit de tela/rota/endpoint sem `docs/PLAN-09-frontend.md` junto
+`node_modules/`. Antes do commit: skill `pre-commit-check`.
+O hook `.githooks/pre-commit` (Trellis: `living-doc-check`) bloqueia commit de tela/rota/endpoint sem `docs/PLAN-09-frontend.md` junto
 (ative com `bash scripts/instalar-hooks.sh`). Se bloquear, resolva sozinho, sem esperar o usuário: atualize
-o plano, rode `npm run plano:registro -- --escrever`, `git add` e commite de novo. `SKIP_PLAN_CHECK=1` só
-se o usuário pedir. Antes do merge: `plano:registro -- --escrever` com tudo commitado + commit `docs: registro`.
+o plano, rode `node scripts/living-doc-log.mjs --write`, `git add` e commite de novo. Não existe variável para pular a trava.
+Antes do merge: `node scripts/living-doc-log.mjs --write` com tudo commitado + commit `docs: registro`.
 
 ## Comandos (após o scaffold)
 

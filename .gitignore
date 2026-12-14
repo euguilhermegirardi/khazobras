@@ -490,3 +490,6 @@ database/seed/
 .claude/worktrees/
 noite.fila
 logs-noite/
+
+# Execução noturna (Trellis): estado e logs locais
+.trellis/run/

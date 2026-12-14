@@ -12,7 +12,7 @@
   <array>
     <string>/bin/zsh</string>
     <string>-lc</string>
-    <string>cd "CAMINHO_DO_REPO" &amp;&amp; ./scripts/noite.sh</string>
+    <string>cd "CAMINHO_DO_REPO" &amp;&amp; ./scripts/run-unattended.sh</string>
   </array>
 
   <!-- Todo dia à 1h -->
@@ -25,8 +25,8 @@
   </dict>
 
   <key>StandardOutPath</key>
-  <string>CAMINHO_DO_REPO/logs-noite/launchd.log</string>
+  <string>CAMINHO_DO_REPO/.trellis/run/logs/launchd.log</string>
   <key>StandardErrorPath</key>
-  <string>CAMINHO_DO_REPO/logs-noite/launchd.log</string>
+  <string>CAMINHO_DO_REPO/.trellis/run/logs/launchd.log</string>
 </dict>
 </plist>

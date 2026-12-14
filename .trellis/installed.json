@@ -1,0 +1,30 @@
+{
+  "files": {
+    ".claude/agents/builder.md": "3e49fbd056934eb37512a2aefbd5153ceb19766e2a8610e2cb0d89ee6ae065ae",
+    ".claude/agents/gap-filler.md": "4a4b95cfefa1144e7e17ff3f5b2ac8fe7bcd53887d87861e9e5230a07d20931b",
+    ".claude/agents/tester.md": "15c3da140f7967b816391688b997597911effca7189aab401f3889de5d5c8a24",
+    ".claude/hooks/guard-unattended.sh": "608d68d6834a5b069674f5a19de0b532e42e87706b563366a2c7ae7a8d5f6519",
+    ".claude/hooks/guard_unattended.py": "99808d7e05a385bef7ae4a0a760cb3cd87f9cd2ead17f5ae294037cfec5cdfff",
+    ".claude/rules/dotnet-backend.md": "d589f31d094615170f04054f176222c6d16ae7dbf5ac2d7aa30e8190405429e9",
+    ".claude/rules/postgres-dapper.md": "219316de7fc966f519e53e437e89a87844e1fbd8b220fc29961267ac2102a280",
+    ".claude/rules/pull-requests.md": "40bb0ba2768fb9afba59e2dfea50cc6aab9e176655ad598a31f42603b0c79996",
+    ".claude/rules/react-e2e.md": "670e18d6b8cada8e944dd06812916e0a8c571d732c0f9cfecef1ac3a6a383a6d",
+    ".claude/rules/react-testing.md": "c57097aa48fa568bcfb127aac987c47446a61cb917d68a56357e21a609be7d17",
+    ".claude/rules/secure-endpoints.md": "04e272603b262788b58d3517168799b336b91ae57d1fda2cc49ea443a95b1622",
+    ".claude/skills/close-and-pr/SKILL.md": "5244b5085817768cd24d36907a362650a23086238abee64e776ba1d0308dc05b",
+    ".claude/skills/delivery-cycle/SKILL.md": "3fd7c2ce003ab0bcbfdb74c1ea1bd0f8cd1e0fd028dce55a0a815b6cd637631f",
+    ".claude/skills/living-doc/SKILL.md": "c711d525c18bb6fcfa29e94db1e278e79414a2a11c0aa9276ea119f85fde7062",
+    ".claude/skills/new-endpoint/SKILL.md": "2c3dc15897b00454b4c8fcd61d2729b7f66d050f1ee761b26cdc95570336d8fc",
+    ".claude/skills/new-screen/SKILL.md": "d0cd6ea32771ccfe9ceaca46780cd19e3866fc60c9f6510fd13c764c0e55591f",
+    ".claude/skills/pre-commit-check/SKILL.md": "4e0a1ad2bf9b2ca945aa2d313146e4727103d2af942e325e42cf41e1b5da65ce",
+    ".claude/skills/unattended-mode/SKILL.md": "747bde944fbb99241c82a6e9c41845b11274e794f09561670ced1580b991bf99",
+    ".githooks/living-doc-check.sh": "75b62c06c76c755b3eabd576178d39f57568c23459acbac275f873e3938b7bc6",
+    ".githooks/living_doc_check.py": "668229a2fcc76f259d4d09b74a876d9781c9f88b5a0e07d62963a58e876ea07a",
+    ".githooks/pre-commit": "7254823fa0d0934bcc763d31b96c4c571bdc66bbd75785f7d2004179256178e7",
+    ".githooks/pre-push": "00a7e7f1850c3613b1f55ce7d255c13231c612b70a90f42bfc8f63adffe7a5f9",
+    ".githooks/scan-secrets.sh": "88e754265d847956338e42e00ae6220f5f7f5e30f899819cf6388aa1b4f60c17",
+    "scripts/capture-screen.mjs": "775bcd04e0faf5ee731de6237133eb5603af17eaf5f50a23d3da0abe4dd598b0",
+    "scripts/living-doc-log.mjs": "08f52841e979070be6555a1f7970732eca84b776fcddb49fc1388b8ecca49e05",
+    "scripts/run-unattended.sh": "64d9da42025263e2da13326e2164798a8455b3629068e11ae48ea9f731201bc4"
+  }
+}

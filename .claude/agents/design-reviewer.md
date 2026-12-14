@@ -1,6 +1,6 @@
 ---
 name: design-reviewer
-description: Compara visualmente uma tela construída com o protótipo do engenheiro (docs/design/capturas) usando o checklist de .claude/rules/frontend-design.md. Somente leitura no código; devolve relatório de falhas de design para o builder. Use no ciclo-tela depois do tester verde.
+description: Compara visualmente uma tela construída com o protótipo do engenheiro (docs/design/capturas) usando o checklist de .claude/rules/frontend-design.md. Somente leitura no código; devolve relatório de falhas de design para o builder. Use no delivery-cycle depois do tester verde.
 tools: Read, Grep, Glob, Bash
 model: claude-sonnet-5-5
 ---
@@ -13,7 +13,7 @@ Leia `.claude/rules/frontend-design.md` (checklist e mapa de referências). Resp
 1. Capture a tela com a API simulada, usando os mocks que o tester criou em `frontend/e2e/mocks/<tela>.json`.
    **Um comando só**, na raiz do repo (ele sobe o front se precisar, gera claro 1440, escuro e 1280, e derruba no fim):
    ```bash
-   node scripts/capturar-tela.mjs --rota <rota> --papel <Client|Admin> --mocks frontend/e2e/mocks/<tela>.json --saida docs/relatorios/capturas/<tela>/tela
+   node scripts/capture-screen.mjs --route <rota> --role <Client|Admin> --mocks frontend/e2e/mocks/<tela>.json --out docs/relatorios/capturas/<tela>/tela
    ```
    Não suba o front à mão, não use `&&`, `;`, `&`, pipes nem redirecionamentos: à noite só passam comandos simples.
    O sistema é **só desktop** (SPEC §10): não capture nem avalie larguras de celular.

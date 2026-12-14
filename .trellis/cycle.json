@@ -1,0 +1,15 @@
+{
+  "unit": "tela",
+  "baseBranch": "main",
+  "branchPrefix": "feat/",
+  "maxRounds": 3,
+  "planPath": "docs/PLAN-09-frontend.md",
+  "reportDir": "docs/relatorios",
+  "reportTemplate": "docs/relatorios/MODELO.md",
+  "checks": [
+    "npm --prefix frontend run format:check",
+    "npm --prefix frontend run lint",
+    "npm --prefix frontend run typecheck",
+    "npm --prefix frontend run test"
+  ]
+}

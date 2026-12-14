@@ -14,8 +14,8 @@ acesso. Isso vem do `docs/SPEC.md` e do `docs/PLAN-09-frontend.md`.
 - **Capturas** (`capturas/`): uma por tela do protótipo, tema claro (+ Dashboard escuro e a página que o
   protótipo gera para o cliente). Regenerar: `node scripts/design-capturas.mjs`. Qual captura usar para cada
   tela nossa: `.claude/rules/frontend-design.md`.
-- **Captura da tela construída** (para comparar): `node scripts/capturar-tela.mjs` com mocks em
-  `frontend/e2e/mocks/`. É o que o `design-reviewer` usa no `ciclo-tela`.
+- **Captura da tela construída** (para comparar): `node scripts/capture-screen.mjs` com mocks em
+  `frontend/e2e/mocks/`. É o que o `design-reviewer` usa no `delivery-cycle`.
 - A página do cliente do protótipo mostra custo real: copie só o visual (regra 7 do CLAUDE.md).
 
 Nunca versionar a versão original com dados reais (nomes, CREA, notas fiscais, telefones, endereços).
