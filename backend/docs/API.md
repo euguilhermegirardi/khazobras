@@ -212,7 +212,82 @@ curl -X POST http://localhost:5285/users/550e8400-e29b-41d4-a716-446655440000/ob
   -H "Authorization: Bearer <token>"
 ```
 
-**Response (200 OK):** Vinculação realizada com sucesso.
+**Response (204 No Content):** vínculo criado. Repetir a chamada também devolve 204 e não duplica (nem audita de novo).
+
+**Erros:** 401 sem token; 403 (Admin/Client); **404** se o usuário **ou** a obra não existir.
+
+Auditoria: `usuario_vinculado_obra` (entidade `user`, `detalhes` = `{"obraId": "..."}`).
+
+### 5. Desvincular Usuário de Obra
+**DELETE** `/users/{userId}/obras/{obraId}`
+
+Remove o vínculo (somente Master).
+
+**Autorização:** Master
+
+**Response (204 No Content):** vínculo removido.
+
+**Erros:** 401; 403; **404** se o vínculo não existir (inclui usuário ou obra inexistentes e repetir a chamada).
+
+Auditoria: `usuario_desvinculado_obra`.
+
+### 6. Detalhe do Usuário
+**GET** `/users/{id}`
+
+Dados do usuário e as obras vinculadas (somente Master). Nunca devolve hash de senha; a obra traz só `id` e `nome` (sem valores financeiros).
+
+**Autorização:** Master
+
+**Response (200 OK):**
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "name": "João Silva",
+  "email": "joao@example.com",
+  "role": "Client",
+  "isActive": true,
+  "createdAt": "2026-10-01T10:00:00Z",
+  "obras": [
+    { "id": "660e8400-e29b-41d4-a716-446655440000", "nome": "Residência João Silva" }
+  ]
+}
+```
+`obras` vem ordenada por nome (vazia se não houver vínculo).
+
+**Erros:** 401; 403; **404** se o usuário não existir.
+
+### 7. Desativar / Reativar Usuário
+**PATCH** `/users/{id}/ativo`
+
+Liga ou desliga o login do usuário (somente Master). Escolhido um único endpoint com corpo, no mesmo estilo de `PATCH .../visibilidade`.
+
+**Autorização:** Master
+
+**Request:**
+```json
+{ "isActive": false }
+```
+`isActive` é obrigatório (corpo `{}` = 400; não assume `false`).
+
+**Response (204 No Content):** sem corpo. Idempotente: pedir o estado em que o usuário já está devolve 204, sem alterar nada e sem nova auditoria.
+
+**Erros:**
+| Status | Quando |
+|---|---|
+| 401 / 403 | sem token / não é Master |
+| 404 | usuário não existe |
+| 400 | corpo sem `isActive` (ProblemDetails de validação) |
+| **409** | desativar **a si mesmo**, ou desativar o **último Master ativo** (corpo `{ "message": "..." }`) |
+
+Escolha do 409 (e não 400): o corpo é válido, o que bloqueia é o estado atual do sistema.
+
+Efeito no login: `POST /auth/login` de usuário inativo devolve **401**, igual a senha errada (não revela o motivo). **Token já emitido não é revogado**: continua valendo até expirar (8h; lacuna aceita no V1). Reativar libera o login de novo.
+
+Auditoria: `usuario_desativado` / `usuario_reativado` (entidade `user`, `entidadeId` = usuário alterado), gravada logo depois da escrita (fora da transação, como os demais módulos).
+
+### 8. Observações do módulo
+- `POST /users`: e-mail repetido = **409** `{ "message": "Ja existe um usuario com esse e-mail." }`; senha fraca = 400. A resposta nunca traz hash. Audita `usuario_criado` (só o perfil, nunca senha/hash).
+- Todas as rotas `/users*` (exceto `GET /users/me`) exigem a política **MasterOnly**.
 
 ---
 
