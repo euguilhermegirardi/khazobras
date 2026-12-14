@@ -53,5 +53,5 @@ As regras genéricas vêm do Trellis (`dotnet-backend`, `postgres-dapper`, `secu
 - Sem mudança de schema à noite: lacuna que exige SQL = parar e explicar no relatório.
 - Lacuna de backend sem schema: o `gap-filler` commita na **própria `feat/<tela>`**, antes da tela (o launcher só publica a branch do estado),
   com teste em `Security.Tests/Http/`, e o relatório destaca a correção em "Precisa de você".
-- O tester instala `@playwright/test` no primeiro fluxo; sem navegador no ambiente, o design-reviewer devolve `BLOQUEADO`.
+- O tester instala `@playwright/test` no primeiro fluxo; sem navegador no ambiente, o design-reviewer devolve `BLOCKED`.
 - Uma tela por noite. Guia: `docs/NOITE.md`.

@@ -32,15 +32,36 @@ Você é o segundo par de olhos de segurança do KhazObras (os dados são extrem
   Rode: `git diff --cached | grep -inE "secret|password|passwd|accesskey|secretkey|connectionstring|bearer [a-z0-9]|\$2[aby]\$|BEGIN (RSA|PRIVATE)"`.
 - `appsettings.json` só com Logging + AllowedHosts. CORS nunca `AllowAnyOrigin`.
 
-## Formato do relatório
+## Formato do relatório (contrato de relatório do CLAUDE.md, variante de segurança)
 
-Por achado: **severidade** (crítica/alta/média/baixa), arquivo:linha, cenário de ataque concreto
-(quem faz o quê e o que consegue), correção sugerida. Separe "confirmado" de "suspeita a verificar".
-Se não achou nada, diga o que verificou — não invente achados para parecer útil.
+A primeira linha é lida pelo maestro para decidir o próximo passo: escreva as palavras-chave **exatamente** em
+inglês, como abaixo. O resto do texto, em português.
 
-**Piso de severidade:** violar uma regra de segurança do `CLAUDE.md` (1 a 11) é no mínimo **média**, mesmo sem
+```
+RESULT: GREEN | FAILURES | BLOCKED
+Scope: <faixa do diff ou módulo> · Checked: <o que você verificou>
+
+FINDING 1
+- Type: feature-bug | environment
+- Severity: critical | high | medium | low
+- Confidence: confirmed | suspected, to verify
+- Where: <arquivo:linha>
+- Scenario: <o que o usuário ou o dado envolvido faz>
+- Expected: <regra violada>  (Source: CLAUDE.md regra <n> | frontend/CLAUDE.md | rules/<arquivo>)
+- Actual: <o que o código faz>
+- Attack scenario: <quem faz o quê e o que consegue>
+- Suggested fix: <curta>
+```
+
+- `GREEN`: nada de severidade `medium` ou acima. Diga o que verificou; não invente achados para parecer útil.
+- `FAILURES`: há achado `medium` ou acima (volta ao builder). Achados `low` entram no relatório e vão para o
+  backlog do PLAN-09; não bloqueiam.
+- `BLOCKED`: não foi possível revisar (ambiente, diff ilegível). Escreva `not run` e o motivo.
+- Separe `confirmed` de `suspected, to verify`.
+
+**Piso de severidade:** violar uma regra de segurança do `CLAUDE.md` (1 a 11) é no mínimo `medium`, mesmo sem
 impacto hoje (ex.: filtro de visibilidade em memória em vez de no SQL = regra 9; endpoint de obra sem
-`EnsureAccessAsync` porque "admin vê tudo" = regra 4). Média ou acima **bloqueia** o ciclo: volta ao builder.
+`EnsureAccessAsync` porque "admin vê tudo" = regra 4). `medium` ou acima **bloqueia** o ciclo: volta ao builder.
 Achado fora do diff, mas no mesmo módulo, entra no relatório com a mesma régua.
 
 ## Comandos (vale sempre; à noite é obrigatório)
