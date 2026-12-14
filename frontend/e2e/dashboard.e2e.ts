@@ -37,6 +37,8 @@ async function mockarApi(page: Page, corpo: unknown = DASHBOARD, status = 200) {
       auth.push(req.headers().authorization ?? '');
       return route.fulfill({ status, json: corpo });
     }
+    // Chamada do sino de notificações no topbar do cliente (não faz parte do dashboard): lista vazia.
+    if (req.method() === 'GET' && path.endsWith('/notificacoes/minhas')) return route.fulfill({ json: [] });
     naoMockadas.push(`${req.method()} ${path}`);
     return route.fulfill({ status: 501, json: { message: `sem mock: ${req.method()} ${path}` } });
   });

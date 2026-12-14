@@ -373,4 +373,52 @@ describe('Sino de notificações: teclado', () => {
     await user.keyboard(' ');
     expect(await screen.findByRole('list', { name: 'Lista de notificações' })).toBeInTheDocument();
   });
+
+  it('lista longa (30, todas não lidas): Tab chega ao primeiro e ao último item, Shift+Tab volta, e o último é acionável por Enter', async () => {
+    const TOTAL = 30;
+    const itens = Array.from({ length: TOTAL }, (_, i) =>
+      notificacao({ id: `n${i}`, enviadoAt: new Date(Date.UTC(2026, 9, 1) + i * 3600e3).toISOString() }),
+    );
+    const posts: string[] = [];
+    server.use(
+      obrasVazias(),
+      dashboardIndisponivel(),
+      lista(itens),
+      http.post(`${API}/notificacoes/:id/marcar-lida`, ({ params }) => {
+        posts.push(String(params.id));
+        return new HttpResponse(null, { status: 204 });
+      }),
+    );
+    renderApp('/cliente', 'Client');
+    const user = userEvent.setup({ pointerEventsCheck: 0 });
+    const sino = await screen.findByRole('button', { name: `Notificações, ${TOTAL} não lidas` });
+    sino.focus();
+    await user.keyboard('{Enter}');
+    const painel = await screen.findByRole('list', { name: 'Lista de notificações' });
+    const links = within(painel).getAllByRole('link');
+    expect(links).toHaveLength(TOTAL);
+    const primeiro = links[0] as HTMLElement;
+    const ultimo = links[TOTAL - 1] as HTMLElement;
+
+    // Tab a partir do sino chega ao primeiro item (com margem para controles do painel antes da lista)
+    for (let i = 0; i < 5 && document.activeElement !== primeiro; i += 1) await user.tab();
+    expect(primeiro).toHaveFocus();
+
+    // percorre todos os itens e chega ao último
+    for (let i = 1; i < TOTAL; i += 1) {
+      await user.tab();
+      expect(links[i]).toHaveFocus();
+    }
+    expect(ultimo).toHaveFocus();
+
+    // Shift+Tab volta ao penúltimo
+    await user.tab({ shift: true });
+    expect(links[TOTAL - 2]).toHaveFocus();
+
+    // o último item (mais antigo, fim da rolagem) continua acionável pelo teclado
+    await user.tab();
+    expect(ultimo).toHaveFocus();
+    await user.keyboard('{Enter}');
+    await waitFor(() => expect(posts).toEqual(['n0']));
+  }, 20000);
 });
