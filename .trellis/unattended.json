@@ -16,7 +16,7 @@
     "dotnet"
   ],
   "prepare": [
-    "npm install --no-audit --no-fund --silent"
+    "npm --prefix frontend install --no-audit --no-fund --silent"
   ],
   "allowedTools": [
     "Bash(npm *)",
