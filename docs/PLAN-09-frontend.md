@@ -22,6 +22,66 @@
 - [x] Biblioteca de componentes decidida: **shadcn/ui** (ver Decisões).
 - [x] Navbar do cliente: moldura sidebar + topbar em `src/layouts/shell/` (itens em `src/layouts/navigation.ts`).
 
+## Roadmap da versão 1.0.0
+
+**Definição de pronto:** visão cliente (SPEC §5) e visão admin/master (SPEC §6) completas, publicadas no Render, com o
+roteiro de aceite do fluxo central passando. Sem versão beta: a primeira entrega ao engenheiro é a `1.0.0`; correções
+saem como `1.0.x`. Versionamento SemVer (`MAJOR.MINOR.PATCH`): PATCH = correção, MINOR = tela ou recurso novo
+compatível, MAJOR = quebra de contrato da API. Uma tela por noite (`docs/NOITE.md`); a lacuna de backend entra antes
+da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
+
+### Decisões que travam o escopo
+
+- [ ] PDF consolidado (Fase 10) entra no 1.0.0? O SPEC §10 não o exclui.
+- [ ] Nome neutro (SaaS) antes de dados reais? Renomear é mecânico agora e caro depois (PLAN-00, "Decisão em aberto").
+- [ ] Provedor de e-mail (para "Notificar cliente"); o SPEC deixa WhatsApp para depois do V1.0.
+- [ ] Fórmulas de SPI/CPI e de margem (Rentabilidade, KPIs, Curva S): confirmar com o engenheiro.
+- [ ] Dados reais ou fictícios na primeira entrega (define o peso de backup e segurança).
+
+### Visão cliente (SPEC §5)
+
+- [x] 9 telas do navbar (Hub a Projetos, ver tabela abaixo).
+- [ ] Ícone de notificações no topbar (usa `GET /notificacoes/minhas` e `POST /notificacoes/{id}/marcar-lida`; módulo `notificacoes` ainda não existe no front).
+- [ ] Contratos e Dashboard do cliente: fechar "testes da tela, design e segurança" que constam como pendentes na tabela.
+
+### Visão admin/master (SPEC §6), na ordem sugerida
+
+Bloco A: acesso e contas
+- [ ] 20. Gestão de usuários (somente master). Lacunas: `GET /users/{id}`, desativar usuário.
+- [ ] 21. Administração (dados da empresa, equipe, categorias, troca de senha). Lacunas: CRUD de categorias, empresa e equipe.
+- [ ] 14. Notificar cliente (checkbox de módulos atualizados). Backend de notificações existe; envio real de e-mail depende da decisão do provedor.
+
+Bloco B: operação interna (backend com POST e GET; faltam PUT, PATCH e DELETE)
+- [ ] 15. Fornecedores
+- [ ] 17. Prestadores
+- [ ] 16. Estoque (itens e movimentações)
+- [ ] 18. Pipeline (CRM de oportunidades)
+- [ ] 22. Histórico/Log (listagem geral de auditoria; hoje só `GET /auditoria/{entidade}/{id}`; plugar `LogAuditoriaService` nos módulos que ainda não gravam)
+
+Bloco C: analítico (lacuna de backend declarada em "Lacunas": KPIs internos, Curva S, rentabilidade, comparativo)
+- [ ] 2. Dashboard admin, com Comparativo entre obras (hoje `AdminObraDashboardPage` é placeholder)
+- [ ] 4. Cronograma com Curva S
+- [ ] 10. Rentabilidade (margem real, nunca visível ao cliente)
+- [ ] 19. KPIs (SPI/CPI, qualidade)
+- [ ] 3. Próximas ações
+
+Bloco D
+- [ ] 6. RDO (diário de obra). Verificar no schema e em `Program.cs` o que já existe do backend.
+
+Já entregues: 1 Hub, 5 Gantt editável, 7 Medições, 8 Financeiro, 9 Contratos, 11 Relatório fotográfico, 12 Projetos, 13 Relatório ao cliente (A1 a A8 na tabela abaixo).
+
+### Transversal (sem tela)
+
+- [ ] Deploy no Render (Fase 11): Postgres, scripts `001` em diante, variáveis, `Cors__AllowedOrigins__0`, domínio ou URL provisória.
+- [ ] Primeiro master criado fora do git e senha trocada (`tools/ResetMasterPassword`).
+- [ ] `dotnet build` e `dotnet test` verdes no Mac; o ciclo noturno passa a rodar essas checagens (achado K3 da revisão do harness).
+- [ ] Teste contra Postgres real: os testes HTTP usam repositório falso, então o SQL com `FOR UPDATE`, `ON CONFLICT` e `RETURNING` não é coberto.
+- [ ] Roteiro de aceite do fluxo central (SPEC §8): medição criada, aprovada pelo cliente, NF emitida, pagamento registrado; cliente de uma obra não vê outra obra nem custo real.
+- [ ] Backup do Postgres e do R2, com teste de restauração.
+- [ ] Limite de tentativas em `/auth/login` (lacuna aceita no V1; expõe o sistema na internet).
+- [ ] Mostrar a versão no app e em `/healthcheck`; alinhar `package.json` e a versão do projeto .NET.
+- [ ] `CHANGELOG.md`, tag `v1.0.0` e GitHub Release.
+
 ## Telas do cliente (SPEC §5) — ordem sugerida
 
 | # | Tela | Backend pronto? | Status | Branch / observação |
