@@ -87,7 +87,8 @@ Todos terminam com `Como foi verificado` (testes rodados e checagem manual) e `F
    `Results.Forbid()`.
 5. Módulos internos (fornecedores, prestadores, estoque, pipeline) → `RequireAuthorization("AdminOrMaster")`.
    Criação de usuários e auditoria → `MasterOnly`.
-6. Cliente é somente leitura; única escrita: aprovar medição da própria obra.
+6. Cliente é somente leitura; únicas escritas: aprovar medição da própria obra e marcar como lida a própria
+   notificação (`POST /notificacoes/{id}/marcar-lida`, restrito ao dono no SQL).
 7. Cliente nunca vê custo real/margem — só valores previstos/contratados (DTO separado no backend).
 8. Todo upload passa por `FileUploadValidator` (10 MB, extensão + MIME + magic bytes). Downloads sempre pela
    API autenticada, nunca URL pública do bucket.
