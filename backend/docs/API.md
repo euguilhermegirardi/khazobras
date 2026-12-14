@@ -1336,57 +1336,52 @@ curl -X POST http://localhost:5285/notificacoes \
     "userId": "550e8400-e29b-41d4-a716-446655440000",
     "obraId": "770e8400-e29b-41d4-a716-446655440000",
     "modulos": ["medicoes", "financeiro"],
-    "canal": "email",
-    "assunto": "Medição aprovada"
+    "canal": "email"
   }'
 ```
+
+`modulos` são textos livres (o backend não tem lista fechada). Não existem `assunto` nem `mensagem`.
 
 **Response (201 Created):**
 ```json
 {
   "id": "ll0e8400-e29b-41d4-a716-446655440000",
-  "userId": "550e8400-e29b-41d4-a716-446655440000",
   "obraId": "770e8400-e29b-41d4-a716-446655440000",
+  "userId": "550e8400-e29b-41d4-a716-446655440000",
   "modulos": ["medicoes", "financeiro"],
   "canal": "Email",
-  "assunto": "Medição aprovada",
-  "enviadoAt": "2026-10-12T10:00:00Z"
+  "enviadoAt": "2026-10-12T10:00:00Z",
+  "lidaAt": null
 }
 ```
 
 ### 2. Listar Minhas Notificações
-**GET** `/notificacoes/minhas?pageIndex=0&pageSize=10`
+**GET** `/notificacoes/minhas`
 
-Lista notificações do usuário autenticado.
+Lista as notificações do usuário autenticado (só as dele). Devolve um **array puro**: sem paginação
+(`totalItems`/`items`), sem query params e sem filtro `lidas`.
 
 **Autorização:** Qualquer usuário autenticado
 
-**Query Params:**
-- `lidas` (opcional): `true` para apenas lidas, `false` para não lidas
-
 **Response (200 OK):**
 ```json
-{
-  "totalItems": 5,
-  "pageIndex": 0,
-  "pageSize": 10,
-  "items": [
-    {
-      "id": "ll0e8400-e29b-41d4-a716-446655440000",
-      "userId": "550e8400-e29b-41d4-a716-446655440000",
-      "obraId": "770e8400-e29b-41d4-a716-446655440000",
-      "modulos": ["medicoes"],
-      "canal": "Email",
-      "assunto": "Medição aprovada",
-      "lida": false,
-      "enviadoAt": "2026-10-12T10:00:00Z"
-    }
-  ]
-}
+[
+  {
+    "id": "ll0e8400-e29b-41d4-a716-446655440000",
+    "obraId": "770e8400-e29b-41d4-a716-446655440000",
+    "userId": "550e8400-e29b-41d4-a716-446655440000",
+    "modulos": ["medicoes"],
+    "canal": "Email",
+    "enviadoAt": "2026-10-12T10:00:00Z",
+    "lidaAt": null
+  }
+]
 ```
 
+Não existem `assunto`, `lida` nem `mensagem`. Não lida = `lidaAt` nulo.
+
 ### 3. Marcar Notificação como Lida
-**POST** `/notificacoes/{id}/read`
+**POST** `/notificacoes/{id}/marcar-lida`
 
 Marca notificação como lida (IDOR prevention).
 
@@ -1394,18 +1389,13 @@ Marca notificação como lida (IDOR prevention).
 
 **Request:**
 ```bash
-curl -X POST http://localhost:5285/notificacoes/ll0e8400-e29b-41d4-a716-446655440000/read \
+curl -X POST http://localhost:5285/notificacoes/ll0e8400-e29b-41d4-a716-446655440000/marcar-lida \
   -H "Authorization: Bearer <token>"
 ```
 
-**Response (200 OK):**
-```json
-{
-  "id": "ll0e8400-e29b-41d4-a716-446655440000",
-  "lida": true,
-  "lidaAt": "2026-10-12T15:00:00Z"
-}
-```
+**Response (204 No Content):** sem corpo.
+
+**Erros:** `403` se a notificação não for do usuário; `404` se não existir.
 
 ---
 

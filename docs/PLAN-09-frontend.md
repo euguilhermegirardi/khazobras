@@ -41,7 +41,7 @@ da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
 ### Visão cliente (SPEC §5)
 
 - [x] 9 telas do navbar (Hub a Projetos, ver tabela abaixo).
-- [ ] Ícone de notificações no topbar (usa `GET /notificacoes/minhas` e `POST /notificacoes/{id}/marcar-lida`; módulo `notificacoes` ainda não existe no front).
+- [ ] Ícone de notificações no topbar (em andamento; `modules/notificacoes`, usa `GET /notificacoes/minhas` e `POST /notificacoes/{id}/marcar-lida`). Construído em `feat/notificacoes-cliente`; **testes, design e segurança pendentes** (tester, design-reviewer e security-reviewer ainda não rodaram).
 - [ ] Contratos e Dashboard do cliente: fechar "testes da tela, design e segurança" que constam como pendentes na tabela.
 
 ### Visão admin/master (SPEC §6), na ordem sugerida
@@ -968,8 +968,28 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   antes de `onSaved` mantém a trava 3 s; erro solta na hora), aplicado nos 10 formulários admin com `handleSubmit` (Medição, Emitir NF, Lançamento, Etapa, Contrato,
   Pagamento, Relatório fotográfico, Editar foto, Relatório ao cliente, Editar projeto). O `LoginPage` ficou de fora.
 
+- **Notificações do cliente, sino no topbar (feat/notificacoes-cliente, 14/12):**
+  - **Contrato real** (a `API.md` estava desatualizada e foi corrigida): `GET /notificacoes/minhas` devolve **array puro** `[{ id, obraId, userId, modulos[], canal, enviadoAt, lidaAt|null }]`
+    (sem paginação, sem filtros, sem `assunto`/`lida`/`mensagem`); `POST /notificacoes/{id}/marcar-lida` = 204 (403 se não for dona, 404 se não existir). Não lida = `lidaAt === null`.
+  - **Estrutura:** `modules/notificacoes/` (`api.ts`, `hooks.ts` com chave `['notificacoes','minhas']`, `constants.ts` com `MODULO_LABEL`/`labelDoModulo`/`descreverNotificacao`,
+    `components/NotificacoesBell` e `NotificacaoItem`), `interfaces/notificacao.ts`. Texto do item: "Atualizamos: Fechamento e Financeiro" (medicoes→Fechamento; módulo desconhecido vira texto legível,
+    nunca HTML; conteúdo da API só como texto). Mais recentes primeiro; não lida com destaque `info-soft` + ponto + texto para leitor de tela; badge some em 0 e vira "9+" acima de 9.
+  - **Slot no shell:** `AppShell` ganhou `topbarActions` (à esquerda do nome). Como o lint proíbe `layouts/` de importar `modules/`, o sino é montado em `routes/AppRoutes.tsx`
+    (`<ClientLayout topbarActions={<NotificacoesBell />} />`); só a visão cliente recebe o sino, a admin não ganha nada nesta unidade.
+  - **Clique no item:** leva ao Dashboard da obra (`/cliente/obras/:obraId`, rota que já existe), fecha o painel e, se não lida, chama `marcar-lida` e invalida a query. Sem polling nem tempo real
+    (SPEC §10): só busca ao montar e ao focar a janela (padrão do TanStack Query).
+  - **Popover veio do npm, não do registro:** `ui.shadcn.com` estava bloqueado nesta sessão (HTTP 403 no proxy). Autorizado pelo Guilherme: `@radix-ui/react-popover` instalado pelo npm e
+    `components/ui/popover.tsx` escrito à mão no padrão do `dialog.tsx` (new-york-v4, tokens do tema). **Reconciliar um dia** com `npx shadcn@latest add popover` (deve gerar o mesmo arquivo).
+  - **DECISÃO A CONFIRMAR (Guilherme):** a regra 6 do CLAUDE.md diz que a única escrita do cliente é aprovar medição. Marcar notificação como lida é uma escrita do cliente sobre o próprio estado,
+    permitida pelo backend (só da dona; 403/404 caso contrário). Foi implementada; confirmar que esta exceção vale e atualizar a regra 6 (CLAUDE.md raiz e `frontend/CLAUDE.md` item 8) se sim.
+  - **Teste:** `test/server.ts` ganhou um handler inicial de `GET /notificacoes/minhas` (lista vazia), porque toda tela do cliente passa a buscar as notificações e o MSW está com `onUnhandledFrame: 'error'`.
+    `server.use(...)` sobrescreve. Nenhum teste existente foi alterado.
+  - **Risco anotado:** o backend filtra por usuário, não por obra; notificação de obra a que o cliente perdeu acesso ainda aparece, e o clique leva a uma rota que o backend recusa (403, tela "sem permissão").
+    Não filtrado no front de propósito.
+
 ## Registro
 
+- 2026-12-14 — `feat/notificacoes-cliente`: (no commits yet; describe what is staged). Files: other (1), front (5), front/rotas-layouts (3), modules/notificacoes (5).
 - 2026-12-04 — `chore/adotar-trellis`: Adota o Trellis no KhazObras. Files: infra (51), other (3), docs (2), front (3).
 - 2026-11-23 — `feat/relatorio-editor-markdown`: feat(relatorio): funções puras de edição Markdown e texto simples para prévias; feat(relatorio): componente MarkdownTexto seguro (sem HTML cru, links nem imagens) no cartão do relatório; feat(relatorio-mensal-admin): editor Markdown simples com barra, abas Escrever/Pre-visualizar e resumo em texto simples; docs: registro; fix(relatorio): resumo em texto simples remove negrito com itálico dentro e link com parênteses; test(relatorio): casos adversariais do editor Markdown, limite de 20000, caracteres proibidos e envio cru; test: casos adversariais do editor Markdown (parcial); fix(relatorio): texto patológico e entidades bidi não derrubam nem enganam a tela; test(e2e): relatorio admin cobre editor Markdown (foco, seleção, atalhos, abas, emoji, envio cru); test(relatorio): texto cru (aninhamento extremo), listas por recuo e entidades bidi no editor e no cartao; test(e2e): relatorio barra de formatação, prévia igual ao cliente, envio cru e visão do cliente sem HTML/links/imagens; docs: relatorio da manha, backlog e capturas do editor Markdown. Arquivos: docs (20), front (15), front/rotas-layouts (1), modules/relatorio-mensal-admin (9), modules/relatorio-mensal (1).
 - 2026-11-23 — `feat/projetos-nome-sem-extensao`: feat(projetos-admin): editar documento altera so o nome, com a extensao fixa. Arquivos: front (1), modules/projetos-admin (6).
@@ -1010,6 +1030,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - 2026-10-14 — `feat/hub-cliente`: Hub do cliente (lista de obras, 4 estados), 27 testes. Navbar ainda
   não existe (layout só tem o cabeçalho).
 - 2026-10-13 — Esqueleto: login, sessão, guardas de rota por papel, cliente de API, 22 testes.
+
+### Backlog — Notificações do cliente (14/12, builder)
+- Backend sem "marcar todas como lidas" e sem paginação: o limite prático é a lista inteira de `GET /notificacoes/minhas` (o painel rola dentro de 24rem). Se crescer, pedir paginação/endpoint em lote ao backend.
+- Reconciliar `components/ui/popover.tsx` com `npx shadcn@latest add popover` quando o registro estiver acessível.
+- Sino na visão admin (e a tela "Notificar cliente", item 14) ficam para depois.
 
 ### Backlog — Projetos admin (21/10, security-reviewer, todos baixos)
 - Auditoria gravada fora da transação da escrita (Projetos, Financeiro, Fotos, Contratos): lacuna geral; mover para a mesma `IDbTransaction`.
