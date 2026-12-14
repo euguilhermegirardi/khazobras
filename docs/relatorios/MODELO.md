@@ -7,7 +7,7 @@ resultado: entregue | parado | falhou   # entregue = PR aberto; parado = escalou
 pr: <url ou ->
 duracao_min: <n>
 rodadas_correcao: <0-3>
-falhas_tester: <n>          # bug-feature encontrados pelo tester (todas as rodadas)
+falhas_tester: <n>          # feature-bug encontrados pelo tester (todas as rodadas)
 falhas_design: <n>          # falhas do design-reviewer
 achados_seguranca: <n>      # achados do security-reviewer
 contestacoes: <n>
@@ -33,7 +33,7 @@ para decidir. "Nada" se não houver.>
 ## Como foi o loop
 | Rodada | Quem achou | Falha (tipo) | Como foi corrigida |
 |---|---|---|---|
-| 1 | tester | ... (bug-feature) | ... |
+| 1 | tester | ... (feature-bug) | ... |
 
 ## Decisões que os agentes tomaram sozinhos
 <Escolhas não previstas no SPEC/guia (ex.: texto de estado vazio, ordenação padrão). Revise: se alguma
