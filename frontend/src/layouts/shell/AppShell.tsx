@@ -1,4 +1,5 @@
 import { ArrowLeft, Building, Building2, LogOut } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Link, Outlet, useLocation, useMatch } from 'react-router-dom';
 import { EMPRESA, type NavConfig } from '../navigation';
 import { SidebarBlock } from './SidebarBlock';
@@ -12,6 +13,8 @@ interface AppShellProps {
   nav: NavConfig;
   /** Padrão de rota da obra aberta (ex.: `/cliente/obras/:obraId/*`). */
   obraRoute: string;
+  /** Ações extras do topbar, à esquerda do nome (ex.: sino de notificações da visão cliente). */
+  topbarActions?: ReactNode;
 }
 
 /**
@@ -19,7 +22,7 @@ interface AppShellProps {
  * sidebar branca de 210px (logo, Hub, bloco da obra em azul, bloco da empresa em verde) +
  * topbar branca fixa + conteúdo sobre fundo cinza com padding de 20px.
  */
-export const AppShell = ({ nav, obraRoute }: AppShellProps) => {
+export const AppShell = ({ nav, obraRoute, topbarActions }: AppShellProps) => {
   // Hooks
   const { session, signOut } = useAuth();
   const obraMatch = useMatch(obraRoute);
@@ -72,6 +75,7 @@ export const AppShell = ({ nav, obraRoute }: AppShellProps) => {
         <header className="sticky top-0 z-10 flex items-center justify-between border-b bg-card px-5 py-3">
           <p className="text-[15px] font-medium">Khaz Obras</p>
           <div className="flex items-center gap-2.5 text-[13px]">
+            {topbarActions}
             <span className="text-muted-foreground">{session?.name}</span>
             <Button variant="outline" size="sm" onClick={signOut}>
               <LogOut aria-hidden />

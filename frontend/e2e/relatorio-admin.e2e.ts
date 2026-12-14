@@ -147,6 +147,8 @@ async function mockApi(page: Page, inicial: Relatorio[], historicosIniciais: Rec
     if (um?.[2] === '/historico' && metodo === 'GET') {
       return route.fulfill({ json: historicos[um[1] ?? ''] ?? [] });
     }
+    // Sino de notificações do topbar do cliente (fora do escopo desta tela): lista vazia.
+    if (metodo === 'GET' && path.endsWith('/notificacoes/minhas')) return route.fulfill({ json: [] });
     chamadas.semMock.push(`${metodo} ${path}`);
     return route.fulfill({ status: 501, json: { message: `sem mock: ${metodo} ${path}` } });
   });

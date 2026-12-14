@@ -14,6 +14,7 @@ import { FinanceiroAdminPage } from '@/modules/financeiro-admin/pages/Financeiro
 import { FinanceiroPage } from '@/modules/financeiro/pages/FinanceiroPage';
 import { MedicaoAdminDetalhePage } from '@/modules/medicoes-admin/pages/MedicaoAdminDetalhePage';
 import { MedicoesAdminPage } from '@/modules/medicoes-admin/pages/MedicoesAdminPage';
+import { NotificacoesBell } from '@/modules/notificacoes/components/NotificacoesBell';
 import { ObraHubPage } from '@/modules/obras/pages/ObraHubPage';
 import { ProjetosPage } from '@/modules/projetos/pages/ProjetosPage';
 import { ProjetosAdminPage } from '@/modules/projetos-admin/pages/ProjetosAdminPage';
@@ -42,7 +43,7 @@ export const AppRoutes = () => {
 
       {/* Visao CLIENTE (SPEC §5) */}
       <Route element={<ProtectedRoute allow={CLIENT_ROLES} />}>
-        <Route element={<ClientLayout />}>
+        <Route element={<ClientLayout topbarActions={<NotificacoesBell />} />}>
           <Route
             path="/cliente"
             element={
