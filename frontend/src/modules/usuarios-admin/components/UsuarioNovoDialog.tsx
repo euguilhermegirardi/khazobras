@@ -1,4 +1,5 @@
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useDevolverFoco } from '@/hooks/useDevolverFoco';
 import { UsuarioNovoForm } from './UsuarioNovoForm';
 
 interface UsuarioNovoDialogProps {
@@ -8,6 +9,9 @@ interface UsuarioNovoDialogProps {
 
 /** Diálogo de novo usuário. Existe só enquanto aberto (o formulário, com a senha, é descartado ao fechar). */
 export const UsuarioNovoDialog = ({ onClose, onSaved }: UsuarioNovoDialogProps) => {
+  // Hooks
+  const handleCloseAutoFocus = useDevolverFoco();
+
   // Functions
   const handleOpenChange = (open: boolean) => {
     if (!open) onClose();
@@ -16,7 +20,7 @@ export const UsuarioNovoDialog = ({ onClose, onSaved }: UsuarioNovoDialogProps) 
   // Return
   return (
     <Dialog open onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onCloseAutoFocus={handleCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Novo usuário</DialogTitle>
           <DialogDescription>

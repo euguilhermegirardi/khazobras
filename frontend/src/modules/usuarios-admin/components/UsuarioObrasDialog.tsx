@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useDevolverFoco } from '@/hooks/useDevolverFoco';
 import type { Usuario, UsuarioObra } from '@/interfaces/usuario';
 import { toMensagemErro, type MensagemErro } from '@/utils/erros';
 import { useDesvincularObra, useUsuario, useVincularObra } from '../hooks';
@@ -27,6 +28,7 @@ export const UsuarioObrasDialog = ({ usuario, onClose }: UsuarioObrasDialogProps
   const { data, isPending, isError, error, refetch } = useUsuario(usuario.id);
   const vincular = useVincularObra(usuario.id);
   const desvincular = useDesvincularObra(usuario.id);
+  const handleCloseAutoFocus = useDevolverFoco();
 
   // Constants derivadas
   const ocupado = vincular.isPending || desvincular.isPending;
@@ -68,7 +70,7 @@ export const UsuarioObrasDialog = ({ usuario, onClose }: UsuarioObrasDialogProps
   // Return
   return (
     <Dialog open onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-lg" onCloseAutoFocus={handleCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>Obras de {usuario.name}</DialogTitle>
           <DialogDescription>O cliente só enxerga as obras vinculadas à conta dele.</DialogDescription>

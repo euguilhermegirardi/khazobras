@@ -237,6 +237,10 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     A senha só existe no estado do formulário (`type="password"`, `autoComplete="new-password"`), nunca em log, toast ou erro; o diálogo só
     monta o formulário aberto, então fechar descarta tudo. Aparência: `admin.png` (tabela da equipe) com `Card` + `Table` (`table-fixed`).
   - **Chaves de cache:** `['usuarios']` (lista) e `['usuarios', id]` (detalhe com obras); `['obras', 'seletor']` para o seletor.
+  - **Foco ao fechar diálogo (correção do tester):** os três diálogos montam com `{estado && <Dialog open />}` sem `DialogTrigger`, então o
+    Radix não tinha para onde devolver o foco (caía no `body` ao fechar com Esc). Novo hook compartilhado `src/hooks/useDevolverFoco.ts`:
+    guarda o elemento focado na montagem do diálogo (o botão do clique) e o devolve em `onCloseAutoFocus` do `DialogContent`. Se o
+    elemento saiu do DOM, mantém o comportamento padrão. Preferido a trocar para `DialogTrigger` porque o botão fica numa linha da tabela.
   - **Backlog:** editar nome/e-mail/perfil; redefinir senha de outro usuário; busca e paginação em `GET /users`; seletor de obras com busca
     (> 100 obras); o vínculo mostra só clientes (se o engenheiro quiser vincular Admin, liberar o botão).
 
@@ -1073,6 +1077,9 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - 2026-10-14 — `feat/hub-cliente`: Hub do cliente (lista de obras, 4 estados), 27 testes. Navbar ainda
   não existe (layout só tem o cabeçalho).
 - 2026-10-13 — Esqueleto: login, sessão, guardas de rota por papel, cliente de API, 22 testes.
+
+### Backlog — Foco ao fechar diálogo (14/12, builder, correção do tester em Gestão de usuários)
+- Baixo, acessibilidade: outros módulos montam diálogos com `{estado && <Dialog open />}` sem `DialogTrigger` (medições-admin, financeiro-admin, contratos-admin, projetos-admin, relatório fotográfico admin, etc.) e provavelmente perdem o foco ao fechar (cai no `body`). Não confirmado nem alterado. Correção provável: `useDevolverFoco` (`src/hooks`) em cada `*Dialog` + teste de foco.
 
 ### Backlog — Notificações do cliente (14/12, security-reviewer)
 - Médio, preexistente: `POST /notificacoes` sem `EnsureAccessAsync` (ver item 14 do roadmap). Corrigir em "Notificar cliente".

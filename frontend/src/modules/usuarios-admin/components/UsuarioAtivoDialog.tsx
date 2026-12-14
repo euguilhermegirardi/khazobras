@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useDevolverFoco } from '@/hooks/useDevolverFoco';
 import type { Usuario } from '@/interfaces/usuario';
 import { ApiError } from '@/services/apiClient';
 import { toMensagemErro, type MensagemErro } from '@/utils/erros';
@@ -29,6 +30,7 @@ export const UsuarioAtivoDialog = ({ usuario, onClose, onDone }: UsuarioAtivoDia
   const [erro, setErro] = useState<MensagemErro | null>(null);
   // Hooks
   const alterar = useAlterarAtivo();
+  const handleCloseAutoFocus = useDevolverFoco();
 
   // Constants derivadas
   const desativando = usuario.isActive;
@@ -58,7 +60,7 @@ export const UsuarioAtivoDialog = ({ usuario, onClose, onDone }: UsuarioAtivoDia
   // Return
   return (
     <Dialog open onOpenChange={handleOpenChange}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md" onCloseAutoFocus={handleCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>{verbo} usuário</DialogTitle>
           <DialogDescription>
