@@ -114,6 +114,11 @@ public sealed class NotificacaoServiceSecurityTests
         public Task<IReadOnlyList<Notificacao>> GetByUserIdAsync(Guid userId) =>
             Task.FromResult<IReadOnlyList<Notificacao>>(new List<Notificacao> { Notification });
 
+        public Task CreateManyAsync(IReadOnlyList<Notificacao> notificacoes) => Task.CompletedTask;
+
+        public Task<IReadOnlyList<KhazObras.Application.Dtos.Notificacoes.DestinatarioResponse>> GetDestinatariosDaObraAsync(Guid obraId) =>
+            Task.FromResult<IReadOnlyList<KhazObras.Application.Dtos.Notificacoes.DestinatarioResponse>>([]);
+
         public Task MarkAsReadAsync(Guid id, Guid userId, DateTime lidaAt) => Task.CompletedTask;
 
         public Task<Notificacao?> GetByIdAsync(Guid id) => Task.FromResult<Notificacao?>(Notification);

@@ -12,6 +12,10 @@ public sealed class FakeUserObraRepository : IUserObraRepository
 
     public int TotalDeVinculos => _userObraLinks.Count;
 
+    /// <summary>Ids dos usuarios vinculados a obra (para o fake de notificacoes simular o JOIN do SQL).</summary>
+    public IReadOnlyList<Guid> UsuariosDaObra(Guid obraId) =>
+        _userObraLinks.Keys.Where(k => k.ObraId == obraId).Select(k => k.UserId).ToList();
+
     public Task<bool> LinkAsync(Guid userId, Guid obraId)
     {
         return Task.FromResult(_userObraLinks.TryAdd((userId, obraId), true));
