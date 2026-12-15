@@ -1,4 +1,5 @@
 import {
+  BellRing,
   Building2,
   CalendarDays,
   Camera,
@@ -67,6 +68,7 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Relatório fotográfico', to: '/admin/obras/:obraId/relatorio-fotografico', icon: Camera },
     { label: 'Projetos', to: '/admin/obras/:obraId/projetos', icon: FolderOpen },
     { label: 'Relatório ao cliente', to: '/admin/obras/:obraId/relatorio-ao-cliente', icon: FileText },
+    { label: 'Notificar cliente', to: '/admin/obras/:obraId/notificar-cliente', icon: BellRing },
   ],
   // Itens da empresa (Pipeline, Rentabilidade, Histórico, Administração) entram com as suas telas (ordem do SPEC §6:
   // Gestão de usuários, item 20, vem antes de Administração, item 21).
