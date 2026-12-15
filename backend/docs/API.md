@@ -29,6 +29,7 @@
 14. [Módulo Estoque](#módulo-estoque)
 15. [Módulo Pipeline](#módulo-pipeline)
 16. [Módulo Notificações](#módulo-notificações)
+16b. [Módulo Administração](#módulo-administração) (empresa e equipe; troca da própria senha em [Usuários](#módulo-usuários))
 17. [Módulo Auditoria](#módulo-auditoria)
 18. [Codes de Erro](#codes-de-erro)
 
@@ -285,9 +286,37 @@ Efeito no login: `POST /auth/login` de usuário inativo devolve **401**, igual a
 
 Auditoria: `usuario_desativado` / `usuario_reativado` (entidade `user`, `entidadeId` = usuário alterado), gravada logo depois da escrita (fora da transação, como os demais módulos).
 
-### 8. Observações do módulo
+### 8. Trocar a própria senha
+**POST** `/users/me/senha`
+
+**Autorização:** qualquer usuário autenticado (Client, Admin ou Master). Só altera **a própria senha**: o usuário é sempre o dono do token. O corpo não tem campo de usuário e qualquer `userId`/`id`/`email` enviado nele é ignorado.
+
+**Request:**
+```json
+{ "senhaAtual": "Senha1234", "novaSenha": "NovaSenha567" }
+```
+
+A nova senha segue exatamente a regra do `POST /users` (mesma classe `SenhaRegras`): mínimo 8 caracteres, com maiúscula, minúscula e número. Além disso: não pode ser igual à atual e ambas aceitam no máximo 256 caracteres.
+
+**Response (204 No Content):** sem corpo.
+
+| Status | Quando |
+|---|---|
+| 204 | senha trocada |
+| **400** `{ "message": "Senha atual incorreta." }` | a senha atual não confere. Mensagem fixa, sem mais nada. Escolhido 400 (e **não 401**) porque o front trata 401 como sessão expirada e desloga |
+| **400** (ProblemDetails de validação, `errors.NovaSenha` / `errors.SenhaAtual`) | nova senha fraca, igual à atual, campo ausente/vazio ou acima de 256 caracteres |
+| 401 | sem token (ou token de usuário que não existe mais) |
+| 403 | conta desativada com token ainda dentro do prazo (conta inativa não altera credenciais) |
+
+Efeitos: grava só `users.password_hash` (mesmo hasher do login) e `updated_at`. Auditoria `senha_alterada` (entidade `user`, `entidadeId` = o próprio usuário, sem detalhes: nunca senha nem hash). Senha nunca vai para log.
+
+**O JWT não é revogado:** tokens já emitidos (inclusive o da sessão atual e o de outro dispositivo) continuam válidos até expirar (8h; lacuna aceita no V1). O front pode manter a sessão aberta depois da troca. Sem limite de tentativas (mesma lacuna do `/auth/login`).
+
+**Token de usuário desativado:** a API só valida assinatura e prazo do JWT, sem consultar `is_active`; um token emitido antes da desativação continua funcionando em quase todas as rotas (ex.: `GET /users/me` devolve 200) até expirar. Só o **login** é recusado (401). Nesta rota a conta inativa recebe 403.
+
+### 9. Observações do módulo
 - `POST /users`: e-mail repetido = **409** `{ "message": "Ja existe um usuario com esse e-mail." }`; senha fraca = 400. A resposta nunca traz hash. Audita `usuario_criado` (só o perfil, nunca senha/hash).
-- Todas as rotas `/users*` (exceto `GET /users/me`) exigem a política **MasterOnly**.
+- Todas as rotas `/users*` exigem a política **MasterOnly**, exceto `GET /users/me` e `POST /users/me/senha` (qualquer autenticado).
 
 ---
 
@@ -1528,6 +1557,126 @@ curl -X POST http://localhost:5285/notificacoes/ll0e8400-e29b-41d4-a716-44665544
 **Response (204 No Content):** sem corpo.
 
 **Erros:** `403` se a notificação não for do usuário; `404` se não existir.
+
+---
+
+## Módulo Administração
+
+Dados da empresa (linha única) e equipe fixa (SPEC §6 item 21). **Uso interno:** todas as rotas exigem a política
+`AdminOrMaster` (sem token = 401; Client = 403). Não têm escopo de obra, então não usam `ObraAccessService`.
+**Schema novo: `database/schema/009_empresa_equipe.sql` precisa ser aplicado antes de usar**
+(`psql -d khazobras_db -f database/schema/009_empresa_equipe.sql`).
+
+Fora da 1.0.0 (a confirmar): CRUD de categorias (a tabela `categorias` não tem uso; o financeiro usa o enum `item_tipo`).
+
+### 1. Obter dados da empresa
+**GET** `/empresa`
+
+**Response (200 OK):**
+```json
+{
+  "nome": "Khaz Engenharia",
+  "cnpjCpf": "12.345.678/0001-95",
+  "engenheiroResponsavel": "Maria Souza",
+  "crea": "CREA-SP 123456",
+  "telefone": "(11) 4002-8922",
+  "email": "contato@khaz.example.com",
+  "endereco": "Rua A, 100 - São Paulo/SP",
+  "updatedAt": "2026-12-14T10:00:00Z"
+}
+```
+Empresa ainda não cadastrada: **200** (nunca 404) com `nome: ""`, os demais campos `null` e `updatedAt: null`. O front usa
+`updatedAt == null` para saber que falta preencher.
+
+### 2. Salvar dados da empresa
+**PUT** `/empresa`
+
+Substituição completa: a primeira chamada cria a linha, as seguintes atualizam a mesma (um único `INSERT ... ON CONFLICT`).
+Campo omitido, vazio ou só com espaços vira `null`; textos são aparados (trim).
+
+**Request:**
+```json
+{
+  "nome": "Khaz Engenharia",
+  "cnpjCpf": "12.345.678/0001-95",
+  "engenheiroResponsavel": "Maria Souza",
+  "crea": "CREA-SP 123456",
+  "telefone": "(11) 4002-8922",
+  "email": "contato@khaz.example.com",
+  "endereco": "Rua A, 100 - São Paulo/SP"
+}
+```
+
+| Campo | Regra |
+|---|---|
+| `nome` | **Obrigatório**, até 150 caracteres. |
+| `cnpjCpf` | Opcional, até 20 caracteres. Só formato plausível: 11 (CPF) ou 14 (CNPJ) dígitos, com ou sem `.`, `-`, `/` e espaços. **O dígito verificador não é conferido** (decisão: não recusar documento válido por regra mal implementada). Guardado como digitado. |
+| `engenheiroResponsavel` | Opcional, até 150. |
+| `crea` | Opcional, até 30. |
+| `telefone` | Opcional, até 30 (texto livre). |
+| `email` | Opcional, até 255, formato de e-mail válido se informado. |
+| `endereco` | Opcional, até 300. |
+
+Todos os textos recusam caracteres de controle (quebra de linha, NUL).
+
+**Response (200 OK):** o registro salvo (mesmo formato do GET). **Erros:** 400 (`errors` por campo, nome em PascalCase: `Nome`, `Email`, `CnpjCpf`...), 401, 403.
+
+Auditoria: `empresa_atualizada` (entidade `empresa`, `entidadeId` nulo porque a linha não tem UUID; detalhes `{ "primeiraGravacao": true|false }`, sem dados da empresa). Não aparece em `GET /auditoria/{entidade}/{id}`, que exige um UUID.
+
+### 3. Listar equipe
+**GET** `/equipe`
+
+Colaboradores fixos ordenados por nome (sem paginação: array puro). **Inclui `valorDiaria`, custo interno: nenhuma rota de cliente devolve este DTO.**
+
+**Response (200 OK):**
+```json
+[
+  {
+    "id": "550e8400-e29b-41d4-a716-446655440000",
+    "nome": "João Silva",
+    "funcao": "Pedreiro",
+    "contato": "11 90000-0000",
+    "valorDiaria": 200.00,
+    "status": "Ativo",
+    "createdAt": "2026-12-14T10:00:00Z",
+    "updatedAt": "2026-12-14T10:00:00Z"
+  }
+]
+```
+`status`: `Ativo` ou `Inativo` (PascalCase na resposta). `funcao`, `contato` e `valorDiaria` podem ser `null`.
+
+### 4. Cadastrar colaborador
+**POST** `/equipe`
+
+**Request:**
+```json
+{ "nome": "João Silva", "funcao": "Pedreiro", "contato": "11 90000-0000", "valorDiaria": 200.00, "status": "ativo" }
+```
+
+| Campo | Regra |
+|---|---|
+| `nome` | **Obrigatório**, até 150. |
+| `funcao` | Opcional, até 100. |
+| `contato` | Opcional, até 150. |
+| `valorDiaria` | Opcional, `>= 0`, no máximo 2 casas decimais, até `9999999999.99`. |
+| `status` | Opcional; `ativo` ou `inativo` (snake_case no request). Padrão `ativo`. |
+
+**Response (201 Created):** o colaborador (formato do item 3), cabeçalho `Location: /equipe/{id}`. **Erros:** 400, 401, 403.
+Auditoria: `equipe_criada` (entidade `equipe_membro`, só o id; sem nome, contato nem valor).
+
+### 5. Atualizar colaborador
+**PUT** `/equipe/{id}`
+
+Substituição completa dos campos do item 4, mas **`status` é obrigatório**. Ordem das checagens: colaborador existe (404) → corpo (400) → escrita.
+
+**Response (200 OK):** o colaborador atualizado. **Erros:** 400, 401, 403, **404** (id inexistente, mesmo com corpo inválido).
+Auditoria: `equipe_atualizada`.
+
+### 6. Remover colaborador
+**DELETE** `/equipe/{id}`
+
+Exclusão definitiva (nada referencia a tabela). **Response (204 No Content).** **Erros:** 401, 403, **404** (id inexistente, inclusive ao repetir a chamada).
+Auditoria: `equipe_removida`.
 
 ---
 
