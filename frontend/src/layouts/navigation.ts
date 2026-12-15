@@ -12,6 +12,7 @@ import {
   type LucideIcon,
   Ruler,
   Settings,
+  Truck,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -71,9 +72,10 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Relatório ao cliente', to: '/admin/obras/:obraId/relatorio-ao-cliente', icon: FileText },
     { label: 'Notificar cliente', to: '/admin/obras/:obraId/notificar-cliente', icon: BellRing },
   ],
-  // Itens da empresa (Pipeline, Rentabilidade, Histórico) entram com as suas telas (ordem do SPEC §6:
-  // Gestão de usuários, item 20, vem antes de Administração, item 21). Administração é de Admin e Master.
+  // Itens da empresa (Estoque, Prestadores, Pipeline, Histórico) entram com as suas telas (ordem do SPEC §6:
+  // Fornecedores 15, Gestão de usuários 20, Administração 21). Fornecedores e Administração são de Admin e Master.
   empresa: [
+    { label: 'Fornecedores', to: '/admin/fornecedores', icon: Truck },
     { label: 'Gestão de usuários', to: '/admin/usuarios', icon: Users, roles: MASTER_ROLES },
     { label: 'Administração', to: '/admin/administracao', icon: Settings },
   ],

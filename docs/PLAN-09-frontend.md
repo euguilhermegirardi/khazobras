@@ -244,6 +244,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     (sem mudar comportamento; empresa e equipe importam de lá).
   - **Mock de captura:** `frontend/e2e/mocks/fornecedores.json` (7 fornecedores: nome e contato longos, um sem categoria/contato/CNPJ, um inativo). O
     capturador casa só o caminho, então o mesmo mock serve com e sem query.
+  - **Base nova:** `src/hooks/useValorComAtraso.ts` (debounce genérico) e `src/interfaces/fornecedores.ts`.
+  - **Para o tester cobrir:** busca com debounce e query (`?busca=`), `todos` sem `ativo`, categoria, estados (carregando/vazio/vazio por filtro/erro com
+    código de suporte), criar/editar (PUT completo com todos os campos, vazio = `null`), ativar/desativar pelo formulário, 400 por campo, 409 no campo
+    CNPJ/CPF, 404 ao editar/remover, remoção com confirmação, foco devolvido ao gatilho, Client barrado, menu (ordem Fornecedores, Gestão de usuários,
+    Administração) e `utils/documento.ts`.
   - **Pendências:** nenhum componente novo de `ui/` (select nativo, input e dialog já existiam).
 
 - **Administração, front (`feat/administracao`, SPEC §6 item 21; o SPEC é omisso nos detalhes abaixo):**
