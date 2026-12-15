@@ -6,6 +6,15 @@ public interface IUserRepository
 {
     Task<User?> GetByEmailAsync(string email);
     Task<User?> GetByIdAsync(Guid id);
+
+    /// <exception cref="EmailDuplicadoException">E-mail ja cadastrado (UNIQUE).</exception>
     Task<User> CreateAsync(User user);
+
     Task<IReadOnlyList<User>> GetAllAsync();
+
+    /// <summary>Liga/desliga o login do usuario (coluna is_active). Idempotente.</summary>
+    Task SetAtivoAsync(Guid id, bool isActive);
+
+    /// <summary>Quantidade de usuarios Master ativos (protege contra ficar sem nenhum Master).</summary>
+    Task<int> CountMastersAtivosAsync();
 }

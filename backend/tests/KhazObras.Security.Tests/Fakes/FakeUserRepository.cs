@@ -1,5 +1,6 @@
 using KhazObras.Application.Abstractions;
 using KhazObras.Domain.Entities;
+using KhazObras.Domain.Enums;
 
 namespace KhazObras.Security.Tests.Fakes;
 
@@ -23,7 +24,7 @@ public sealed class FakeUserRepository : IUserRepository
     {
         if (_users.Any(u => u.Email == user.Email))
         {
-            throw new InvalidOperationException($"User with email {user.Email} already exists.");
+            throw new EmailDuplicadoException();
         }
 
         _users.Add(user);
@@ -33,5 +34,21 @@ public sealed class FakeUserRepository : IUserRepository
     public Task<IReadOnlyList<User>> GetAllAsync()
     {
         return Task.FromResult<IReadOnlyList<User>>(_users.AsReadOnly());
+    }
+
+    public Task SetAtivoAsync(Guid id, bool isActive)
+    {
+        var user = _users.FirstOrDefault(u => u.Id == id);
+        if (user is not null)
+        {
+            user.IsActive = isActive;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    public Task<int> CountMastersAtivosAsync()
+    {
+        return Task.FromResult(_users.Count(u => u.Role == UserRole.Master && u.IsActive));
     }
 }

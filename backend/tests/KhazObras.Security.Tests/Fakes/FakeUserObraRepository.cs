@@ -1,4 +1,5 @@
 using KhazObras.Application.Abstractions;
+using KhazObras.Application.Dtos.Users;
 
 namespace KhazObras.Security.Tests.Fakes;
 
@@ -6,10 +7,19 @@ public sealed class FakeUserObraRepository : IUserObraRepository
 {
     private readonly Dictionary<(Guid UserId, Guid ObraId), bool> _userObraLinks = [];
 
-    public Task LinkAsync(Guid userId, Guid obraId)
+    /// <summary>Nomes das obras para <see cref="GetObrasForUserAsync"/> (o fake nao conhece o repositorio de obras).</summary>
+    public Dictionary<Guid, string> NomesDeObra { get; } = [];
+
+    public int TotalDeVinculos => _userObraLinks.Count;
+
+    public Task<bool> LinkAsync(Guid userId, Guid obraId)
     {
-        _userObraLinks[(userId, obraId)] = true;
-        return Task.CompletedTask;
+        return Task.FromResult(_userObraLinks.TryAdd((userId, obraId), true));
+    }
+
+    public Task<bool> UnlinkAsync(Guid userId, Guid obraId)
+    {
+        return Task.FromResult(_userObraLinks.Remove((userId, obraId)));
     }
 
     public Task<bool> HasAccessAsync(Guid userId, Guid obraId)
@@ -27,5 +37,16 @@ public sealed class FakeUserObraRepository : IUserObraRepository
             .AsReadOnly();
 
         return Task.FromResult((IReadOnlyList<Guid>)obraIds);
+    }
+
+    public Task<IReadOnlyList<UserObraResumoResponse>> GetObrasForUserAsync(Guid userId)
+    {
+        var obras = _userObraLinks.Keys
+            .Where(k => k.UserId == userId)
+            .Select(k => new UserObraResumoResponse(k.ObraId, NomesDeObra.GetValueOrDefault(k.ObraId, "Obra")))
+            .OrderBy(o => o.Nome)
+            .ToList();
+
+        return Task.FromResult<IReadOnlyList<UserObraResumoResponse>>(obras);
     }
 }

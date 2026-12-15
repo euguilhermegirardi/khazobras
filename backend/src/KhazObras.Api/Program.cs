@@ -179,12 +179,19 @@ app.MapPost("/users", async (CreateUserRequest request, IValidator<CreateUserReq
     }
 
     var createdByUserId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-    var result = await userService.CreateAsync(request, createdByUserId);
-    return Results.Created($"/users/{result.Id}", result);
+    try
+    {
+        var result = await userService.CreateAsync(request, createdByUserId);
+        return Results.Created($"/users/{result.Id}", result);
+    }
+    catch (EmailDuplicadoException)
+    {
+        return Results.Conflict(new { message = "Ja existe um usuario com esse e-mail." });
+    }
 })
 .RequireAuthorization("MasterOnly")
 .WithName("CreateUser")
-.WithDescription("Cria novo usuário (somente Master). Roles: Master, Admin, Client");
+.WithDescription("Cria novo usuário (somente Master). Roles: Master, Admin, Client. E-mail repetido = 409; audita usuario_criado");
 
 app.MapGet("/users/me", async (ClaimsPrincipal principal, IUserRepository userRepository) =>
 {
@@ -1949,14 +1956,62 @@ app.MapGet("/auditoria/{entidade}/{entidadeId:guid}", async (string entidade, Gu
 .WithName("GetAuditoriaByEntidade")
 .WithDescription("Consulta log de auditoria por entidade (somente Master)");
 
-app.MapPost("/users/{userId:guid}/obras/{obraId:guid}", async (Guid userId, Guid obraId, IUserObraRepository userObraRepository) =>
+app.MapPost("/users/{userId:guid}/obras/{obraId:guid}", async (Guid userId, Guid obraId, UserService userService, ClaimsPrincipal principal) =>
 {
-    await userObraRepository.LinkAsync(userId, obraId);
-    return Results.NoContent();
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await userService.LinkObraAsync(userId, obraId, actorId);
+    return result.Status == UserOperationStatus.NotFound ? Results.NotFound() : Results.NoContent();
 })
 .RequireAuthorization("MasterOnly")
 .WithName("LinkUserToObra")
-.WithDescription("Vincula usuário a uma obra (somente Master)");
+.WithDescription("Vincula usuário a uma obra (somente Master). Usuário ou obra inexistente = 404; vínculo repetido = 204 sem duplicar; audita usuario_vinculado_obra");
+
+app.MapDelete("/users/{userId:guid}/obras/{obraId:guid}", async (Guid userId, Guid obraId, UserService userService, ClaimsPrincipal principal) =>
+{
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await userService.UnlinkObraAsync(userId, obraId, actorId);
+    return result.Status == UserOperationStatus.NotFound ? Results.NotFound() : Results.NoContent();
+})
+.RequireAuthorization("MasterOnly")
+.WithName("UnlinkUserFromObra")
+.WithDescription("Remove o vínculo entre usuário e obra (somente Master). Vínculo inexistente = 404; audita usuario_desvinculado_obra");
+
+app.MapGet("/users/{id:guid}", async (Guid id, UserService userService) =>
+{
+    var result = await userService.GetDetalheAsync(id);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("MasterOnly")
+.WithName("GetUserById")
+.WithDescription("Detalhe do usuário com as obras vinculadas (id e nome; somente Master). Nunca devolve hash de senha");
+
+app.MapPatch("/users/{id:guid}/ativo", async (Guid id, UpdateUserAtivoRequest request, IValidator<UpdateUserAtivoRequest> validator, UserService userService, IUserRepository userRepository, ClaimsPrincipal principal) =>
+{
+    // Padrao: 404 (usuario) -> corpo (400) -> 409 (auto-desativacao / ultimo Master).
+    if (await userRepository.GetByIdAsync(id) is null)
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await userService.SetAtivoAsync(id, request.IsActive!.Value, actorId);
+
+    return result.Status switch
+    {
+        UserOperationStatus.NotFound => Results.NotFound(),
+        UserOperationStatus.Conflict => Results.Conflict(new { message = result.Message }),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("MasterOnly")
+.WithName("SetUserAtivo")
+.WithDescription("Desativa/reativa o login do usuário (somente Master). Idempotente; desativar a si mesmo ou o último Master ativo = 409. Audita usuario_desativado/usuario_reativado. Token já emitido segue válido até expirar (V1)");
 
 app.MapGet("/users", async (IUserRepository userRepository) =>
 {

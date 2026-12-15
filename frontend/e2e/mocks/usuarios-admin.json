@@ -1,0 +1,112 @@
+{
+  "GET /users": [
+    {
+      "id": "10000000-0000-0000-0000-000000000001",
+      "name": "Marcos Almeida",
+      "email": "marcos.almeida@example.com",
+      "role": "Master",
+      "isActive": true,
+      "createdAt": "2026-08-03T12:00:00Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000002",
+      "name": "Alice Ferreira",
+      "email": "alice.ferreira@example.com",
+      "role": "Admin",
+      "isActive": true,
+      "createdAt": "2026-08-20T12:00:00Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000003",
+      "name": "Ana Cliente Souza",
+      "email": "ana.souza@example.com",
+      "role": "Client",
+      "isActive": true,
+      "createdAt": "2026-09-15T12:00:00Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000004",
+      "name": "Bruno Cliente Lima",
+      "email": "bruno.lima@example.com",
+      "role": "Client",
+      "isActive": true,
+      "createdAt": "2026-09-22T12:00:00Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000005",
+      "name": "Carla Administradora Nunes com nome bem comprido para testar o corte",
+      "email": "carla.administradora.nunes.com.sobrenome.longo@example.com",
+      "role": "Admin",
+      "isActive": false,
+      "createdAt": "2026-10-01T12:00:00Z"
+    },
+    {
+      "id": "10000000-0000-0000-0000-000000000006",
+      "name": "Ivo Cliente Inativo",
+      "email": "ivo.inativo@example.com",
+      "role": "Client",
+      "isActive": false,
+      "createdAt": "2026-10-05T12:00:00Z"
+    }
+  ],
+  "GET /users/*": {
+    "id": "10000000-0000-0000-0000-000000000003",
+    "name": "Ana Cliente Souza",
+    "email": "ana.souza@example.com",
+    "role": "Client",
+    "isActive": true,
+    "createdAt": "2026-09-15T12:00:00Z",
+    "obras": [
+      { "id": "20000000-0000-0000-0000-00000000000a", "nome": "Residencial Aurora" },
+      { "id": "20000000-0000-0000-0000-00000000000b", "nome": "Edifício Boa Vista" }
+    ]
+  },
+  "GET /obras": {
+    "totalItems": 3,
+    "pageIndex": 0,
+    "pageSize": 100,
+    "items": [
+      {
+        "id": "20000000-0000-0000-0000-00000000000a",
+        "nome": "Residencial Aurora",
+        "endereco": "Rua das Flores, 100",
+        "valorContratado": 1250000,
+        "dataInicio": "2026-01-10",
+        "dataPrevisaoTermino": "2026-12-31",
+        "status": "EmAndamento",
+        "createdAt": "2026-01-05T12:00:00Z"
+      },
+      {
+        "id": "20000000-0000-0000-0000-00000000000b",
+        "nome": "Edifício Boa Vista",
+        "endereco": null,
+        "valorContratado": 980000,
+        "dataInicio": "2026-03-01",
+        "dataPrevisaoTermino": "2027-03-01",
+        "status": "EmAndamento",
+        "createdAt": "2026-02-20T12:00:00Z"
+      },
+      {
+        "id": "20000000-0000-0000-0000-00000000000c",
+        "nome": "Galpão Central",
+        "endereco": "Av. Industrial, 2000",
+        "valorContratado": 450000,
+        "dataInicio": null,
+        "dataPrevisaoTermino": null,
+        "status": "Pausada",
+        "createdAt": "2026-04-12T12:00:00Z"
+      }
+    ]
+  },
+  "POST /users": {
+    "status": 201,
+    "body": {
+      "id": "10000000-0000-0000-0000-0000000000aa",
+      "name": "Novo Usuário",
+      "email": "novo@example.com",
+      "role": "Client",
+      "isActive": true,
+      "createdAt": "2026-10-12T12:00:00Z"
+    }
+  }
+}
