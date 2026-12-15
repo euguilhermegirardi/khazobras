@@ -90,6 +90,18 @@ public sealed class UserRepository : IUserRepository
         await connection.ExecuteAsync(sql, new { Id = id, IsActive = isActive, UpdatedAt = DateTime.UtcNow });
     }
 
+    public async Task UpdatePasswordHashAsync(Guid id, string passwordHash)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        const string sql = @"
+            UPDATE users
+            SET password_hash = @PasswordHash, updated_at = @UpdatedAt
+            WHERE id = @Id";
+
+        await connection.ExecuteAsync(sql, new { Id = id, PasswordHash = passwordHash, UpdatedAt = DateTime.UtcNow });
+    }
+
     public async Task<int> CountMastersAtivosAsync()
     {
         using var connection = _connectionFactory.CreateConnection();

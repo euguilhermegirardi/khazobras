@@ -15,6 +15,9 @@ public interface IUserRepository
     /// <summary>Liga/desliga o login do usuario (coluna is_active). Idempotente.</summary>
     Task SetAtivoAsync(Guid id, bool isActive);
 
+    /// <summary>Troca so o hash da senha (e updated_at) do usuario. Nunca recebe senha em texto.</summary>
+    Task UpdatePasswordHashAsync(Guid id, string passwordHash);
+
     /// <summary>Quantidade de usuarios Master ativos (protege contra ficar sem nenhum Master).</summary>
     Task<int> CountMastersAtivosAsync();
 }

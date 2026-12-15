@@ -47,6 +47,18 @@ public sealed class FakeUserRepository : IUserRepository
         return Task.CompletedTask;
     }
 
+    public Task UpdatePasswordHashAsync(Guid id, string passwordHash)
+    {
+        var user = _users.FirstOrDefault(u => u.Id == id);
+        if (user is not null)
+        {
+            user.PasswordHash = passwordHash;
+            user.UpdatedAt = DateTime.UtcNow;
+        }
+
+        return Task.CompletedTask;
+    }
+
     public Task<int> CountMastersAtivosAsync()
     {
         return Task.FromResult(_users.Count(u => u.Role == UserRole.Master && u.IsActive));
