@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { Empresa, EmpresaRequest } from '@/interfaces/administracao';
+import { documentoPlausivel, temCaractereDeControle } from '@/utils/documento';
 import {
   EMPRESA_CNPJ_CPF_MAX,
   EMPRESA_CREA_MAX,
@@ -45,16 +46,6 @@ export const EMPRESA_CAMPOS_SERVIDOR: Record<string, EmpresaCampo> = {
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+$/;
-// Espaço literal (não \s): quebra de linha e tabulação não são pontuação (espelha o backend).
-const SEPARADORES_DOCUMENTO = /[.\-/ ]/g;
-
-/** Quebra de linha, NUL e demais controles (C0 e DEL): o backend os recusa em todos os textos. */
-function temCaractereDeControle(texto: string): boolean {
-  return Array.from(texto).some((c) => {
-    const codigo = c.charCodeAt(0);
-    return codigo < 32 || codigo === 127;
-  });
-}
 
 /** Formulário ← resposta da API (null vira campo vazio). */
 export function toEmpresaFormValues(e: Empresa): EmpresaFormValues {
@@ -97,11 +88,9 @@ export const empresaFormSchema = z
 
     const documento = v.cnpjCpf.trim();
     if (documento !== '') {
-      const digitos = documento.replace(SEPARADORES_DOCUMENTO, '');
       if (documento.length > EMPRESA_CNPJ_CPF_MAX)
         erro('cnpjCpf', `Aceita no máximo ${EMPRESA_CNPJ_CPF_MAX} caracteres.`);
-      else if (!/^\d+$/.test(digitos) || (digitos.length !== 11 && digitos.length !== 14))
-        erro('cnpjCpf', 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).');
+      else if (!documentoPlausivel(documento)) erro('cnpjCpf', 'Informe um CPF (11 dígitos) ou CNPJ (14 dígitos).');
     }
 
     const email = v.email.trim();
