@@ -1393,12 +1393,23 @@ Lista todos os itens de pipeline.
 
 ## Módulo Notificações
 
-Gerencia notificações de usuários.
+Gerencia notificações de usuários. **Só existe a notificação no app (o sino do cliente).** Nenhum e-mail nem
+WhatsApp é enviado: o provedor ainda não foi decidido (lacuna registrada no PLAN-09).
 
-### 1. Criar Notificação
+**Módulos aceitos** (lista fechada, constante `NotificacaoModulos` no Domain; chaves em minúsculas, as mesmas do front):
+`dashboard`, `cronograma`, `fechamento`, `financeiro`, `contratos`, `relatorio-fotografico`, `relatorio-mensal`, `projetos`.
+`medicoes` é aceito como sinônimo legado e gravado como `fechamento`. O backend normaliza (trim + minúsculas). A lista
+deve ter ao menos 1 módulo, sem desconhecidos e sem repetidos (inclusive `medicoes` + `fechamento`), senão 400.
+
+**Ordem de checagem dos endpoints de envio:** obra inexistente = 404 → sem acesso à obra = 403 (`Results.Forbid()`) →
+corpo inválido = 400 → regra de destinatário (400 ou 409) → só então a gravação. Admin e Master têm acesso a toda obra
+existente; o 403 vem da política `AdminOrMaster` (cliente) e do `ObraAccessService`.
+
+### 1. Criar Notificação (um destinatário)
 **POST** `/notificacoes`
 
-Cria notificação para módulo específico (email/WhatsApp - apenas base criada).
+Cria uma notificação do app para **um** cliente. O destinatário precisa ser um **cliente (role Client) ativo
+vinculado à obra** informada. Audita `notificacao_enviada` (entidade `obra`).
 
 **Autorização:** Admin, Master
 
@@ -1410,12 +1421,13 @@ curl -X POST http://localhost:5285/notificacoes \
   -d '{
     "userId": "550e8400-e29b-41d4-a716-446655440000",
     "obraId": "770e8400-e29b-41d4-a716-446655440000",
-    "modulos": ["medicoes", "financeiro"],
-    "canal": "email"
+    "modulos": ["fechamento", "financeiro"],
+    "canal": "app"
   }'
 ```
 
-`modulos` são textos livres (o backend não tem lista fechada). Não existem `assunto` nem `mensagem`.
+`canal` é obrigatório (até 30 caracteres); o sino do cliente lê todas as notificações, qualquer que seja o canal. A tela
+de Notificar cliente usa o endpoint por obra (abaixo), que grava `app`. Não existem `assunto` nem `mensagem`.
 
 **Response (201 Created):**
 ```json
@@ -1423,17 +1435,62 @@ curl -X POST http://localhost:5285/notificacoes \
   "id": "ll0e8400-e29b-41d4-a716-446655440000",
   "obraId": "770e8400-e29b-41d4-a716-446655440000",
   "userId": "550e8400-e29b-41d4-a716-446655440000",
-  "modulos": ["medicoes", "financeiro"],
-  "canal": "Email",
+  "modulos": ["fechamento", "financeiro"],
+  "canal": "app",
   "enviadoAt": "2026-10-12T10:00:00Z",
   "lidaAt": null
 }
 ```
 
+**Erros:** `401` sem token; `403` cliente (política) ; `404` obra inexistente; `400` corpo inválido (módulos, canal, ids
+vazios) **ou destinatário que não é cliente ativo da obra** (usuário inexistente, inativo, Admin/Master, ou cliente de outra
+obra: a **mesma** resposta `{ errors: { UserId: ["O destinatario deve ser um cliente ativo desta obra."] } }`, para não
+revelar quais usuários existem).
+
+### 1a. Notificar a Obra (todos os clientes ativos)
+**POST** `/obras/{obraId}/notificacoes`
+
+Cria **uma notificação (canal `app`) para cada cliente ativo vinculado à obra**, numa única transação (tudo ou nada).
+É o endpoint da tela "Notificar cliente". Audita `notificacao_enviada` (entidade `obra`, detalhes: módulos e número de
+destinatários; sem dados pessoais).
+
+**Autorização:** Admin, Master
+
+**Request:**
+```json
+{ "modulos": ["financeiro", "relatorio-mensal"] }
+```
+
+**Response (201 Created):**
+```json
+{ "enviadas": 2 }
+```
+
+**Erros:** `401`; `403` cliente; `404` obra inexistente; `400` módulos inválidos (vazia, desconhecido, repetido, ausente);
+`409` `{ "message": "..." }` se a obra não tem nenhum cliente ativo vinculado (nada é criado).
+
+### 1b. Destinatários da Obra
+**GET** `/obras/{obraId}/notificacoes/destinatarios`
+
+Clientes ativos vinculados à obra (quem receberia o aviso), ordenados por nome. Só `id` e `nome`: sem e-mail, sem hash,
+sem role. Lista vazia = `[]` (a tela deve avisar que o envio daria 409).
+
+**Autorização:** Admin, Master
+
+**Response (200 OK):**
+```json
+[
+  { "id": "550e8400-e29b-41d4-a716-446655440000", "nome": "Ana" },
+  { "id": "660e8400-e29b-41d4-a716-446655440000", "nome": "Bruno" }
+]
+```
+
+**Erros:** `401`; `403` cliente; `404` obra inexistente.
+
 ### 2. Listar Minhas Notificações
 **GET** `/notificacoes/minhas`
 
-Lista as notificações do usuário autenticado (só as dele). Devolve um **array puro**: sem paginação
+Lista as notificações do usuário autenticado (só as dele; filtro `user_id` no SQL, sem parâmetro de usuário). Devolve um **array puro**: sem paginação
 (`totalItems`/`items`), sem query params e sem filtro `lidas`.
 
 **Autorização:** Qualquer usuário autenticado

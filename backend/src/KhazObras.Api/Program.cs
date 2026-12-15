@@ -74,6 +74,7 @@ builder.Services.AddScoped<IPipelineRepository, PipelineRepository>();
 builder.Services.AddScoped<PipelineService>();
 builder.Services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
 builder.Services.AddScoped<NotificacaoService>();
+builder.Services.AddScoped<NotificacaoEnvioService>();
 builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
 builder.Services.AddScoped<LogAuditoriaService>();
 builder.Services.AddScoped<IUserObraRepository, UserObraRepository>();
@@ -1906,14 +1907,105 @@ app.MapGet("/pipeline", async (PipelineService service) =>
 .WithName("GetPipeline")
 .WithDescription("Lista todos os itens de pipeline");
 
-app.MapPost("/notificacoes", async (CreateNotificacaoRequest request, NotificacaoService service) =>
+app.MapPost("/notificacoes", async (CreateNotificacaoRequest request, IValidator<CreateNotificacaoRequest> validator, NotificacaoEnvioService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {
-    var result = await service.CreateAsync(request);
-    return Results.Created($"/notificacoes/{result.Id}", result);
+    // Padrao: resolve a obra (404) -> acesso (403) -> corpo (400) -> destinatario cliente ativo da obra (400) -> INSERT.
+    if (await obraService.GetByIdAsync(request.ObraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, request.ObraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var atorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(request, atorId);
+
+    return result.Status switch
+    {
+        NotificacaoEnvioStatus.Ok => Results.Created($"/notificacoes/{result.Notificacao!.Id}", result.Notificacao),
+        // Mesma resposta para usuario inexistente, inativo, nao-cliente ou de outra obra (nao revela quem existe).
+        NotificacaoEnvioStatus.DestinatarioInvalido => Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["UserId"] = ["O destinatario deve ser um cliente ativo desta obra."]
+        }),
+        _ => Results.BadRequest(new { message = "Notificacao invalida." })
+    };
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("CreateNotificacao")
-.WithDescription("Cria notificação para módulo específico (email/WhatsApp - apenas base criada)");
+.WithDescription("Cria uma notificação do app para um cliente ativo da obra (módulos da lista fechada). Obra inexistente = 404; sem acesso = 403; destinatário que não é cliente ativo da obra = 400. Não envia e-mail/WhatsApp. Audita notificacao_enviada");
+
+app.MapPost("/obras/{obraId:guid}/notificacoes", async (Guid obraId, NotificarObraRequest request, IValidator<NotificarObraRequest> validator, NotificacaoEnvioService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
+{
+    // Padrao: obra (404) -> acesso (403) -> corpo (400) -> sem clientes (409) -> INSERTs numa transacao.
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var atorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.NotificarObraAsync(obraId, request, atorId);
+
+    return result.Status switch
+    {
+        NotificacaoEnvioStatus.Ok => Results.Created($"/obras/{obraId}/notificacoes", new NotificarObraResponse(result.Enviadas)),
+        NotificacaoEnvioStatus.SemClientes => Results.Conflict(new { message = "Esta obra nao tem nenhum cliente ativo vinculado para receber o aviso." }),
+        _ => Results.BadRequest(new { message = "Notificacao invalida." })
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("NotificarObra")
+.WithDescription("Notifica no app todos os clientes ativos da obra sobre os módulos atualizados (uma notificação por cliente, numa transação). 409 se a obra não tem cliente ativo. Não envia e-mail/WhatsApp. Somente Admin/Master; audita notificacao_enviada");
+
+app.MapGet("/obras/{obraId:guid}/notificacoes/destinatarios", async (Guid obraId, NotificacaoEnvioService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    return Results.Ok(await service.GetDestinatariosAsync(obraId));
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetNotificacaoDestinatarios")
+.WithDescription("Lista os clientes ativos vinculados à obra (id e nome, por nome) que receberiam o aviso. Somente Admin/Master");
 
 app.MapGet("/notificacoes/minhas", async (ClaimsPrincipal principal, NotificacaoService service) =>
 {
