@@ -8,6 +8,7 @@ import { ContratosPage } from '@/modules/contratos/pages/ContratosPage';
 import { ContratosAdminPage } from '@/modules/contratos-admin/pages/ContratosAdminPage';
 import { CronogramaPage } from '@/modules/cronograma/pages/CronogramaPage';
 import { DashboardClientePage } from '@/modules/dashboard/pages/DashboardClientePage';
+import { FornecedoresPage } from '@/modules/fornecedores/pages/FornecedoresPage';
 import { GanttEditavelPage } from '@/modules/etapas-admin/pages/GanttEditavelPage';
 import { FechamentoDetalhePage } from '@/modules/fechamento/pages/FechamentoDetalhePage';
 import { FechamentoPage } from '@/modules/fechamento/pages/FechamentoPage';
@@ -108,6 +109,9 @@ export const AppRoutes = () => {
             element={<RelatorioAdminDetalhePage />}
           />
           <Route path="/admin/obras/:obraId/notificar-cliente" element={<NotificarClientePage />} />
+
+          {/* Empresa (SPEC §6 item 15): Admin e Master. O backend exige AdminOrMaster. */}
+          <Route path="/admin/fornecedores" element={<FornecedoresPage />} />
 
           {/* Empresa (SPEC §6 item 21): Admin e Master. O backend exige AdminOrMaster. */}
           <Route path="/admin/administracao" element={<AdministracaoPage />} />

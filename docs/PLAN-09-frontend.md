@@ -52,7 +52,7 @@ Bloco A: acesso e contas
 - [x] 14. Notificar cliente (checkbox de módulos atualizados). **Ciclo completo em `feat/notificar-cliente` (`modules/notificar-cliente`, rota `/admin/obras/:obraId/notificar-cliente`); tester e design verdes, security-reviewer sem achado médio ou acima (5 baixos no backlog). Relatório: `docs/relatorios/2026-12-14-notificar-cliente.md`. Backend não compilado na nuvem: rodar `dotnet build` + `dotnet test` no Mac antes de mesclar.** **Backend (desbloqueada):** `GET /obras/{obraId}/notificacoes/destinatarios` e `POST /obras/{obraId}/notificacoes` (ver Decisões, "Notificar cliente"). Só notificação no app; e-mail/WhatsApp pendentes de decisão do provedor. Lacuna da regra 4 em `POST /notificacoes`: **fechada** nesta branch (obra 404 → acesso 403 → corpo 400 → destinatário cliente ativo da obra 400 → INSERT; testes em `Security.Tests/Http/NotificacaoAdminTests.cs`, incluindo `marcar-lida`).
 
 Bloco B: operação interna (backend com POST e GET; faltam PUT, PATCH e DELETE)
-- [ ] 15. Fornecedores
+- [x] 15. Fornecedores. **Entregue em `feat/fornecedores` (tester, design e segurança verdes; relatório `docs/relatorios/2026-12-15-fornecedores.md`).** **Antes de usar a tela: aplicar o script 010 no Mac (`psql -d khazobras_db -f database/schema/010_fornecedores_categoria_ativo.sql`; acrescenta `categoria` e `ativo` e um índice de apoio, idempotente, não quebra com dados existentes).** **Backend pronto em `feat/fornecedores` (gap-filler), não compilado nem rodado na nuvem: rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar. Tela construída em `feat/fornecedores` (`modules/fornecedores`, rota `/admin/fornecedores`, item "Fornecedores" em `ADMIN_NAV.empresa` antes de "Gestão de usuários"; decisões em "Decisões", Fornecedores, front). ** Desbloqueado (contrato em `backend/docs/API.md` > Módulo Fornecedores; todos AdminOrMaster, Client 403, sem token 401): `GET /fornecedores?busca=&ativo=&categoria=` (lista simples ordenada por nome, sem paginação; busca literal em nome/contato/CNPJ-CPF; DTO com `categoria`, `ativo`, `updatedAt`), `GET /fornecedores/{id}` (404), `POST /fornecedores` (201 + Location; `ativo` padrão `true`; **409** se o CNPJ/CPF já existe, comparando só dígitos), `PUT /fornecedores/{id}` (substituição completa, `ativo` obrigatório; 404 antes do corpo; 409 de documento de outro registro; **é também a única forma de ativar/desativar**, a tela manda todos os campos), `DELETE /fornecedores/{id}` (204; 404; exclusão definitiva auditada, sem FK hoje). Auditoria `fornecedor_criado/atualizado/ativado/desativado/removido` (só o id). **Corte da 1.0.0 (decisão): pedidos, NFs, "último pedido", "total pago", cards de pedidos/NFs e a aba Prestadores ficam fora do Fornecedores 1.0.0 (sem modelo de dados; backlog 1.1).** A referência `docs/design/capturas/fornecedores.png` mostra esses itens: a tela entrega só o cadastro (nome, CNPJ/CPF, contato, categoria, ativo/inativo, busca e filtros). Backlog do módulo: duplicidade de CNPJ/CPF é checada na aplicação (corrida entre duas requisições simultâneas possível, sem índice único); quando a 1.1 criar pedidos/NFs com FK, remover com vínculo deve virar 409; teste de integração com Postgres real cobriria o SQL (busca com `ILIKE ... ESCAPE`, índice por dígitos). Também nesta branch: `GlobalExceptionHandler` passou a devolver 400 (não 500) para `BadHttpRequestException` (JSON quebrado/tipo errado em qualquer rota, em Development), e a regra de CNPJ/CPF da Empresa foi extraída para `DocumentoRegras` (reuso, comportamento igual).
 - [ ] 17. Prestadores
 - [ ] 16. Estoque (itens e movimentações)
 - [ ] 18. Pipeline (CRM de oportunidades)
@@ -223,6 +223,34 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Decisões
 
+- **Fornecedores, front (`feat/fornecedores`, SPEC §6 item 15; o SPEC é omisso nos detalhes abaixo):**
+  - **Escopo:** `modules/fornecedores`, rota `/admin/fornecedores` (Admin e Master, só a guarda do `AdminLayout`; Cliente cai em `/sem-permissao`).
+    Só o cadastro: sem pedidos, NFs, último pedido, total pago nem aba Prestadores (não existem no backend). Cartão-resumo único, "Fornecedores ativos".
+  - **Menu:** item "Fornecedores" (ícone `Truck`) em `ADMIN_NAV.empresa`, primeiro do bloco (SPEC §6: 15 antes de 20 e 21), sem `roles`. O teste de menu de
+    Gestão de usuários que listava os itens da empresa foi ajustado (spec mudou).
+  - **Filtros (todos no servidor):** busca com debounce de 300 ms (`useValorComAtraso`, em `src/hooks`) enviada como `?busca=` já aparada; situação
+    Todos/Ativos/Inativos (padrão **Todos**; `todos` omite `ativo`, nunca se envia `?ativo=` nem `?busca=` vazios); categoria. Lista anterior fica na
+    tela enquanto a nova carrega (`keepPreviousData`).
+  - **Categoria do filtro = select** com as categorias já usadas no cadastro inteiro (sem repetir, ignorando caixa) + "Todas". Para as opções não
+    encolherem quando a lista está filtrada, e para o cartão contar o cadastro todo, ambos vêm da lista **sem filtros** (`useResumoFornecedores`, mesma
+    chave `['fornecedores', {}]` da lista sem filtros: uma só requisição). Chaves: `['fornecedores', filtros]`; toda mutação invalida o prefixo.
+    No formulário, categoria é campo de texto livre com `datalist` das categorias existentes.
+  - **Formulário (RHF + Zod):** nome obrigatório ≤ 150; CNPJ/CPF 11 ou 14 dígitos com/sem `.-/` e espaço, ≤ 20; contato ≤ 150; categoria ≤ 100; sem
+    caracteres de controle; vazio vira `null`. "Situação" (select Ativo/Inativo) vai como `ativo` booleano: **ativar/desativar é só pelo formulário**, nunca
+    ação de linha (evita a corrida de sobrescrita do PUT completo; o PUT usa o registro da lista e manda todos os campos). 400 por campo vai ao campo
+    (foco no primeiro); **409 aparece no campo CNPJ/CPF** com a mensagem da API; 404 em editar/remover mostra mensagem e a lista é relida (`onSettled`).
+  - **Remover:** confirmação com aviso de exclusão definitiva e sugestão de usar "Inativo". Sucesso como `Alert variant="success"` (sem toast).
+  - **Reuso:** `temCaractereDeControle` e a regra de CNPJ/CPF (`documentoPlausivel`) subiram de `modules/administracao` para `src/utils/documento.ts`
+    (sem mudar comportamento; empresa e equipe importam de lá).
+  - **Mock de captura:** `frontend/e2e/mocks/fornecedores.json` (7 fornecedores: nome e contato longos, um sem categoria/contato/CNPJ, um inativo). O
+    capturador casa só o caminho, então o mesmo mock serve com e sem query.
+  - **Base nova:** `src/hooks/useValorComAtraso.ts` (debounce genérico) e `src/interfaces/fornecedores.ts`.
+  - **Para o tester cobrir:** busca com debounce e query (`?busca=`), `todos` sem `ativo`, categoria, estados (carregando/vazio/vazio por filtro/erro com
+    código de suporte), criar/editar (PUT completo com todos os campos, vazio = `null`), ativar/desativar pelo formulário, 400 por campo, 409 no campo
+    CNPJ/CPF, 404 ao editar/remover, remoção com confirmação, foco devolvido ao gatilho, Client barrado, menu (ordem Fornecedores, Gestão de usuários,
+    Administração) e `utils/documento.ts`.
+  - **Pendências:** nenhum componente novo de `ui/` (select nativo, input e dialog já existiam).
+
 - **Administração, front (`feat/administracao`, SPEC §6 item 21; o SPEC é omisso nos detalhes abaixo):**
   - **Escopo:** `modules/administracao`, rota `/admin/administracao` (Admin e Master, sem guarda extra além do `AdminLayout`; Cliente cai em
     `/sem-permissao`). Duas abas (`Tabs`): **Empresa** (dados da empresa + "Equipe / colaboradores fixos") e **Segurança** ("Alterar minha
@@ -266,6 +294,16 @@ Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁR
 - (d) Checagem central de `is_active` por requisição: `/empresa` e `/equipe` aceitam token de Admin desativado por até 8 h; só `POST /users/me/senha` confere.
   Complemento: as escritas de `/equipe` ainda não conferem se o ator do token existe (mesma causa do 500 por FK que `PUT /empresa` já trata com 401).
 - (e) Visual de erro e de carregando de rede da Administração não foi capturado (o mock de captura só tem sucesso).
+
+### Backlog de segurança/design de Fornecedores (15/12, security-reviewer e design-reviewer, todos baixos)
+Os tokens globais de contraste (`--input`, `--primary` no escuro, `--destructive`/`--danger` no escuro) seguem como DECISÃO DO USUÁRIO (ver backlog da Administração, itens (a) a (c)); a tela de Fornecedores também sofre, nada foi alterado.
+- (a) Teste do escape da busca: o fake usa `Contains`, então os testes de `%` e `_` passariam mesmo sem escape; só um teste de integração com Postgres cobre `ILIKE ... ESCAPE '\'` (ou tornar `PadraoBusca` `internal` e testá-la direto).
+- (b) `GlobalExceptionHandler` (400 para `BadHttpRequestException`) é global: falta um teste em `Http/` que fixe o corpo `{ requestId, message }` sem eco do payload; em produção o framework responde 400 sem corpo (contrato diferente entre ambientes: decidir se produção também devolve o corpo).
+- (c) Auditoria em conexão separada da escrita (se a auditoria falhar, a alteração fica sem trilha e o cliente recebe 500): padrão já existente em Equipe, Empresa, Contrato e Financeiro; corrigir no projeto todo, não só aqui.
+- (d) Corrida do 409 de CNPJ/CPF (checagem só na aplicação): índice único parcial num script futuro, depois de limpar duplicados.
+- (e) Fora do módulo, componentes compartilhados: anel de foco da sidebar e do botão primário sem borda própria (2,22 a 2,29:1 no claro, 1,99 a 2,11:1 no escuro); valor do `KpiCard` no escuro a 4,00:1; `ErrorState` só aparece depois de 4 tentativas (~5 s de Skeleton, `retry` global em `providers.tsx`).
+- (f) Em "Limpar filtros" a busca só some do request depois do debounce de 300 ms (a tela mostra "sem resultado" nesse intervalo); a spec não define esse caso.
+- (g) Colunas Categoria e Contato truncam em 1440 mesmo com folga na coluna do nome; alargar deixaria o nome com 164 px em 1280 (deixado como está).
 
 - **Gestão de usuários, front (`feat/usuarios-admin`, SPEC §6 item 20; o SPEC é omisso nos detalhes abaixo):**
   - **Acesso:** só Master. Rota `/admin/usuarios` atrás de `ProtectedRoute allow={MASTER_ROLES}` (novo em `auth/roles.ts`) dentro do
@@ -1104,6 +1142,7 @@ Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁR
 
 ## Registro
 
+- 2026-12-15 — `feat/fornecedores`: Completa o backend de Fornecedores (categoria, ativo, PUT, DELETE, filtros); Mover regras de documento e caracteres de controle para utils; Adicionar tela de Fornecedores com cadastro, filtros e menu; test: Fornecedores (lista, filtros, formulário, remoção, foco, acesso, lista cheia, utils e e2e). Files: other (2), backend (14), testes backend (3), banco (1), front (8), front/rotas-layouts (2), modules/administracao (2), modules/fornecedores (18), modules/usuarios-admin (1).
 - 2026-12-15 — `feat/administracao`: feat(administracao): empresa, equipe e troca da propria senha (script 009); docs(administracao): contrato de empresa, equipe e troca de senha no API.md; feat(administracao): tela Administração com empresa, equipe e troca da própria senha; test(administracao): mock de captura da tela Administração; test(administracao): testes da tela Administração (empresa, equipe, segurança, acesso, foco, lista cheia) e e2e; Corrige achados da revisão da Administração (design e segurança). Files: other (2), backend (25), testes backend (8), banco (1), docs (1), front (7), front/rotas-layouts (2), modules/administracao (23), modules/usuarios-admin (3).
 - 2026-12-14 — `feat/notificar-cliente`: feat(notificacoes): valida obra, acesso e destinatario em POST /notificacoes e notifica a obra inteira; test(notificacoes): testes HTTP de envio, destinatarios, isolamento entre obras e marcar-lida; feat(notificar-cliente): tela Notificar cliente (admin por obra); test: notificar-cliente testes de acesso, destinatarios, selecao, envio, erros, lista longa e e2e; fix(notificar-cliente): borda do checkbox desmarcado com contraste >= 3:1 nos dois temas. Files: other (1), backend (11), testes backend (5), front (9), front/rotas-layouts (2), modules/notificacoes (1), modules/notificar-cliente (11), modules/usuarios-admin (1).
 - 2026-12-14 — `feat/usuarios-admin`: feat(usuarios): detalhe, ativar/desativar e desvincular obra (Master); test(usuarios): testes HTTP do modulo de usuarios (401, 403, 404, 409, login inativo); docs(usuarios): contrato dos endpoints de usuarios em API.md; feat(usuarios): tela de Gestão de usuários (Master); test(usuarios): testes de Gestão de usuários (acesso por perfil, criar, ativar/desativar, vínculo de obras, lista cheia) e e2e; fix(usuarios-admin): devolve o foco ao botão de origem ao fechar os diálogos; test(usuarios): foco ao fechar os diálogos de Gestão de usuários (ação, linha atualizada, outra linha, origem removida). Files: other (1), backend (11), testes backend (4), front (7), front/rotas-layouts (3), modules/usuarios-admin (17).

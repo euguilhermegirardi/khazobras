@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { EquipeMembro, EquipeRequest, EquipeStatusRequest } from '@/interfaces/administracao';
 import { parseDecimal } from '@/utils/decimal';
+import { temCaractereDeControle } from '@/utils/documento';
 import {
   EQUIPE_CONTATO_MAX,
   EQUIPE_FUNCAO_MAX,
@@ -36,13 +37,6 @@ export const EQUIPE_CAMPOS_SERVIDOR: Record<string, EquipeCampo> = {
   valordiaria: 'valorDiaria',
   status: 'status',
 };
-
-function temCaractereDeControle(texto: string): boolean {
-  return Array.from(texto).some((c) => {
-    const codigo = c.charCodeAt(0);
-    return codigo < 32 || codigo === 127;
-  });
-}
 
 /** 200 -> "200,00" (campo de edição em pt-BR). */
 function valorParaCampo(valor: number | null): string {

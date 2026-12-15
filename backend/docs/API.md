@@ -1195,53 +1195,92 @@ token (fetch → blob); só PDF e imagem abrem no navegador, o resto baixa. Para
 
 ## Módulo Fornecedores
 
-Gerencia fornecedores (módulo interno, sem escopo de obra).
+Cadastro global de fornecedores de material (SPEC §6 item 15), sem escopo de obra (não usa `ObraAccessService`). **Uso interno:**
+todas as rotas exigem `AdminOrMaster` (sem token = 401; Client = 403). Sem custo nem margem em nenhuma resposta.
+**Schema novo: `database/schema/010_fornecedores_categoria_ativo.sql` precisa ser aplicado antes de usar**
+(`psql -d khazobras_db -f database/schema/010_fornecedores_categoria_ativo.sql`): acrescenta `categoria` e `ativo`.
 
-### 1. Criar Fornecedor
-**POST** `/fornecedores`
+**Fora da 1.0.0 (backlog 1.1, sem modelo de dados):** pedidos, NFs, último pedido, total pago e aba Prestadores. O 1.0.0 é só o cadastro.
 
-Cria fornecedor (módulo interno, sem escopo de obra).
-
-**Autorização:** Admin, Master
-
-**Request:**
-```bash
-curl -X POST http://localhost:5285/fornecedores \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Areia e Agregados LTDA",
-    "email": "contato@areiaagg.com.br",
-    "telefone": "11 3456-7890",
-    "endereco": "Rua Industrial, 500, São Paulo, SP"
-  }'
-```
-
-**Response (201 Created):**
+**DTO (`FornecedorResponse`):**
 ```json
 {
-  "id": "gg0e8400-e29b-41d4-a716-446655440000",
-  "name": "Areia e Agregados LTDA",
-  "email": "contato@areiaagg.com.br",
-  "telefone": "11 3456-7890",
-  "endereco": "Rua Industrial, 500, São Paulo, SP",
-  "createdAt": "2026-10-12T10:00:00Z"
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "nome": "Cimento Forte Ltda",
+  "cnpjCpf": "12.345.678/0001-95",
+  "contato": "vendas@cimento.example.com",
+  "categoria": "Cimento",
+  "ativo": true,
+  "createdAt": "2026-12-15T10:00:00Z",
+  "updatedAt": "2026-12-15T10:00:00Z"
 }
 ```
+`cnpjCpf`, `contato` e `categoria` podem ser `null`. `cnpjCpf` volta como foi digitado. (Mudança em relação à versão anterior: o
+corpo do POST passou a ter `categoria`/`ativo`, a resposta ganhou `categoria`, `ativo` e `updatedAt`; os campos antigos continuam.)
 
-### 2. Listar Fornecedores
-**GET** `/fornecedores`
+**Regras de corpo (POST e PUT):**
 
-Lista todos os fornecedores.
+| Campo | Regra |
+|---|---|
+| `nome` | **Obrigatório**, até 150 caracteres. |
+| `cnpjCpf` | Opcional, até 20. Só formato plausível: 11 (CPF) ou 14 (CNPJ) dígitos, com ou sem `.`, `-`, `/` e espaços (mesma regra da Empresa; **dígito verificador não é conferido**). |
+| `contato` | Opcional, até 150 (texto livre). |
+| `categoria` | Opcional, até 100 (texto livre; a tela pode sugerir as já usadas). |
+| `ativo` | POST: opcional, padrão `true`. PUT: **obrigatório**. Booleano JSON (`"abc"`, `1` e `"true"` = 400). |
 
-**Autorização:** Admin, Master
+Textos são aparados (trim); vazio ou só espaços vira `null`; caracteres de controle (quebra de linha, tabulação, NUL) = 400.
+400 vem como `{ "title", "status", "errors": { "Nome": ["..."] } }` (campos em PascalCase). JSON quebrado ou tipo errado também é 400
+(nunca 500), já no binding, **antes** do 404 do PUT.
 
-### 3. Obter Fornecedor por ID
-**GET** `/fornecedores/{id}`
+**Duplicidade de CNPJ/CPF (409):** comparação só pelos dígitos (`12.345.678/0001-95` = `12345678000195`), apenas quando informado.
+Sem índice único: a checagem é da aplicação (script 010 só cria um índice comum de apoio, para não falhar em bases que já tenham
+repetidos). **Corrida possível:** duas requisições simultâneas com o mesmo documento novo podem passar as duas; aceito (tela interna,
+poucos usuários). A resposta não revela qual fornecedor tem o documento: `{ "message": "Já existe um fornecedor com este CNPJ/CPF." }`.
 
-Retorna detalhes de um fornecedor.
+**Ativar/desativar:** só pelo `PUT` (substituição completa, sem `PATCH`), para manter pouca superfície. A tela deve mandar **todos** os
+campos lidos do GET; se outro usuário editou o registro nesse meio tempo, o PUT sobrescreve (aceito, internamente são poucos usuários).
+O fornecedor inativo continua listado e legível; "inativo" só filtra e sinaliza.
 
-**Autorização:** Admin, Master
+### 1. Criar fornecedor
+**POST** `/fornecedores` — Admin, Master
+
+```json
+{ "nome": "Cimento Forte Ltda", "cnpjCpf": "12.345.678/0001-95", "contato": "vendas@cimento.example.com", "categoria": "Cimento", "ativo": true }
+```
+**201** (`Location: /fornecedores/{id}`, corpo = DTO). **Erros:** 400, 401 (sem token **ou token de usuário que não existe mais**, conferido
+antes de gravar), 403, **409** (CNPJ/CPF já cadastrado). Auditoria: `fornecedor_criado` (entidade `fornecedor`, só o id; sem nome, documento nem contato).
+
+### 2. Listar fornecedores
+**GET** `/fornecedores?busca=&ativo=&categoria=` — Admin, Master
+
+**200** array de DTO (lista simples, **sem paginação**: dezenas de fornecedores; ordenada por `nome`, depois `id`). Filtros opcionais, todos no SQL:
+
+| Query | Efeito |
+|---|---|
+| `busca` | Texto **literal** (`%` e `_` não são curingas), sem diferenciar caixa, contido em `nome`, `contato` ou `cnpjCpf`. Os dígitos digitados também casam com o documento sem pontuação (`12345678000195` acha `12.345.678/0001-95`). Até 150 caracteres. |
+| `ativo` | `true` ou `false`. Omitido = todos. Outro valor = 400. |
+| `categoria` | Igual, sem diferenciar caixa. Até 100 caracteres. |
+
+Parâmetro vazio ou só espaços equivale a omitido (menos `ativo=`: omita o parâmetro em vez de mandá-lo vazio). **Erros:** 400 (`ativo` inválido, `busca`/`categoria` longos), 401, 403.
+
+### 3. Obter fornecedor
+**GET** `/fornecedores/{id}` — Admin, Master. **200** (DTO), 401, 403, **404**.
+
+### 4. Atualizar fornecedor
+**PUT** `/fornecedores/{id}` — Admin, Master
+
+Substituição completa (campo omitido vira `null`; `ativo` obrigatório). Ordem: 404 (existe?) → 400 (corpo) → 401 (usuário do token existe?) →
+**409** (documento de **outro** registro; manter o próprio documento, com qualquer pontuação, não é conflito) → grava.
+
+**200** (DTO atualizado). **Erros:** 400, 401, 403, **404**, **409**. Auditoria (só o id, sem dados): `fornecedor_atualizado` e, se `ativo`
+mudou, também `fornecedor_ativado` ou `fornecedor_desativado`.
+
+### 5. Remover fornecedor
+**DELETE** `/fornecedores/{id}` — Admin, Master
+
+**204**. Exclusão definitiva: nenhuma tabela referencia `fornecedores` (sem FK), então não há 409 por vínculo hoje. **Quando a 1.1 criar
+pedidos/NFs com FK, a remoção com vínculo deve virar 409** ("desative em vez de remover") em vez de 500. **Erros:** 401, 403, **404**
+(inclusive ao repetir a chamada). Auditoria: `fornecedor_removido`.
 
 ---
 

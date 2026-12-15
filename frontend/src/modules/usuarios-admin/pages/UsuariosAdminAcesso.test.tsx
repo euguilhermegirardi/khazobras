@@ -36,7 +36,7 @@ describe('Gestão de usuários - acesso por perfil', () => {
 
   // Com a Administração (item 21, Admin e Master) o bloco da empresa passou a existir também para o Admin,
   // só que sem "Gestão de usuários" (decisão nova: a spec mudou).
-  it('Admin não vê o item "Gestão de usuários"; o bloco da empresa traz só "Administração"', async () => {
+  it('Admin não vê o item "Gestão de usuários"; o bloco da empresa traz "Fornecedores" e "Administração"', async () => {
     server.use(obrasApi([]).handler);
     renderApp('/admin', 'Admin');
 
@@ -143,6 +143,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
     ]);
     expect(ADMIN_NAV.obra.every((i) => i.roles === undefined)).toBe(true);
     expect(ADMIN_NAV.empresa.map((i) => [i.label, i.to, i.roles])).toEqual([
+      ['Fornecedores', '/admin/fornecedores', undefined],
       [ITEM, '/admin/usuarios', ['Master']],
       ['Administração', '/admin/administracao', undefined],
     ]);

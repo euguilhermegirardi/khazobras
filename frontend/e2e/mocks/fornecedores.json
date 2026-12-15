@@ -1,0 +1,101 @@
+{
+  "GET /fornecedores": [
+    {
+      "id": "40000000-0000-0000-0000-000000000001",
+      "nome": "Cimento Forte Ltda",
+      "cnpjCpf": "12.345.678/0001-95",
+      "contato": "vendas@cimentoforte.example.com",
+      "categoria": "Cimento",
+      "ativo": true,
+      "createdAt": "2026-11-01T12:00:00Z",
+      "updatedAt": "2026-11-01T12:00:00Z"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000002",
+      "nome": "Casa do Aço e Ferragens Industriais do Interior Paulista Sociedade Limitada",
+      "cnpjCpf": "98.765.432/0001-10",
+      "contato": "atendimento.comercial.obras.grandes@casadoaco-ferragens-industriais.example.com",
+      "categoria": "Ferragens e estruturas metálicas",
+      "ativo": true,
+      "createdAt": "2026-11-02T12:00:00Z",
+      "updatedAt": "2026-11-02T12:00:00Z"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000003",
+      "nome": "Elétrica Santos",
+      "cnpjCpf": "11122233344",
+      "contato": "(11) 98888-0003",
+      "categoria": "Instalações elétricas",
+      "ativo": true,
+      "createdAt": "2026-11-03T12:00:00Z",
+      "updatedAt": "2026-11-03T12:00:00Z"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000004",
+      "nome": "Hidráulica Prado",
+      "cnpjCpf": "45.678.912/0001-33",
+      "contato": "(11) 3000-0004",
+      "categoria": "Instalações hidráulicas",
+      "ativo": true,
+      "createdAt": "2026-11-04T12:00:00Z",
+      "updatedAt": "2026-11-04T12:00:00Z"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000005",
+      "nome": "Madeireira Boa Vista",
+      "cnpjCpf": "32.165.498/0001-77",
+      "contato": "contato@boavista.example.com",
+      "categoria": "Madeira / formas",
+      "ativo": false,
+      "createdAt": "2026-11-05T12:00:00Z",
+      "updatedAt": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000006",
+      "nome": "Pedreira São Jorge",
+      "cnpjCpf": null,
+      "contato": null,
+      "categoria": null,
+      "ativo": true,
+      "createdAt": "2026-11-06T12:00:00Z",
+      "updatedAt": "2026-11-06T12:00:00Z"
+    },
+    {
+      "id": "40000000-0000-0000-0000-000000000007",
+      "nome": "Tintas Arco-Íris",
+      "cnpjCpf": "74.185.296/0001-88",
+      "contato": "(11) 97777-0007",
+      "categoria": "Acabamento",
+      "ativo": true,
+      "createdAt": "2026-11-07T12:00:00Z",
+      "updatedAt": "2026-11-07T12:00:00Z"
+    }
+  ],
+  "POST /fornecedores": {
+    "status": 201,
+    "body": {
+      "id": "40000000-0000-0000-0000-0000000000aa",
+      "nome": "Novo Fornecedor",
+      "cnpjCpf": null,
+      "contato": null,
+      "categoria": "Cimento",
+      "ativo": true,
+      "createdAt": "2026-12-15T12:00:00Z",
+      "updatedAt": "2026-12-15T12:00:00Z"
+    }
+  },
+  "PUT /fornecedores/*": {
+    "id": "40000000-0000-0000-0000-000000000001",
+    "nome": "Cimento Forte Ltda",
+    "cnpjCpf": "12.345.678/0001-95",
+    "contato": "vendas@cimentoforte.example.com",
+    "categoria": "Cimento",
+    "ativo": true,
+    "createdAt": "2026-11-01T12:00:00Z",
+    "updatedAt": "2026-12-15T12:00:00Z"
+  },
+  "DELETE /fornecedores/*": {
+    "status": 204,
+    "body": null
+  }
+}

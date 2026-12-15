@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using FluentValidation;
 using KhazObras.Application.Dtos.Administracao;
 
@@ -11,11 +10,6 @@ namespace KhazObras.Application.Validators;
 /// </summary>
 public sealed class SaveEmpresaRequestValidator : AbstractValidator<SaveEmpresaRequest>
 {
-    // Espaco LITERAL (nao \s): \n, \r e \t nao podem ser engolidos como pontuacao; \z (nao $) para que um \n final
-    // tambem nao passe como "so digitos".
-    private static readonly Regex Pontuacao = new(@"[.\-/ ]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex ApenasDigitos = new(@"^[0-9]+\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-
     public SaveEmpresaRequestValidator()
     {
         RuleFor(x => x.Nome)
@@ -51,16 +45,7 @@ public sealed class SaveEmpresaRequestValidator : AbstractValidator<SaveEmpresaR
             .Must(SemControle).WithMessage("O endereco contem caracteres invalidos.");
     }
 
-    private static bool SemControle(string? valor) => valor is null || !valor.Any(char.IsControl);
+    private static bool SemControle(string? valor) => DocumentoRegras.SemControle(valor);
 
-    private static bool CnpjOuCpfPlausivel(string? valor)
-    {
-        if (string.IsNullOrWhiteSpace(valor))
-        {
-            return true; // opcional
-        }
-
-        var digitos = Pontuacao.Replace(valor, string.Empty);
-        return ApenasDigitos.IsMatch(digitos) && (digitos.Length == 11 || digitos.Length == 14);
-    }
+    private static bool CnpjOuCpfPlausivel(string? valor) => DocumentoRegras.CnpjOuCpfPlausivel(valor);
 }
