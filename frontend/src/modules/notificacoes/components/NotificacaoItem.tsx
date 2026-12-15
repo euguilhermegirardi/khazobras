@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
-import { descreverNotificacao } from '../constants';
 import type { Notificacao } from '@/interfaces/notificacao';
 import { cn } from '@/utils/cn';
 import { formatDateTime } from '@/utils/dates';
+import { descreverNotificacao } from '@/utils/modulos';
 
 interface NotificacaoItemProps {
   notificacao: Notificacao;

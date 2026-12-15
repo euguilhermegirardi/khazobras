@@ -1,0 +1,14 @@
+{
+  "GET /obras/a1/notificacoes/destinatarios": [
+    { "id": "30000000-0000-0000-0000-000000000001", "nome": "Ana Cliente Souza" },
+    { "id": "30000000-0000-0000-0000-000000000002", "nome": "Bruno Cliente Lima" },
+    {
+      "id": "30000000-0000-0000-0000-000000000003",
+      "nome": "Construtora e Incorporadora Horizonte Azul Empreendimentos Imobiliários Ltda"
+    }
+  ],
+  "POST /obras/a1/notificacoes": {
+    "status": 201,
+    "body": { "enviadas": 3 }
+  }
+}

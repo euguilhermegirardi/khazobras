@@ -49,7 +49,7 @@ da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
 Bloco A: acesso e contas
 - [x] 20. Gestão de usuários (somente master). **Ciclo completo em `feat/usuarios-admin` (`modules/usuarios-admin`, rota `/admin/usuarios`, item "Gestão de usuários" no bloco da empresa só para Master); tester e design verdes, security-reviewer sem achado médio ou acima (6 baixos no backlog).** Relatório: `docs/relatorios/2026-12-14-usuarios-admin.md`. Backend em `feat/usuarios-admin` (sem SQL novo; **não compilado na nuvem: rodar `dotnet build` + `dotnet test` no Mac antes de mesclar**). A tela consome (todas Master, contrato em `backend/docs/API.md` > Módulo Usuários): `GET /users` (lista), `POST /users` (201; 409 e-mail repetido; 400 senha fraca), `GET /users/{id}` (usuário + `obras: [{id, nome}]`; 404), `PATCH /users/{id}/ativo` com `{ isActive }` (204; 404; 400 sem o campo; **409** ao desativar a si mesmo ou o último Master ativo), `POST /users/{userId}/obras/{obraId}` (204 idempotente; 404 usuário/obra) e `DELETE /users/{userId}/obras/{obraId}` (204; 404 sem vínculo). Obras para o seletor de vínculo: `GET /obras`. Usuário inativo não faz login (401).
 - [ ] 21. Administração (dados da empresa, equipe, categorias, troca de senha). Lacunas: CRUD de categorias, empresa e equipe.
-- [ ] 14. Notificar cliente (checkbox de módulos atualizados). Backend de notificações existe; envio real de e-mail depende da decisão do provedor. **Lacuna obrigatória na mesma branch:** `POST /notificacoes` sem `ObraAccessService.EnsureAccessAsync` e sem conferir que o destinatário é cliente da obra (regra 4; achado médio do security-reviewer em 14/12). Ordem: acesso → validar corpo → destinatário da obra → INSERT; teste em `Security.Tests/Http/` (403 sem acesso, 404 obra inexistente) e teste HTTP de `marcar-lida` (401, 403 de outro usuário, 404).
+- [x] 14. Notificar cliente (checkbox de módulos atualizados). **Ciclo completo em `feat/notificar-cliente` (`modules/notificar-cliente`, rota `/admin/obras/:obraId/notificar-cliente`); tester e design verdes, security-reviewer sem achado médio ou acima (5 baixos no backlog). Relatório: `docs/relatorios/2026-12-14-notificar-cliente.md`. Backend não compilado na nuvem: rodar `dotnet build` + `dotnet test` no Mac antes de mesclar.** **Backend (desbloqueada):** `GET /obras/{obraId}/notificacoes/destinatarios` e `POST /obras/{obraId}/notificacoes` (ver Decisões, "Notificar cliente"). Só notificação no app; e-mail/WhatsApp pendentes de decisão do provedor. Lacuna da regra 4 em `POST /notificacoes`: **fechada** nesta branch (obra 404 → acesso 403 → corpo 400 → destinatário cliente ativo da obra 400 → INSERT; testes em `Security.Tests/Http/NotificacaoAdminTests.cs`, incluindo `marcar-lida`).
 
 Bloco B: operação interna (backend com POST e GET; faltam PUT, PATCH e DELETE)
 - [ ] 15. Fornecedores
@@ -213,7 +213,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   `GET /users/{id}` ao abrir o usuário); sem listar usuários de uma obra; e-mail comparado sem normalizar caixa (`A@x.com` e `a@x.com`
   são usuários distintos); JWT de usuário desativado segue válido até expirar (8h, lacuna aceita do V1); auditoria fora da transação
   da escrita; o SQL real (`COUNT` de Masters, `JOIN obras`) não é coberto por teste automático (os HTTP usam repositório falso).
-- Envio real de e-mail / WhatsApp nas notificações
+- Envio real de e-mail / WhatsApp nas notificações (pendente da decisão do provedor; hoje só o sino do app, canal `app`)
 - Integração do `LogAuditoria` nas ações dos demais módulos (estrutura pronta; plugada só em Medições)
 - PDF consolidado (Fase 10)
 
@@ -1033,8 +1033,30 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   - **Risco anotado:** o backend filtra por usuário, não por obra; notificação de obra a que o cliente perdeu acesso ainda aparece, e o clique leva a uma rota que o backend recusa (403, tela "sem permissão").
     Não filtrado no front de propósito.
 
+- **Notificar cliente, backend (feat/notificar-cliente, 14/12):** contrato que a tela consome (detalhes em `backend/docs/API.md`, Módulo Notificações):
+  - `GET /obras/{obraId}/notificacoes/destinatarios` (Admin/Master) → `200 [{ id, nome }]` (clientes ativos da obra, por nome; sem e-mail). `404` obra; `403` cliente. A tela mostra "Será enviado para: Ana, Bruno" e, com lista vazia, avisa que não há cliente e desabilita o envio.
+  - `POST /obras/{obraId}/notificacoes` (Admin/Master) corpo `{ modulos: string[] }` → `201 { enviadas }`; `400` módulos inválidos; `404` obra; `403`; `409 { message }` se a obra não tem cliente ativo (nada criado).
+    Chaves aceitas (minúsculas, mesmas de `MODULO_LABEL`): `dashboard, cronograma, fechamento, financeiro, contratos, relatorio-fotografico, relatorio-mensal, projetos`; `medicoes` é aceito e gravado como `fechamento`.
+  - `POST /notificacoes` (um destinatário) agora segue a ordem 404 obra → 403 → 400 corpo → 400 destinatário (usuário que não é cliente ativo da obra; mesma resposta para inexistente/inativo/outra role/outra obra, para não revelar usuários) → INSERT.
+  - **Decisões (SPEC omisso):** canal gravado pelo endpoint por obra = `app` (coluna `canal` é texto livre; o sino não filtra por canal); módulos em lista fechada numa constante única (`Domain/Notificacoes/NotificacaoModulos.cs`),
+    sem duplicados (400, inclusive `medicoes` + `fechamento`); destinatário inválido = 400 (não 404) para não confirmar existência de usuário; admin sem acesso à obra não existe no modelo atual (Admin/Master acessam toda obra existente),
+    então o 403 vem só da política; auditoria `notificacao_enviada` (entidade `obra`, detalhes `{ modulos, destinatarios }`); gravação em lote numa transação (`CreateManyAsync`).
+  - **Não compilado/não rodado:** este ambiente não tem `dotnet`. Validar no Mac: `dotnet build backend/KhazObras.slnx` e `dotnet test backend/tests/KhazObras.Security.Tests`. Sem script SQL novo.
+
+- **Notificar cliente, tela (feat/notificar-cliente, 14/12; testes/design/segurança pendentes):**
+  - **Rota e menu:** `/admin/obras/:obraId/notificar-cliente` dentro de `AdminLayout`/`ADMIN_ROLES` (Admin e Master); item "Notificar cliente" (ícone `BellRing`) por último no bloco da obra, depois de "Relatório ao cliente" (SPEC §6: 13 → 14).
+  - **Módulo** `modules/notificar-cliente/` (`api.ts`, `hooks.ts` com `['obra', obraId, 'notificar', 'destinatarios']`, `constants.ts`, `components/DestinatariosCard|ModulosCheckboxes|NotificarConfirmDialog`, `pages/NotificarClientePage`), tipos em `interfaces/notificarCliente.ts`. O POST só revalida a lista de destinatários; nada do sino do cliente.
+  - **Rótulos compartilhados:** `MODULO_LABEL`, `labelDoModulo`, `juntarRotulos` e `descreverNotificacao` subiram de `modules/notificacoes/constants.ts` (removido) para `src/utils/modulos.ts` (com teste unitário); o sino e a nova tela usam a mesma fonte. O front só envia `fechamento` (nunca o sinônimo legado `medicoes`).
+  - **Fluxo:** quadro "Quem vai receber" (Skeleton, `ErrorState` com "Tentar novamente", vazio = aviso âmbar "Esta obra ainda não tem cliente vinculado" com link para Gestão de usuários só para Master; Admin vê o texto "peça a um Master", porque a rota é MASTER) → 8 checkboxes na ordem da sidebar do cliente + "Marcar todos"/"Limpar" → botão "Notificar cliente" (desabilitado sem destinatário ou sem módulo) → diálogo "Avisar N cliente(s) sobre: A e B?".
+  - **Duplicidade:** `useEnvioUnico` (trava síncrona por `ref`, mantida 3 s após o sucesso) no diálogo; enquanto envia, botões desabilitados, sem X, e Esc/clique fora não fecham. Sucesso: alerta "Aviso enviado a N cliente(s)." e seleção limpa. Foco devolvido ao botão de origem (`useDevolverFoco`).
+  - **Erros no diálogo (seleção preservada):** 409 = "Esta obra não tem cliente ativo vinculado." (texto fixo; só "Fechar", e a lista de destinatários é revalidada); 400 = módulos inválidos; 404 = obra não encontrada; 403 = mensagem da API; 500/rede = mensagem com o `requestId` e botão "Tentar novamente". Textos do servidor só como texto.
+  - **Checkbox veio do npm, não do registro:** `ui.shadcn.com` bloqueado; `@radix-ui/react-checkbox` instalado e `components/ui/checkbox.tsx` escrito à mão no padrão de `dialog.tsx`/`popover.tsx` (tokens do tema). **Reconciliar um dia** com `npx shadcn@latest add checkbox`.
+  - **Decisões onde o SPEC é omisso:** o SPEC cita WhatsApp/e-mail + modal no topbar; hoje só existe o sino do app, então a tela promete só isso. Sem "voltar à obra" próprio (o shell já tem o "← Minhas obras" e o item ativo na sidebar, igual às outras telas da obra).
+  - **Teste antigo afetado:** `UsuariosAdminAcesso.test.tsx` ("o bloco da obra do admin continua com os 8 itens") passa a ter 9 itens com "Notificar cliente"; fica para o tester atualizar.
+
 ## Registro
 
+- 2026-12-14 — `feat/notificar-cliente`: feat(notificacoes): valida obra, acesso e destinatario em POST /notificacoes e notifica a obra inteira; test(notificacoes): testes HTTP de envio, destinatarios, isolamento entre obras e marcar-lida; feat(notificar-cliente): tela Notificar cliente (admin por obra); test: notificar-cliente testes de acesso, destinatarios, selecao, envio, erros, lista longa e e2e; fix(notificar-cliente): borda do checkbox desmarcado com contraste >= 3:1 nos dois temas. Files: other (1), backend (11), testes backend (5), front (9), front/rotas-layouts (2), modules/notificacoes (1), modules/notificar-cliente (11), modules/usuarios-admin (1).
 - 2026-12-14 — `feat/usuarios-admin`: feat(usuarios): detalhe, ativar/desativar e desvincular obra (Master); test(usuarios): testes HTTP do modulo de usuarios (401, 403, 404, 409, login inativo); docs(usuarios): contrato dos endpoints de usuarios em API.md; feat(usuarios): tela de Gestão de usuários (Master); test(usuarios): testes de Gestão de usuários (acesso por perfil, criar, ativar/desativar, vínculo de obras, lista cheia) e e2e; fix(usuarios-admin): devolve o foco ao botão de origem ao fechar os diálogos; test(usuarios): foco ao fechar os diálogos de Gestão de usuários (ação, linha atualizada, outra linha, origem removida). Files: other (1), backend (11), testes backend (4), front (7), front/rotas-layouts (3), modules/usuarios-admin (17).
 - 2026-12-14 — `feat/notificacoes-cliente`: feat(notificacoes): sino de notificações no topbar do cliente; test: notificações do cliente (sino no topbar) - componente, limite, e2e e mock de captura; fix(notificacoes): contraste do badge no escuro, hover do item não lido e anel de foco dentro do painel; test: notificações do cliente - mock de dashboard na captura, foco por teclado em lista longa e e2e de outras telas com o sino. Files: other (1), front (9), front/rotas-layouts (3), modules/notificacoes (7).
 - 2026-12-04 — `chore/adotar-trellis`: Adota o Trellis no KhazObras. Files: infra (51), other (3), docs (2), front (3).
@@ -1091,14 +1113,46 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - Fora da 1.0.0: editar nome/e-mail/perfil, redefinir senha de outro usuário, busca e paginação em `GET /users`.
 
 ### Backlog — Notificações do cliente (14/12, security-reviewer)
-- Médio, preexistente: `POST /notificacoes` sem `EnsureAccessAsync` (ver item 14 do roadmap). Corrigir em "Notificar cliente".
-- Baixo: sem teste em `Security.Tests/Http/` para `POST /notificacoes/{id}/marcar-lida` (401, 403 de outro usuário, 404).
+- ~~Médio, preexistente: `POST /notificacoes` sem `EnsureAccessAsync`~~ **Fechado** em `feat/notificar-cliente` (14/12).
+- ~~Baixo: sem teste HTTP de `marcar-lida`~~ **Fechado** (401, 403 de outro usuário, 404, 204 com `lidaAt`).
 - Baixo: `npm audit --omit=dev` aponta 2 alertas altos em `react-router`/`react-router-dom` 7.0.0–7.18.4 (SSR e modo framework; o app é SPA com `BrowserRouter`, provavelmente não se aplicam). Subir a versão em PR de manutenção.
 
 ### Backlog — Notificações do cliente (14/12, builder)
 - Backend sem "marcar todas como lidas" e sem paginação: o limite prático é a lista inteira de `GET /notificacoes/minhas` (o painel rola dentro de 24rem). Se crescer, pedir paginação/endpoint em lote ao backend.
 - Reconciliar `components/ui/popover.tsx` com `npx shadcn@latest add popover` quando o registro estiver acessível.
 - Sino na visão admin (e a tela "Notificar cliente", item 14) ficam para depois.
+
+### Backlog — Notificar cliente (14/12, security-reviewer, todos baixos)
+- `marcar-lida` lê a notificação sem filtrar o dono e compara em memória: 403 se o id existe e 404 se não existe (permite saber se um id existe; UUID v4, sem vazamento de dado). Correção: `GetByIdAsync(id, userId)` com `AND user_id = @UserId` e 404 nos dois casos (preexistente, `NotificacaoService.cs`).
+- Reenvio: erro de rede ou 500 oferece "Tentar novamente" e um segundo clique pode duplicar a notificação por cliente (a auditoria é gravada fora da transação, lacuna conhecida). Correção futura: auditoria na mesma transação ou chave de idempotência.
+- `canal` em `POST /notificacoes` é texto livre (até 30 caracteres): aceitar só `NotificacaoModulos.CanalApp`.
+- O SQL do JOIN de destinatários (`GetDestinatariosDaObraAsync`) e o rollback do lote (`CreateManyAsync`) nunca rodam contra Postgres real: teste de integração.
+- Dois alertas altos do `npm audit` em `react-router`/`react-router-dom` (SSR; o app é SPA): subir a versão em PR de manutenção.
+- Decisão do usuário: reenvio ilimitado pelo Admin/Master e histórico visível dos envios na tela. Cliente desvinculado ainda vê as notificações antigas da obra em `/minhas`.
+
+### Backlog — Notificar cliente (14/12, backend)
+- E-mail/WhatsApp: pendentes da decisão do provedor; nada é enviado fora do app.
+- Histórico de envios (quem avisou, quando, quais módulos): hoje só na auditoria (`notificacao_enviada`, Master); sem endpoint para o Admin.
+- "Marcar todas como lidas" (cliente) e paginação de `GET /notificacoes/minhas`.
+- Sem proteção contra reenvio repetido (clicar duas vezes cria duas notificações por cliente): a tela deve desabilitar o botão durante o envio.
+- Destinatário do `POST /notificacoes` é conferido antes do INSERT (não na mesma instrução SQL); janela mínima se o cliente for desativado/desvinculado entre as duas.
+
+### Backlog — Notificar cliente (14/12, builder da tela)
+- Histórico de envios para o Admin (quem avisou, quando, quais módulos): precisa de endpoint; hoje só na auditoria (Master).
+- E-mail/WhatsApp (provedor não decidido) e agendamento do aviso: fora desta tela; o texto da tela diz só "aparece no sino do cliente".
+- Reconciliar `components/ui/checkbox.tsx` com `npx shadcn@latest add checkbox` quando o registro estiver acessível.
+- O SQL real de destinatários (`JOIN user_obra/users`, role `client`, `is_active`) não é coberto por teste automático (os testes HTTP usam repositório falso que reproduz a regra).
+- Auditoria gravada depois do INSERT, fora da transação (lacuna geral).
+- `marcar-lida` devolve 403 para notificação de outro usuário e 404 para inexistente (distingue existência; contrato antigo mantido).
+
+### Backlog — Contraste do `--input` (14/12, design-reviewer, DECISÃO DO USUÁRIO)
+- O token global `--input` (`rgb(0 0 0 / 0.15)` no claro, `rgb(255 255 255 / 0.14)` no escuro) dá borda a **1,41:1 no claro e 1,55:1 no escuro**
+  contra o `bg-card`, abaixo dos 3:1 do WCAG 1.4.11. Afeta o sistema inteiro: inputs, selects, textareas e botões outline. Não foi alterado
+  (mexeria na aparência de todas as telas); decidir se escurece o `--input` (ou se o protótipo manda ficar assim).
+- **Escolha feita só no checkbox** (`components/ui/checkbox.tsx`): borda desmarcada `border-muted-foreground/70`, em vez de `border-input`.
+  Contraste calculado sobre o `bg-card`: claro 3,27:1 (`#5f5e5a` a 70% sobre `#ffffff`), escuro 4,13:1 (`#a8a8a2` a 70% sobre `#1e1e1c`).
+  Com `/60` o claro daria 2,68:1 (reprovado). Estado marcado (`bg-primary` + check), foco, raio e tamanho inalterados.
+  Único uso do checkbox hoje: `notificar-cliente/components/ModulosCheckboxes.tsx`.
 
 ### Backlog — Projetos admin (21/10, security-reviewer, todos baixos)
 - Auditoria gravada fora da transação da escrita (Projetos, Financeiro, Fotos, Contratos): lacuna geral; mover para a mesma `IDbTransaction`.

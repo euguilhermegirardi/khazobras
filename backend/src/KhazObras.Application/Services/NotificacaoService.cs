@@ -10,21 +10,7 @@ public sealed class NotificacaoService
 
     public NotificacaoService(INotificacaoRepository repository) => _repository = repository;
 
-    public async Task<NotificacaoResponse> CreateAsync(CreateNotificacaoRequest request)
-    {
-        var notificacao = new Notificacao
-        {
-            Id = Guid.NewGuid(),
-            ObraId = request.ObraId,
-            UserId = request.UserId,
-            Modulos = request.Modulos,
-            Canal = request.Canal,
-            EnviadoAt = DateTime.UtcNow
-        };
-
-        var created = await _repository.CreateAsync(notificacao);
-        return ToResponse(created);
-    }
+    // A criacao de notificacoes (com checagem de destinatario e auditoria) fica em NotificacaoEnvioService.
 
     public async Task<IReadOnlyList<NotificacaoResponse>> GetByUserIdAsync(Guid userId)
     {

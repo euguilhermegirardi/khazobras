@@ -15,6 +15,7 @@ import { FinanceiroPage } from '@/modules/financeiro/pages/FinanceiroPage';
 import { MedicaoAdminDetalhePage } from '@/modules/medicoes-admin/pages/MedicaoAdminDetalhePage';
 import { MedicoesAdminPage } from '@/modules/medicoes-admin/pages/MedicoesAdminPage';
 import { NotificacoesBell } from '@/modules/notificacoes/components/NotificacoesBell';
+import { NotificarClientePage } from '@/modules/notificar-cliente/pages/NotificarClientePage';
 import { ObraHubPage } from '@/modules/obras/pages/ObraHubPage';
 import { ProjetosPage } from '@/modules/projetos/pages/ProjetosPage';
 import { ProjetosAdminPage } from '@/modules/projetos-admin/pages/ProjetosAdminPage';
@@ -105,6 +106,7 @@ export const AppRoutes = () => {
             path="/admin/obras/:obraId/relatorio-ao-cliente/:relatorioId"
             element={<RelatorioAdminDetalhePage />}
           />
+          <Route path="/admin/obras/:obraId/notificar-cliente" element={<NotificarClientePage />} />
 
           {/* Só Master (SPEC §6 item 20): Admin cai em /sem-permissao. O backend também exige MasterOnly. */}
           <Route element={<ProtectedRoute allow={MASTER_ROLES} />}>

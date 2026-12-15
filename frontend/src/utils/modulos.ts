@@ -1,4 +1,8 @@
-/** Rótulos (linguagem do cliente, iguais à sidebar) dos módulos conhecidos. Chave em minúsculas, sem acento. */
+/**
+ * Rótulos dos módulos da obra na linguagem do cliente (iguais aos da sidebar do cliente). Fonte única do sino do
+ * cliente (`modules/notificacoes`) e da tela "Notificar cliente" (`modules/notificar-cliente`).
+ * Chave em minúsculas, sem acento.
+ */
 export const MODULO_LABEL: Record<string, string> = {
   dashboard: 'Dashboard',
   cronograma: 'Cronograma',
@@ -26,7 +30,7 @@ export function juntarRotulos(rotulos: string[]): string {
   return `${rotulos.slice(0, -1).join(', ')} e ${rotulos[rotulos.length - 1] ?? ''}`;
 }
 
-/** Frase do item: "Atualizamos: Fechamento e Financeiro" (sem duplicar rótulos). */
+/** Frase do item do sino: "Atualizamos: Fechamento e Financeiro" (sem duplicar rótulos). */
 export function descreverNotificacao(modulos: string[]): string {
   const rotulos = [...new Set(modulos.map(labelDoModulo))];
   return rotulos.length === 0 ? 'Atualizamos a sua obra' : `Atualizamos: ${juntarRotulos(rotulos)}`;

@@ -83,6 +83,8 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "PUT", $"/projetos/{Id}" },
         { "DELETE", $"/projetos/{Id}" },
         { "POST", "/notificacoes" },
+        { "POST", $"/obras/{Id}/notificacoes" },
+        { "GET", $"/obras/{Id}/notificacoes/destinatarios" },
         { "POST", "/fornecedores" },
         { "GET", "/fornecedores" },
         { "GET", $"/fornecedores/{Id}" },
