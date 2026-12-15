@@ -106,6 +106,8 @@ public sealed class UserService
 
         if (!_passwordHasher.Verify(user.PasswordHash, senhaAtual))
         {
+            // Tentativa falha auditada (sinal de sessao roubada tentando assumir a conta): sem detalhes, sem senha nem hash.
+            await _auditoria.RegistrarAsync(userId, "senha_alteracao_falhou", EntidadeAuditoria, userId);
             return ChangePasswordStatus.SenhaAtualIncorreta;
         }
 

@@ -87,8 +87,9 @@ Todos terminam com `Como foi verificado` (testes rodados e checagem manual) e `F
    `Results.Forbid()`.
 5. Módulos internos (fornecedores, prestadores, estoque, pipeline) → `RequireAuthorization("AdminOrMaster")`.
    Criação de usuários e auditoria → `MasterOnly`.
-6. Cliente é somente leitura; únicas escritas: aprovar medição da própria obra e marcar como lida a própria
-   notificação (`POST /notificacoes/{id}/marcar-lida`, restrito ao dono no SQL).
+6. Cliente é somente leitura; únicas escritas: aprovar medição da própria obra, marcar como lida a própria
+   notificação (`POST /notificacoes/{id}/marcar-lida`, restrito ao dono no SQL) e trocar a própria senha em
+   `POST /users/me/senha` (id do token, exige a senha atual).
 7. Cliente nunca vê custo real/margem — só valores previstos/contratados (DTO separado no backend).
 8. Todo upload passa por `FileUploadValidator` (10 MB, extensão + MIME + magic bytes). Downloads sempre pela
    API autenticada, nunca URL pública do bucket.
@@ -97,7 +98,7 @@ Todos terminam com `Como foi verificado` (testes rodados e checagem manual) e `F
     `Cors__AllowedOrigins__0`). Nunca `AllowAnyOrigin`.
 11. Mudou regra de acesso → teste em `KhazObras.Security.Tests` (pipeline HTTP real em `Http/`).
 
-Lacunas aceitas no V1: sem rate limit em `/auth/login`; JWT sem revogação/refresh (8h); `.txt` e ZIP
+Lacunas aceitas no V1: sem rate limit em `/auth/login`; sem rate limit também em `POST /users/me/senha`; JWT sem revogação/refresh (8h); `.txt` e ZIP
 renomeado para `.docx/.xlsx` com checagem fraca.
 
 ## Lacunas do backend

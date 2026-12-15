@@ -45,7 +45,8 @@ export const EMPRESA_CAMPOS_SERVIDOR: Record<string, EmpresaCampo> = {
 };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+$/;
-const SEPARADORES_DOCUMENTO = /[.\-/\s]/g;
+// Espaço literal (não \s): quebra de linha e tabulação não são pontuação (espelha o backend).
+const SEPARADORES_DOCUMENTO = /[.\-/ ]/g;
 
 /** Quebra de linha, NUL e demais controles (C0 e DEL): o backend os recusa em todos os textos. */
 function temCaractereDeControle(texto: string): boolean {

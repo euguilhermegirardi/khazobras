@@ -10,11 +10,13 @@ public sealed class EmpresaService
     private const string EntidadeAuditoria = "empresa";
 
     private readonly IEmpresaRepository _repository;
+    private readonly IUserRepository _userRepository;
     private readonly LogAuditoriaService _auditoria;
 
-    public EmpresaService(IEmpresaRepository repository, LogAuditoriaService auditoria)
+    public EmpresaService(IEmpresaRepository repository, IUserRepository userRepository, LogAuditoriaService auditoria)
     {
         _repository = repository;
+        _userRepository = userRepository;
         _auditoria = auditoria;
     }
 
@@ -27,9 +29,17 @@ public sealed class EmpresaService
             : ToResponse(empresa);
     }
 
-    /// <summary>Upsert da linha unica. A primeira escrita cria; as seguintes atualizam.</summary>
-    public async Task<EmpresaResponse> SaveAsync(SaveEmpresaRequest request, Guid actorUserId, CancellationToken ct = default)
+    /// <summary>
+    /// Upsert da linha unica. A primeira escrita cria; as seguintes atualizam. Devolve null quando o ator do token
+    /// nao existe mais (o handler responde 401): updated_by e a auditoria tem FK para users, entao gravar daria 500.
+    /// </summary>
+    public async Task<EmpresaResponse?> SaveAsync(SaveEmpresaRequest request, Guid actorUserId, CancellationToken ct = default)
     {
+        if (await _userRepository.GetByIdAsync(actorUserId) is null)
+        {
+            return null;
+        }
+
         var jaExistia = await _repository.GetAsync(ct) is not null;
 
         var saved = await _repository.UpsertAsync(new Empresa

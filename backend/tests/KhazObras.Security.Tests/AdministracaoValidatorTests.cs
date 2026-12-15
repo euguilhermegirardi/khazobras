@@ -39,6 +39,41 @@ public sealed class AdministracaoValidatorTests
         Assert.Equal(valido, result.IsValid);
     }
 
+    [Theory]
+    [InlineData("12345678\n000195")]
+    [InlineData("12345678\r000195")]
+    [InlineData("12345678\t000195")]
+    [InlineData("12345678000195\n")]
+    [InlineData("\n12345678000195")]
+    public async Task Empresa_cnpj_cpf_recusa_caractere_de_controle_mesmo_entre_digitos(string documento)
+    {
+        var result = await new SaveEmpresaRequestValidator().ValidateAsync(new SaveEmpresaRequest("Khaz", documento, null, null, null, null, null));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName == "CnpjCpf");
+    }
+
+    [Theory]
+    [InlineData("a@x.com\r\nBcc: b@x.com")]
+    [InlineData("a@x.com\n")]
+    [InlineData("a@\tx.com")]
+    [InlineData("a@x.com\0")]
+    public async Task Empresa_email_recusa_caractere_de_controle(string email)
+    {
+        var result = await new SaveEmpresaRequestValidator().ValidateAsync(new SaveEmpresaRequest("Khaz", null, null, null, null, email, null));
+
+        Assert.False(result.IsValid);
+        Assert.Contains(result.Errors, e => e.PropertyName == "Email");
+    }
+
+    [Fact]
+    public async Task Empresa_email_valido_continua_aceito()
+    {
+        var result = await new SaveEmpresaRequestValidator().ValidateAsync(new SaveEmpresaRequest("Khaz", null, null, null, null, "contato@khaz.com.br", null));
+
+        Assert.True(result.IsValid);
+    }
+
     [Fact]
     public async Task Equipe_com_todos_os_campos_nulos_e_invalida_sem_lancar_excecao()
     {
@@ -85,6 +120,27 @@ public sealed class AdministracaoValidatorTests
             var mensagensTroca = troca.Errors.Where(e => e.PropertyName == "NovaSenha").Select(e => e.ErrorMessage).Order().ToList();
             Assert.Equal(mensagensCadastro, mensagensTroca);
         }
+    }
+
+    [Fact]
+    public async Task Cadastro_e_troca_de_senha_compartilham_o_mesmo_teto_de_256_caracteres()
+    {
+        var noLimite = "Aa1" + new string('x', 253);
+        var acima = noLimite + "x";
+
+        Assert.True((await new CreateUserRequestValidator().ValidateAsync(new CreateUserRequest("N", "a@example.com", noLimite, "client"))).IsValid);
+        Assert.True((await new ChangePasswordRequestValidator().ValidateAsync(new ChangePasswordRequest("Atual1234", noLimite))).IsValid);
+
+        var cadastro = await new CreateUserRequestValidator().ValidateAsync(new CreateUserRequest("N", "a@example.com", acima, "client"));
+        var troca = await new ChangePasswordRequestValidator().ValidateAsync(new ChangePasswordRequest("Atual1234", acima));
+
+        Assert.False(cadastro.IsValid);
+        Assert.False(troca.IsValid);
+        Assert.Equal(
+            cadastro.Errors.Where(e => e.PropertyName == "Password").Select(e => e.ErrorMessage).ToList(),
+            troca.Errors.Where(e => e.PropertyName == "NovaSenha").Select(e => e.ErrorMessage).ToList());
+        // Uma unica mensagem de teto (a regra nao esta duplicada).
+        Assert.Single(troca.Errors, e => e.PropertyName == "NovaSenha");
     }
 
     [Fact]

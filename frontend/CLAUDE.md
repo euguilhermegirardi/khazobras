@@ -80,8 +80,9 @@ auth, hooks). Um módulo nunca importa de outro módulo; o que for comum sobe pa
    Tudo com prefixo `VITE_` vai para o bundle — nunca colocar chave nele.
 7. CORS: o front roda em origem fixa (`http://localhost:5173` em dev). O backend já libera **só** essa
    origem exata (política `Frontend`); em produção a origem vem de `Cors__AllowedOrigins__0`.
-8. Cliente é somente leitura; únicas escritas: aprovar medição da própria obra e marcar como lida a própria
-   notificação. Nenhum botão de criar/editar/excluir na visão cliente.
+8. Cliente é somente leitura; únicas escritas: aprovar medição da própria obra, marcar como lida a própria
+   notificação e trocar a própria senha (`POST /users/me/senha`, sempre com a senha atual; a tela do cliente para
+   isso NÃO existe na 1.0.0, só a API). Nenhum botão de criar/editar/excluir na visão cliente.
 
 ## Qualidade
 

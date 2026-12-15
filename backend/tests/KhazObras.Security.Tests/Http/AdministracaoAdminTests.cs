@@ -54,16 +54,32 @@ public sealed class AdministracaoAdminTests : IClassFixture<ApiFactory>
             UpdatedAt = DateTime.UtcNow
         });
 
+        // O ator existe no banco (PUT /empresa confere; token de usuario inexistente = 401).
+        var atorId = Guid.NewGuid();
+        var usuarios = new FakeUserRepository();
+        await usuarios.CreateAsync(new User
+        {
+            Id = atorId,
+            Name = "Ator",
+            Email = "ator@example.com",
+            PasswordHash = "x",
+            Role = UserRole.Admin,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+
         var client = _factory
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<IEmpresaRepository>(empresa);
                 services.AddSingleton<IEquipeRepository>(equipe);
                 services.AddSingleton<ILogAuditoriaRepository>(logs);
+                services.AddSingleton<IUserRepository>(usuarios);
             }))
             .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        return new Cenario(client, empresa, equipe, logs, Guid.NewGuid(), membroId);
+        return new Cenario(client, empresa, equipe, logs, atorId, membroId);
     }
 
     private static HttpRequestMessage Pedido(HttpMethod metodo, string rota, UserRole? role, Guid? atorId = null, object? corpo = null)
@@ -223,6 +239,21 @@ public sealed class AdministracaoAdminTests : IClassFixture<ApiFactory>
         Assert.Equal(2, c.Empresa.Gravacoes);
     }
 
+    [Theory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Master)]
+    public async Task Put_empresa_com_token_de_usuario_inexistente_retorna_401_e_nao_grava(UserRole role)
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(Pedido(HttpMethod.Put, "/empresa", role, Guid.NewGuid(), EmpresaValida()));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+        Assert.Equal(0, c.Empresa.Gravacoes);
+        Assert.Null(c.Empresa.Atual);
+        Assert.Empty(c.Logs.Logs);
+    }
+
     [Fact]
     public async Task Put_empresa_audita_sem_dados_da_empresa()
     {
@@ -291,6 +322,11 @@ public sealed class AdministracaoAdminTests : IClassFixture<ApiFactory>
         { "telefone com 31 caracteres", new { nome = "Khaz", telefone = new string('1', 31) } },
         { "endereco com 301 caracteres", new { nome = "Khaz", endereco = new string('a', 301) } },
         { "endereco com caractere de controle", new { nome = "Khaz", endereco = "Rua\nA" } },
+        { "email com CRLF (injecao de cabecalho)", new { nome = "Khaz", email = "a@x.com\r\nBcc: b@x.com" } },
+        { "email com CR no meio", new { nome = "Khaz", email = "a@x.com\rb" } },
+        { "cnpj com quebra de linha", new { nome = "Khaz", cnpjCpf = "12345678\n000195" } },
+        { "cnpj com tabulacao", new { nome = "Khaz", cnpjCpf = "12345678\t000195" } },
+        { "cnpj com quebra de linha no fim", new { nome = "Khaz", cnpjCpf = "12345678000195\n" } },
     };
 
     [Theory]

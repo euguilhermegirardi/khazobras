@@ -249,6 +249,23 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     sessões já abertas continuam válidas até expirarem (JWT 8h sem revogação, lacuna aceita).
   - **Mock de captura:** `frontend/e2e/mocks/administracao.json` (empresa preenchida, 3 colaboradores incl. nome longo e campos nulos).
   - **Backlog:** categorias (CRUD) ficou fora da 1.0.0; sem busca/paginação na equipe (array puro no backend); sem forçar logout nas outras sessões.
+  - **Decisão confirmada pelo usuário (15/12):** o Client PODE trocar a própria senha em `POST /users/me/senha` (id do token, sempre com a senha atual).
+    Registrado na regra 6 do CLAUDE.md, no item 8 do `frontend/CLAUDE.md`, no SPEC §3 e no API.md. A tela do cliente para isso NÃO existe na 1.0.0 (só a API).
+    Lacuna aceita no V1: sem rate limit também nesta rota.
+  - **Correções da revisão (15/12, builder):** aviso de sessões abertas com `role="status"` (era `alert`); foco da aba em `Tabs` com indicador cheio
+    (`ring-ring` + `border-ring`, sem o halo a 50%); `Email`/`CnpjCpf` de `PUT /empresa` recusam caracteres de controle (pontuação do documento só com espaço
+    literal, `\z` no lugar de `$`; espelhado em `empresaForm.ts`); teto de 256 caracteres da senha em `SenhaRegras.SenhaForte()` (vale para `POST /users` e troca,
+    espelhado em `utils/senha.ts`); senha atual incorreta audita `senha_alteracao_falhou` (sem detalhes); `PUT /empresa` com token de usuário inexistente = 401 antes do upsert.
+    **Backend não compilado nem testado (sem `dotnet` na nuvem): rodar `dotnet build` + `dotnet test` no Mac.**
+
+### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
+Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁRIO antes de mexer** (afetam todas as telas). Nada disso foi alterado.
+- (a) `--input` global: borda de controles a 1,41:1 no claro e 1,55:1 no escuro (ver "Backlog — Contraste do `--input`"). A Administração (campos da empresa, equipe e troca de senha) também sofre.
+- (b) `--primary` / `--primary-hover` no escuro: botão primário com texto branco sobre `#378add` = 3,59:1; no hover `#85b7eb` = 2,11:1.
+- (c) `--destructive` / `--danger` no escuro: 3,93:1 e 4,25:1 (mensagens de erro de 11px ficam abaixo de AA).
+- (d) Checagem central de `is_active` por requisição: `/empresa` e `/equipe` aceitam token de Admin desativado por até 8 h; só `POST /users/me/senha` confere.
+  Complemento: as escritas de `/equipe` ainda não conferem se o ator do token existe (mesma causa do 500 por FK que `PUT /empresa` já trata com 401).
+- (e) Visual de erro e de carregando de rede da Administração não foi capturado (o mock de captura só tem sucesso).
 
 - **Gestão de usuários, front (`feat/usuarios-admin`, SPEC §6 item 20; o SPEC é omisso nos detalhes abaixo):**
   - **Acesso:** só Master. Rota `/admin/usuarios` atrás de `ProtectedRoute allow={MASTER_ROLES}` (novo em `auth/roles.ts`) dentro do

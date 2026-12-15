@@ -106,7 +106,7 @@ export const SegurancaForm = () => {
           className="grid max-w-md gap-3.5"
           aria-label="Alterar minha senha"
         >
-          <Alert variant="info">
+          <Alert variant="info" role="status">
             <Info aria-hidden />
             <AlertDescription>
               Ao trocar a senha, as sessões que já estão abertas (inclusive em outros aparelhos) continuam válidas até

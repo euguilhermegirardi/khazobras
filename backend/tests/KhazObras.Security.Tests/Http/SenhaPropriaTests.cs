@@ -198,9 +198,68 @@ public sealed class SenhaPropriaTests : IClassFixture<ApiFactory>
         Assert.DoesNotContain(SenhaNova, texto);
 
         Assert.Equal(c.HashClienteOriginal, (await c.Usuarios.GetByIdAsync(c.ClienteId))!.PasswordHash);
-        Assert.Empty(c.Logs.Logs);
+        // A tentativa falha e auditada (so a acao e o proprio usuario; nenhum detalhe).
+        AssertTentativaFalhaAuditada(c, c.ClienteId);
         Assert.Equal(HttpStatusCode.OK, await LoginAsync(c, "cliente@example.com", SenhaAtual));
         AssertSemSegredos(c, texto, "Errada1234", SenhaNova);
+    }
+
+    private static void AssertTentativaFalhaAuditada(Cenario c, Guid userId)
+    {
+        var log = Assert.Single(c.Logs.Logs);
+        Assert.Equal("senha_alteracao_falhou", log.Acao);
+        Assert.Equal("user", log.Entidade);
+        Assert.Equal(userId, log.EntidadeId);
+        Assert.Equal(userId, log.UserId);
+        Assert.Null(log.Detalhes);
+    }
+
+    [Fact]
+    public async Task Senha_atual_errada_audita_senha_alteracao_falhou_sem_nenhum_campo_com_senha()
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(Trocar(UserRole.Client, c.ClienteId, new { senhaAtual = "Errada1234", novaSenha = SenhaNova }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        AssertTentativaFalhaAuditada(c, c.ClienteId);
+        var log = c.Logs.Logs[0];
+        foreach (var campo in new[] { log.Acao, log.Entidade, log.Detalhes ?? string.Empty, log.EntidadeId?.ToString() ?? string.Empty })
+        {
+            Assert.DoesNotContain("Errada1234", campo);
+            Assert.DoesNotContain(SenhaNova, campo);
+            Assert.DoesNotContain(SenhaAtual, campo);
+            Assert.DoesNotContain(c.HashClienteOriginal, campo);
+        }
+    }
+
+    [Fact]
+    public async Task Tentativas_falhas_repetidas_geram_um_log_cada_e_a_senha_correta_depois_funciona()
+    {
+        var c = await CriarCenarioAsync();
+
+        for (var i = 0; i < 3; i++)
+        {
+            using var falha = await c.Client.SendAsync(Trocar(UserRole.Client, c.ClienteId, new { senhaAtual = "Errada1234", novaSenha = SenhaNova }));
+            Assert.Equal(HttpStatusCode.BadRequest, falha.StatusCode);
+        }
+
+        using var ok = await c.Client.SendAsync(Trocar(UserRole.Client, c.ClienteId, new { senhaAtual = SenhaAtual, novaSenha = SenhaNova }));
+
+        Assert.Equal(HttpStatusCode.NoContent, ok.StatusCode);
+        Assert.Equal(3, c.Logs.Logs.Count(l => l.Acao == "senha_alteracao_falhou"));
+        Assert.Equal(1, c.Logs.Logs.Count(l => l.Acao == "senha_alterada"));
+    }
+
+    [Fact]
+    public async Task Senha_atual_nao_auditada_quando_a_validacao_falha_antes_da_conferencia()
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(Trocar(UserRole.Client, c.ClienteId, new { senhaAtual = "Errada1234", novaSenha = "fraca" }));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Empty(c.Logs.Logs);
     }
 
     public static TheoryData<string, string> NovasSenhasFracas => new()
@@ -302,7 +361,8 @@ public sealed class SenhaPropriaTests : IClassFixture<ApiFactory>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(c.HashAdminOriginal, (await c.Usuarios.GetByIdAsync(c.AdminId))!.PasswordHash);
         Assert.Equal(c.HashClienteOriginal, (await c.Usuarios.GetByIdAsync(c.ClienteId))!.PasswordHash);
-        Assert.Empty(c.Logs.Logs);
+        // A tentativa falha e registrada em nome do DONO DO TOKEN (nunca do usuario citado no corpo).
+        AssertTentativaFalhaAuditada(c, c.ClienteId);
     }
 
     [Fact]

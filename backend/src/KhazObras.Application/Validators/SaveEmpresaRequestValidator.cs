@@ -11,8 +11,10 @@ namespace KhazObras.Application.Validators;
 /// </summary>
 public sealed class SaveEmpresaRequestValidator : AbstractValidator<SaveEmpresaRequest>
 {
-    private static readonly Regex Pontuacao = new(@"[.\-/\s]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
-    private static readonly Regex ApenasDigitos = new("^[0-9]+$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    // Espaco LITERAL (nao \s): \n, \r e \t nao podem ser engolidos como pontuacao; \z (nao $) para que um \n final
+    // tambem nao passe como "so digitos".
+    private static readonly Regex Pontuacao = new(@"[.\-/ ]", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+    private static readonly Regex ApenasDigitos = new(@"^[0-9]+\z", RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     public SaveEmpresaRequestValidator()
     {
@@ -23,6 +25,7 @@ public sealed class SaveEmpresaRequestValidator : AbstractValidator<SaveEmpresaR
 
         RuleFor(x => x.CnpjCpf)
             .MaximumLength(20).WithMessage("O CNPJ/CPF aceita no maximo 20 caracteres.")
+            .Must(SemControle).WithMessage("O CNPJ/CPF contem caracteres invalidos.")
             .Must(CnpjOuCpfPlausivel).WithMessage("Informe um CNPJ (14 digitos) ou CPF (11 digitos), com ou sem pontuacao.");
 
         RuleFor(x => x.EngenheiroResponsavel)
@@ -39,6 +42,7 @@ public sealed class SaveEmpresaRequestValidator : AbstractValidator<SaveEmpresaR
 
         RuleFor(x => x.Email)
             .MaximumLength(255).WithMessage("O e-mail aceita no maximo 255 caracteres.")
+            .Must(SemControle).WithMessage("O e-mail contem caracteres invalidos.")
             .EmailAddress().WithMessage("E-mail invalido.")
             .When(x => !string.IsNullOrWhiteSpace(x.Email));
 

@@ -289,7 +289,7 @@ Auditoria: `usuario_desativado` / `usuario_reativado` (entidade `user`, `entidad
 ### 8. Trocar a própria senha
 **POST** `/users/me/senha`
 
-**Autorização:** qualquer usuário autenticado (Client, Admin ou Master). Só altera **a própria senha**: o usuário é sempre o dono do token. O corpo não tem campo de usuário e qualquer `userId`/`id`/`email` enviado nele é ignorado.
+**Autorização:** qualquer usuário autenticado (Client, Admin ou Master; **confirmada pelo usuário** que o Client pode trocar a própria senha, sempre com a senha atual; a tela do cliente não existe na 1.0.0, só a API). Só altera **a própria senha**: o usuário é sempre o dono do token. O corpo não tem campo de usuário e qualquer `userId`/`id`/`email` enviado nele é ignorado.
 
 **Request:**
 ```json
@@ -308,9 +308,9 @@ A nova senha segue exatamente a regra do `POST /users` (mesma classe `SenhaRegra
 | 401 | sem token (ou token de usuário que não existe mais) |
 | 403 | conta desativada com token ainda dentro do prazo (conta inativa não altera credenciais) |
 
-Efeitos: grava só `users.password_hash` (mesmo hasher do login) e `updated_at`. Auditoria `senha_alterada` (entidade `user`, `entidadeId` = o próprio usuário, sem detalhes: nunca senha nem hash). Senha nunca vai para log.
+Efeitos: grava só `users.password_hash` (mesmo hasher do login) e `updated_at`. Auditoria `senha_alterada` (entidade `user`, `entidadeId` = o próprio usuário, sem detalhes: nunca senha nem hash). **Tentativa com senha atual incorreta** (o 400 acima) grava `senha_alteracao_falhou` (entidade `user`, `entidadeId` e autor = o dono do token, sem detalhes, nunca a senha informada nem hash); 400 de validação (nova senha fraca etc.) não audita, pois a senha atual nem chega a ser conferida. Senha nunca vai para log. O teto de 256 caracteres vale também para `POST /users` (`SenhaRegras.Maxima`, antes do hasher).
 
-**O JWT não é revogado:** tokens já emitidos (inclusive o da sessão atual e o de outro dispositivo) continuam válidos até expirar (8h; lacuna aceita no V1). O front pode manter a sessão aberta depois da troca. Sem limite de tentativas (mesma lacuna do `/auth/login`).
+**O JWT não é revogado:** tokens já emitidos (inclusive o da sessão atual e o de outro dispositivo) continuam válidos até expirar (8h; lacuna aceita no V1). O front pode manter a sessão aberta depois da troca. Sem limite de tentativas (mesma lacuna do `/auth/login`; aceita no V1 também para esta rota).
 
 **Token de usuário desativado:** a API só valida assinatura e prazo do JWT, sem consultar `is_active`; um token emitido antes da desativação continua funcionando em quase todas as rotas (ex.: `GET /users/me` devolve 200) até expirar. Só o **login** é recusado (401). Nesta rota a conta inativa recebe 403.
 
@@ -1619,7 +1619,7 @@ Campo omitido, vazio ou só com espaços vira `null`; textos são aparados (trim
 
 Todos os textos recusam caracteres de controle (quebra de linha, NUL).
 
-**Response (200 OK):** o registro salvo (mesmo formato do GET). **Erros:** 400 (`errors` por campo, nome em PascalCase: `Nome`, `Email`, `CnpjCpf`...), 401, 403.
+**Response (200 OK):** o registro salvo (mesmo formato do GET). **Erros:** 400 (`errors` por campo, nome em PascalCase: `Nome`, `Email`, `CnpjCpf`...), 401 (sem token **ou token de usuário que não existe mais**, conferido antes do upsert), 403. `Email` e `CnpjCpf` recusam caracteres de controle (`\r`, `\n`, `\t`, NUL), inclusive entre os dígitos do documento.
 
 Auditoria: `empresa_atualizada` (entidade `empresa`, `entidadeId` nulo porque a linha não tem UUID; detalhes `{ "primeiraGravacao": true|false }`, sem dados da empresa). Não aparece em `GET /auditoria/{entidade}/{id}`, que exige um UUID.
 

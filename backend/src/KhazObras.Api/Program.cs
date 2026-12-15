@@ -2143,7 +2143,7 @@ app.MapPost("/users/me/senha", async (ChangePasswordRequest request, IValidator<
 })
 .RequireAuthorization()
 .WithName("ChangeOwnPassword")
-.WithDescription("Troca a própria senha (qualquer usuário autenticado; o id vem do token). 204; senha atual errada ou nova inválida/igual à atual = 400; conta inativa = 403. Audita senha_alterada sem senha nem hash. Token já emitido segue válido até expirar (V1)");
+.WithDescription("Troca a própria senha (qualquer usuário autenticado; o id vem do token). 204; senha atual errada ou nova inválida/igual à atual = 400; conta inativa = 403. Audita senha_alterada (ou senha_alteracao_falhou na senha atual errada) sem senha nem hash. Token já emitido segue válido até expirar (V1)");
 
 app.MapGet("/empresa", async (EmpresaService service, CancellationToken ct) =>
 {
@@ -2167,13 +2167,14 @@ app.MapPut("/empresa", async (SaveEmpresaRequest request, IValidator<SaveEmpresa
 
     var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
     var result = await service.SaveAsync(request, actorId, ct);
-    return Results.Ok(result);
+    // Token valido de usuario que nao existe mais: 401 (nunca 500 por FK), sem gravar nada.
+    return result is null ? Results.Unauthorized() : Results.Ok(result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("SaveEmpresa")
 .WithTags("Administração")
 .WithSummary("Salvar dados da empresa")
-.WithDescription("Cria (primeira vez) ou atualiza os dados da empresa; substitui todos os campos. Nome obrigatório. Audita empresa_atualizada")
+.WithDescription("Cria (primeira vez) ou atualiza os dados da empresa; substitui todos os campos. Nome obrigatório. Audita empresa_atualizada. Token de usuário inexistente = 401")
 .Produces<EmpresaResponse>(StatusCodes.Status200OK)
 .ProducesValidationProblem();
 

@@ -96,7 +96,10 @@ describe('Administração - segurança: troca da própria senha', () => {
   it('o aviso sobre sessões abertas (JWT sem revogação) está na tela', async () => {
     await abrirSeguranca();
 
-    expect(screen.getByText(/continuam válidas até expirarem, em até 8 horas/)).toBeInTheDocument();
+    const aviso = screen.getByText(/continuam válidas até expirarem, em até 8 horas/);
+    expect(aviso).toBeInTheDocument();
+    // Aviso fixo e informativo: não é um alerta (role="alert" anunciaria a cada abertura da aba).
+    expect(aviso.closest('[data-slot="alert"]')).toHaveAttribute('role', 'status');
   });
 
   it('400 "Senha atual incorreta.": a mensagem fica no campo, a sessão NÃO é encerrada e o usuário continua na tela', async () => {

@@ -85,7 +85,7 @@ Escala pequena, sem requisitos de performance ou alta disponibilidade no V1.0.
 |---|---|
 | `master` | Perfil principal. **Único que cria novos admins e contas de cliente.** |
 | `admin` | Acesso operacional completo, exceto criação de contas. |
-| `client` | Somente leitura, restrito à própria obra. Única ação permitida: aprovar medição. |
+| `client` | Somente leitura, restrito à própria obra. Única ação permitida: aprovar medição. Exceções de conta própria: marcar como lida a própria notificação e trocar a própria senha (`POST /users/me/senha`, sempre com a senha atual; só API na 1.0.0, sem tela do cliente). |
 
 **Regras:**
 - Cliente vê exclusivamente a obra vinculada ao seu login

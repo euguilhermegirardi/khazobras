@@ -363,6 +363,22 @@ public sealed class UsuarioAdminTests : IClassFixture<ApiFactory>
         Assert.Null(await c.Usuarios.GetByEmailAsync("novo@example.com"));
     }
 
+    [Theory]
+    [InlineData(257, HttpStatusCode.BadRequest)]
+    [InlineData(1000, HttpStatusCode.BadRequest)]
+    [InlineData(256, HttpStatusCode.Created)]
+    public async Task Criar_usuario_respeita_o_teto_de_256_caracteres_da_senha_antes_do_hasher(int tamanho, HttpStatusCode esperado)
+    {
+        var c = await CriarCenarioAsync();
+        var senha = "Aa1" + new string('x', tamanho - 3);
+        var corpo = new { name = "Novo", email = "novo@example.com", password = senha, role = "Client" };
+
+        var status = await EnviarAsync(c, Pedido(HttpMethod.Post, "/users", UserRole.Master, c.MasterId, corpo));
+
+        Assert.Equal(esperado, status);
+        Assert.Equal(esperado == HttpStatusCode.Created, await c.Usuarios.GetByEmailAsync("novo@example.com") is not null);
+    }
+
     [Fact]
     public async Task Criar_usuario_retorna_201_sem_hash_e_audita_sem_senha()
     {
