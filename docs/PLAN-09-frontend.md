@@ -1136,6 +1136,15 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - Auditoria gravada depois do INSERT, fora da transação (lacuna geral).
 - `marcar-lida` devolve 403 para notificação de outro usuário e 404 para inexistente (distingue existência; contrato antigo mantido).
 
+### Backlog — Contraste do `--input` (14/12, design-reviewer, DECISÃO DO USUÁRIO)
+- O token global `--input` (`rgb(0 0 0 / 0.15)` no claro, `rgb(255 255 255 / 0.14)` no escuro) dá borda a **1,41:1 no claro e 1,55:1 no escuro**
+  contra o `bg-card`, abaixo dos 3:1 do WCAG 1.4.11. Afeta o sistema inteiro: inputs, selects, textareas e botões outline. Não foi alterado
+  (mexeria na aparência de todas as telas); decidir se escurece o `--input` (ou se o protótipo manda ficar assim).
+- **Escolha feita só no checkbox** (`components/ui/checkbox.tsx`): borda desmarcada `border-muted-foreground/70`, em vez de `border-input`.
+  Contraste calculado sobre o `bg-card`: claro 3,27:1 (`#5f5e5a` a 70% sobre `#ffffff`), escuro 4,13:1 (`#a8a8a2` a 70% sobre `#1e1e1c`).
+  Com `/60` o claro daria 2,68:1 (reprovado). Estado marcado (`bg-primary` + check), foco, raio e tamanho inalterados.
+  Único uso do checkbox hoje: `notificar-cliente/components/ModulosCheckboxes.tsx`.
+
 ### Backlog — Projetos admin (21/10, security-reviewer, todos baixos)
 - Auditoria gravada fora da transação da escrita (Projetos, Financeiro, Fotos, Contratos): lacuna geral; mover para a mesma `IDbTransaction`.
 - `TryAddAsync`: commit ambíguo se a conexão cair no `Commit` (R2 apagado com linha gravada); `Rollback` agora protegido por try/catch.
