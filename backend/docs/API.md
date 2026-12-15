@@ -1286,53 +1286,77 @@ pedidos/NFs com FK, a remoção com vínculo deve virar 409** ("desative em vez 
 
 ## Módulo Prestadores
 
-Gerencia prestadores de serviço.
+Prestadores de serviço **por obra** (SPEC §6 item 17 e §9). Todas as rotas são aninhadas em `/obras/{obraId}/prestadores`. **Uso
+interno:** exigem `AdminOrMaster` (sem token = 401; Client = 403). `valorContrato` é valor interno da obra: **nenhuma rota de cliente
+expõe prestadores**. Não há script SQL novo (usa as colunas do script 006: `nome`, `funcao`, `valor_contrato`).
 
-### 1. Criar Prestador
-**POST** `/prestadores`
+**Ordem de checagens em todas as rotas** (regra de escopo de obra): obra inexistente **404** → `ObraAccessService.EnsureAccessAsync`
+(negado = **403**, `Results.Forbid()`) → prestador lido/gravado com `AND obra_id = @ObraId` (id de **outra obra = 404**, nada muda) →
+corpo/parâmetros (**400**) → grava. Hoje `ObraAccessService` libera toda obra existente para Admin e Master (só o Client depende de
+vínculo, e ele já cai na política), então o 403 de obra só ocorreria se esse modelo mudar.
 
-Cria prestador de serviço (módulo interno, sem escopo de obra).
+**Mudança de contrato (sem consumidor, o front nunca usou):** as rotas planas antigas **`POST /prestadores`** (com `obraId` no corpo,
+sem validação, auditoria nem checagem de acesso à obra) e **`GET /prestadores/{id}`** (sem filtro de obra) foram **removidas**; o
+`obraId` agora vem só da rota. Achado preexistente do módulo corrigido: todas as rotas liam/gravavam sem `EnsureAccessAsync` nem
+filtro de obra no SQL.
 
-**Autorização:** Admin, Master
-
-**Request:**
-```bash
-curl -X POST http://localhost:5285/prestadores \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "name": "Eng. João Pereira",
-    "especialidade": "estrutura",
-    "email": "joao.pereira@email.com",
-    "telefone": "11 98765-4321"
-  }'
-```
-
-**Response (201 Created):**
+**DTO (`PrestadorResponse`):**
 ```json
 {
-  "id": "hh0e8400-e29b-41d4-a716-446655440000",
-  "name": "Eng. João Pereira",
-  "especialidade": "Estrutura",
-  "email": "joao.pereira@email.com",
-  "telefone": "11 98765-4321",
-  "createdAt": "2026-10-12T10:00:00Z"
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "obraId": "0b1c2d3e-0000-4000-8000-000000000001",
+  "nome": "Carlos Pedreiro",
+  "funcao": "Pedreiro",
+  "valorContrato": 15000.50,
+  "createdAt": "2026-12-15T10:00:00Z",
+  "updatedAt": "2026-12-15T10:00:00Z"
 }
 ```
+`funcao` e `valorContrato` podem ser `null`. Contato, status e pagamentos por prestador **não existem** (backlog 1.1).
 
-### 2. Listar Prestadores
-**GET** `/prestadores?obraId={id}`
+**Regras de corpo (POST e PUT):**
 
-Lista prestadores vinculados a uma obra.
+| Campo | Regra |
+|---|---|
+| `nome` | **Obrigatório**, até 150 caracteres. |
+| `funcao` | Opcional, até 100. |
+| `valorContrato` | Opcional, número ≥ 0, até 999.999.999.999,99 (`NUMERIC(14,2)`) e no máximo 2 casas decimais. Texto no lugar de número = 400. |
 
-**Autorização:** Qualquer usuário (acesso validado por ObraAccessService)
+Textos aparados (trim); vazio ou só espaços vira `null`; caracteres de controle = 400. `obraId` no corpo é ignorado (vale o da rota).
+400 vem como `{ "title", "status", "errors": { "Nome": ["..."] } }`. JSON quebrado ou tipo errado também é 400 (nunca 500), já no binding.
 
-### 3. Obter Prestador por ID
-**GET** `/prestadores/{id}`
+### 1. Listar prestadores da obra
+**GET** `/obras/{obraId}/prestadores?busca=` — Admin, Master
 
-Retorna detalhes de um prestador.
+**200** array de DTO (lista simples, **sem paginação**, ordenada por `nome`, depois `id`). `busca` (opcional, até 150 caracteres): texto
+**literal** (`%` e `_` não são curingas), sem diferenciar caixa, contido em `nome` ou `funcao`, no SQL; vazio equivale a omitido.
+**Erros:** 400 (`busca` longa, só depois do acesso), 401, 403, **404** (obra).
 
-**Autorização:** Qualquer usuário
+### 2. Obter prestador
+**GET** `/obras/{obraId}/prestadores/{id}` — Admin, Master. **200** (DTO). **Erros:** 401, 403, **404** (obra, prestador inexistente ou de outra obra).
+
+### 3. Cadastrar prestador
+**POST** `/obras/{obraId}/prestadores` — Admin, Master
+
+```json
+{ "nome": "Carlos Pedreiro", "funcao": "Pedreiro", "valorContrato": 15000.50 }
+```
+**201** (`Location: /obras/{obraId}/prestadores/{id}`, corpo = DTO). **Erros:** 400, 401 (sem token **ou token de usuário que não existe
+mais**, conferido antes de gravar), 403, **404** (obra, antes do corpo). Auditoria: `prestador_criado` (entidade `prestador`, só o id;
+sem nome, função nem valor).
+
+### 4. Atualizar prestador
+**PUT** `/obras/{obraId}/prestadores/{id}` — Admin, Master
+
+Substituição completa (campo omitido vira `null`; só `nome` é obrigatório). Ordem: obra 404 → acesso 403 → prestador desta obra 404 →
+corpo 400 → 401 (usuário do token existe?) → grava. **200** (DTO atualizado). **Erros:** 400, 401, 403, **404**. Auditoria: `prestador_atualizado`.
+
+### 5. Remover prestador
+**DELETE** `/obras/{obraId}/prestadores/{id}` — Admin, Master
+
+**204**. Exclusão definitiva: nenhuma tabela referencia `prestadores` (sem FK), então não há 409 por vínculo hoje; quando uma tabela de
+pagamentos por prestador (1.1) referenciar, a remoção com vínculo deve virar 409 em vez de 500. **Erros:** 401, 403, **404** (inclusive
+ao repetir a chamada ou id de outra obra). Auditoria: `prestador_removido`.
 
 ---
 

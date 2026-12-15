@@ -695,12 +695,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Eng. João Pereira\",\n  \"especialidade\": \"estrutura\",\n  \"email\": \"joao.pereira@email.com\",\n  \"telefone\": \"11 98765-4321\"\n}"
+              "raw": "{\n  \"nome\": \"Carlos Pedreiro\",\n  \"funcao\": \"Pedreiro\",\n  \"valorContrato\": 15000.50\n}"
             },
             "url": {
-              "raw": "{{base_url}}/prestadores",
+              "raw": "{{base_url}}/obras/{{obra_id}}/prestadores",
               "host": ["{{base_url}}"],
-              "path": ["prestadores"]
+              "path": ["obras", "{{obra_id}}", "prestadores"]
             }
           }
         },
@@ -709,15 +709,9 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/prestadores?obraId={{obra_id}}",
+              "raw": "{{base_url}}/obras/{{obra_id}}/prestadores",
               "host": ["{{base_url}}"],
-              "path": ["prestadores"],
-              "query": [
-                {
-                  "key": "obraId",
-                  "value": "{{obra_id}}"
-                }
-              ]
+              "path": ["obras", "{{obra_id}}", "prestadores"]
             }
           }
         },
@@ -726,9 +720,41 @@
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/prestadores/{{prestador_id}}",
+              "raw": "{{base_url}}/obras/{{obra_id}}/prestadores/{{prestador_id}}",
               "host": ["{{base_url}}"],
-              "path": ["prestadores", "{{prestador_id}}"]
+              "path": ["obras", "{{obra_id}}", "prestadores", "{{prestador_id}}"]
+            }
+          }
+        },
+        {
+          "name": "UpdatePrestador — Atualizar Prestador",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Carlos Pedreiro\",\n  \"funcao\": \"Mestre de obras\",\n  \"valorContrato\": 20000\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/prestadores/{{prestador_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "prestadores", "{{prestador_id}}"]
+            }
+          }
+        },
+        {
+          "name": "DeletePrestador — Remover Prestador",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/prestadores/{{prestador_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "prestadores", "{{prestador_id}}"]
             }
           }
         }
