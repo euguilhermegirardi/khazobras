@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { UsuarioNovoRequest, UsuarioRoleRequest } from '@/interfaces/usuario';
-import { EMAIL_MAX, NOME_MAX, SENHA_MIN } from './constants';
+import { errosDeSenha } from '@/utils/senha';
+import { EMAIL_MAX, NOME_MAX } from './constants';
 
 /** Espelha CreateUserRequestValidator do backend (nome, e-mail, senha forte, perfil). */
 export interface UsuarioFormValues {
@@ -25,15 +26,8 @@ export const USUARIO_CAMPOS_SERVIDOR: Record<string, UsuarioCampo> = {
 // Mesmo critério do EmailAddress() do FluentValidation, na prática: algo@dominio sem espaços.
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+$/;
 
-/** Mensagens da senha, na ordem do validator. Lista vazia = senha válida. */
-export function errosDeSenha(senha: string): string[] {
-  const erros: string[] = [];
-  if (senha.length < SENHA_MIN) erros.push(`A senha deve ter no mínimo ${SENHA_MIN} caracteres.`);
-  if (!/[A-Z]/.test(senha)) erros.push('A senha deve conter ao menos uma letra maiúscula.');
-  if (!/[a-z]/.test(senha)) erros.push('A senha deve conter ao menos uma letra minúscula.');
-  if (!/[0-9]/.test(senha)) erros.push('A senha deve conter ao menos um número.');
-  return erros;
-}
+// A regra da senha sobe para a base (`utils/senha`), compartilhada com a troca de senha da Administração.
+export { errosDeSenha };
 
 export const usuarioFormSchema = z
   .object({

@@ -34,13 +34,16 @@ describe('Gestão de usuários - acesso por perfil', () => {
     expect(within(menu()).getByText('Khaz Engenharia')).toBeInTheDocument();
   });
 
-  it('Admin não vê o item nem o bloco da empresa na sidebar', async () => {
+  // Com a Administração (item 21, Admin e Master) o bloco da empresa passou a existir também para o Admin,
+  // só que sem "Gestão de usuários" (decisão nova: a spec mudou).
+  it('Admin não vê o item "Gestão de usuários"; o bloco da empresa traz só "Administração"', async () => {
     server.use(obrasApi([]).handler);
     renderApp('/admin', 'Admin');
 
     await screen.findByRole('heading', { level: 1 });
     expect(within(menu()).queryByRole('link', { name: ITEM })).not.toBeInTheDocument();
-    expect(within(menu()).queryByText('Khaz Engenharia')).not.toBeInTheDocument();
+    expect(within(menu()).getByText('Khaz Engenharia')).toBeInTheDocument();
+    expect(within(menu()).getByRole('link', { name: 'Administração' })).toBeInTheDocument();
     expect(within(menu()).getByRole('link', { name: 'Meus projetos' })).toBeInTheDocument();
   });
 
@@ -139,7 +142,10 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
       'Notificar cliente',
     ]);
     expect(ADMIN_NAV.obra.every((i) => i.roles === undefined)).toBe(true);
-    expect(ADMIN_NAV.empresa.map((i) => [i.label, i.to, i.roles])).toEqual([[ITEM, '/admin/usuarios', ['Master']]]);
+    expect(ADMIN_NAV.empresa.map((i) => [i.label, i.to, i.roles])).toEqual([
+      [ITEM, '/admin/usuarios', ['Master']],
+      ['Administração', '/admin/administracao', undefined],
+    ]);
   });
 });
 

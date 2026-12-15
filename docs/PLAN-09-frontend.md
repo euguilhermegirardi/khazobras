@@ -48,7 +48,7 @@ da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
 
 Bloco A: acesso e contas
 - [x] 20. Gestão de usuários (somente master). **Ciclo completo em `feat/usuarios-admin` (`modules/usuarios-admin`, rota `/admin/usuarios`, item "Gestão de usuários" no bloco da empresa só para Master); tester e design verdes, security-reviewer sem achado médio ou acima (6 baixos no backlog).** Relatório: `docs/relatorios/2026-12-14-usuarios-admin.md`. Backend em `feat/usuarios-admin` (sem SQL novo; **não compilado na nuvem: rodar `dotnet build` + `dotnet test` no Mac antes de mesclar**). A tela consome (todas Master, contrato em `backend/docs/API.md` > Módulo Usuários): `GET /users` (lista), `POST /users` (201; 409 e-mail repetido; 400 senha fraca), `GET /users/{id}` (usuário + `obras: [{id, nome}]`; 404), `PATCH /users/{id}/ativo` com `{ isActive }` (204; 404; 400 sem o campo; **409** ao desativar a si mesmo ou o último Master ativo), `POST /users/{userId}/obras/{obraId}` (204 idempotente; 404 usuário/obra) e `DELETE /users/{userId}/obras/{obraId}` (204; 404 sem vínculo). Obras para o seletor de vínculo: `GET /obras`. Usuário inativo não faz login (401).
-- [ ] 21. Administração (dados da empresa, equipe, categorias, troca de senha). Lacunas: CRUD de categorias, empresa e equipe.
+- [x] 21. Administração (dados da empresa, equipe, troca de senha). **Entregue em `feat/administracao` (`modules/administracao`, rota `/admin/administracao`, item "Administração" em `ADMIN_NAV.empresa` logo depois de "Gestão de usuários", Admin e Master); tester, design e segurança verdes (relatório `docs/relatorios/2026-12-15-administracao.md`). Decisões em "Decisões" (Administração, front). Backend pronto. Antes de usar a tela: aplicar o script 009 no Mac (`psql -d khazobras_db -f database/schema/009_empresa_equipe.sql`). Backend não compilado na nuvem: rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar.** Desbloqueado (contrato em `backend/docs/API.md` > Módulo Administração e Módulo Usuários item 8): `GET /empresa` (200 sempre; vazia = `nome: ""`, `updatedAt: null`) e `PUT /empresa` (upsert da linha única; só `nome` obrigatório; 400 por campo), `GET /equipe`, `POST /equipe` (201), `PUT /equipe/{id}` (200; 404; `status` obrigatório), `DELETE /equipe/{id}` (204; 404), todos AdminOrMaster (Client 403); `POST /users/me/senha` com `{ senhaAtual, novaSenha }` (qualquer autenticado; 204; **senha atual errada = 400 `{ message: "Senha atual incorreta." }`, nunca 401**; nova fraca/igual à atual = 400 com `errors.NovaSenha`; o JWT não é revogado). `valorDiaria` é custo interno: só Admin/Master. **Corte (a confirmar): CRUD de categorias fica fora da 1.0.0** (tabela `categorias` sem uso; o financeiro usa o enum `item_tipo`).
 - [x] 14. Notificar cliente (checkbox de módulos atualizados). **Ciclo completo em `feat/notificar-cliente` (`modules/notificar-cliente`, rota `/admin/obras/:obraId/notificar-cliente`); tester e design verdes, security-reviewer sem achado médio ou acima (5 baixos no backlog). Relatório: `docs/relatorios/2026-12-14-notificar-cliente.md`. Backend não compilado na nuvem: rodar `dotnet build` + `dotnet test` no Mac antes de mesclar.** **Backend (desbloqueada):** `GET /obras/{obraId}/notificacoes/destinatarios` e `POST /obras/{obraId}/notificacoes` (ver Decisões, "Notificar cliente"). Só notificação no app; e-mail/WhatsApp pendentes de decisão do provedor. Lacuna da regra 4 em `POST /notificacoes`: **fechada** nesta branch (obra 404 → acesso 403 → corpo 400 → destinatário cliente ativo da obra 400 → INSERT; testes em `Security.Tests/Http/NotificacaoAdminTests.cs`, incluindo `marcar-lida`).
 
 Bloco B: operação interna (backend com POST e GET; faltam PUT, PATCH e DELETE)
@@ -206,7 +206,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   (`INSERT ... SELECT ... ON CONFLICT DO NOTHING`, `UPDATE/DELETE ... WHERE status = 'draft' RETURNING`) só roda com Postgres de verdade;
   relatórios antigos com `competencia` fora do dia 1 continuam como estão (só os novos e os editados são normalizados);
   `GET /relatorios-mensais/{id}/historico` não tem paginação (até 100 registros).
-- Categorias (CRUD); Empresa / equipe (Administração) — telas admin
+- Administração (backend fechado em `feat/administracao`, script 009, **não compilado na nuvem**; backlog): categorias (CRUD) fora da 1.0.0, decisão a
+  confirmar com o usuário (tabela `categorias` sem uso); histórico/versão dos dados da empresa; logotipo da empresa; tabela de preços; sem paginação nem busca em
+  `GET /equipe`; equipe sem vínculo com obra nem com usuário do sistema e sem exclusão lógica (DELETE é definitivo); auditoria de `empresa_atualizada` sem `entidadeId`
+  (linha sem UUID), logo não aparece em `GET /auditoria/{entidade}/{id}`; CNPJ/CPF sem dígito verificador; troca de senha sem revogar JWT, sem limite de tentativas
+  e sem notificar por e-mail; o SQL real (`ON CONFLICT`, cast do enum) não é coberto por teste automático (os HTTP usam repositório falso).
 - PUT/PATCH/DELETE nos módulos que ainda não têm (Financeiro já tem) — telas admin
 - Usuários (backend fechado em `feat/usuarios-admin`, **não compilado na nuvem**; backlog): sem editar nome/e-mail/perfil nem redefinir
   senha de outro usuário; sem busca/paginação em `GET /users` (array puro); `GET /users` não traz as obras (a tela chama
@@ -218,6 +222,50 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - PDF consolidado (Fase 10)
 
 ## Decisões
+
+- **Administração, front (`feat/administracao`, SPEC §6 item 21; o SPEC é omisso nos detalhes abaixo):**
+  - **Escopo:** `modules/administracao`, rota `/admin/administracao` (Admin e Master, sem guarda extra além do `AdminLayout`; Cliente cai em
+    `/sem-permissao`). Duas abas (`Tabs`): **Empresa** (dados da empresa + "Equipe / colaboradores fixos") e **Segurança** ("Alterar minha
+    senha"). Fornecedores e Tabela de preços do protótipo (`admin.png`) são outras unidades e não entram. O Radix desmonta a aba inativa, então
+    sair da aba Segurança descarta as senhas digitadas.
+  - **Menu:** item "Administração" (ícone `Settings`) em `ADMIN_NAV.empresa`, sem `roles`. Consequência: o bloco verde da empresa passa a
+    aparecer também para o Admin (só com "Administração"); o teste de acesso de Gestão de usuários que dizia "Admin não vê o bloco" foi ajustado.
+  - **Sem biblioteca de toast:** "toast de sucesso" virou `Alert variant="success" role="status"` na própria seção (mesmo padrão de Gestão de
+    usuários). Uma só mensagem por seção, limpa na próxima ação.
+  - **Empresa:** RHF + Zod espelhando o validator (nome obrigatório ≤ 150; CNPJ/CPF 11 ou 14 dígitos com/sem `.-/` e espaço, ≤ 20 caracteres, sem
+    dígito verificador; engenheiro ≤ 150; CREA ≤ 30; telefone ≤ 30; e-mail ≤ 255; endereço ≤ 300; sem caracteres de controle). Vazio vai como `null`.
+    `GET /empresa` com `updatedAt == null` mostra aviso informativo ("ainda não foram cadastrados") e o formulário vazio, não erro. Depois do PUT
+    o cache `['empresa']` recebe a resposta (`setQueryData`) e o formulário é reiniciado com ela. 400 por campo (`Nome`, `CnpjCpf`...) vai ao campo.
+  - **Equipe:** tabela `table-fixed` (Nome, Função, Contato, Valor diária (R$), Status, Ações), diálogo de criar/editar (`useDevolverFoco`) e
+    confirmação antes de remover (exclusão definitiva). `valorDiaria` é custo interno (só Admin/Master; nenhuma rota de cliente devolve o DTO);
+    mostrado em R$ pt-BR, e `null` vira "—". O campo aceita vírgula ou ponto com até 2 casas (reaproveita `utils/decimal`) e vai como número. Request
+    `ativo|inativo`, resposta `Ativo|Inativo`, com mapas separados em `constants.ts`. 404 em editar/remover mostra mensagem e a lista é relida
+    (`onSettled`). Chaves: `['empresa']`, `['equipe']`.
+  - **Troca de senha:** `POST /users/me/senha`; confirmação só no front. Regra da senha subiu para a base (`utils/senha.ts`; `usuarioForm` reexporta
+    `errosDeSenha`). Nova ≠ atual no front (o backend também recusa). 400 `{ message: "Senha atual incorreta." }` (sem `errors`) vira erro no campo
+    "Senha atual" com foco nele; **nunca desloga** (só o 401 genérico do `apiClient` desloga). 403 (conta inativa) mostra mensagem própria.
+    `autoComplete` `current-password` / `new-password`; campos `type="password"` com botão mostrar/ocultar (`SenhaInput`). Senhas só no estado do
+    formulário, zeradas no sucesso; `useTrocarSenha` usa `gcTime: 0` para o cache de mutações não reter `variables` (as senhas). Aviso honesto:
+    sessões já abertas continuam válidas até expirarem (JWT 8h sem revogação, lacuna aceita).
+  - **Mock de captura:** `frontend/e2e/mocks/administracao.json` (empresa preenchida, 3 colaboradores incl. nome longo e campos nulos).
+  - **Backlog:** categorias (CRUD) ficou fora da 1.0.0; sem busca/paginação na equipe (array puro no backend); sem forçar logout nas outras sessões.
+  - **Decisão confirmada pelo usuário (15/12):** o Client PODE trocar a própria senha em `POST /users/me/senha` (id do token, sempre com a senha atual).
+    Registrado na regra 6 do CLAUDE.md, no item 8 do `frontend/CLAUDE.md`, no SPEC §3 e no API.md. A tela do cliente para isso NÃO existe na 1.0.0 (só a API).
+    Lacuna aceita no V1: sem rate limit também nesta rota.
+  - **Correções da revisão (15/12, builder):** aviso de sessões abertas com `role="status"` (era `alert`); foco da aba em `Tabs` com indicador cheio
+    (`ring-ring` + `border-ring`, sem o halo a 50%); `Email`/`CnpjCpf` de `PUT /empresa` recusam caracteres de controle (pontuação do documento só com espaço
+    literal, `\z` no lugar de `$`; espelhado em `empresaForm.ts`); teto de 256 caracteres da senha em `SenhaRegras.SenhaForte()` (vale para `POST /users` e troca,
+    espelhado em `utils/senha.ts`); senha atual incorreta audita `senha_alteracao_falhou` (sem detalhes); `PUT /empresa` com token de usuário inexistente = 401 antes do upsert.
+    **Backend não compilado nem testado (sem `dotnet` na nuvem): rodar `dotnet build` + `dotnet test` no Mac.**
+
+### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
+Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁRIO antes de mexer** (afetam todas as telas). Nada disso foi alterado.
+- (a) `--input` global: borda de controles a 1,41:1 no claro e 1,55:1 no escuro (ver "Backlog — Contraste do `--input`"). A Administração (campos da empresa, equipe e troca de senha) também sofre.
+- (b) `--primary` / `--primary-hover` no escuro: botão primário com texto branco sobre `#378add` = 3,59:1; no hover `#85b7eb` = 2,11:1.
+- (c) `--destructive` / `--danger` no escuro: 3,93:1 e 4,25:1 (mensagens de erro de 11px ficam abaixo de AA).
+- (d) Checagem central de `is_active` por requisição: `/empresa` e `/equipe` aceitam token de Admin desativado por até 8 h; só `POST /users/me/senha` confere.
+  Complemento: as escritas de `/equipe` ainda não conferem se o ator do token existe (mesma causa do 500 por FK que `PUT /empresa` já trata com 401).
+- (e) Visual de erro e de carregando de rede da Administração não foi capturado (o mock de captura só tem sucesso).
 
 - **Gestão de usuários, front (`feat/usuarios-admin`, SPEC §6 item 20; o SPEC é omisso nos detalhes abaixo):**
   - **Acesso:** só Master. Rota `/admin/usuarios` atrás de `ProtectedRoute allow={MASTER_ROLES}` (novo em `auth/roles.ts`) dentro do
@@ -1056,6 +1104,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Registro
 
+- 2026-12-15 — `feat/administracao`: feat(administracao): empresa, equipe e troca da propria senha (script 009); docs(administracao): contrato de empresa, equipe e troca de senha no API.md; feat(administracao): tela Administração com empresa, equipe e troca da própria senha; test(administracao): mock de captura da tela Administração; test(administracao): testes da tela Administração (empresa, equipe, segurança, acesso, foco, lista cheia) e e2e; Corrige achados da revisão da Administração (design e segurança). Files: other (2), backend (25), testes backend (8), banco (1), docs (1), front (7), front/rotas-layouts (2), modules/administracao (23), modules/usuarios-admin (3).
 - 2026-12-14 — `feat/notificar-cliente`: feat(notificacoes): valida obra, acesso e destinatario em POST /notificacoes e notifica a obra inteira; test(notificacoes): testes HTTP de envio, destinatarios, isolamento entre obras e marcar-lida; feat(notificar-cliente): tela Notificar cliente (admin por obra); test: notificar-cliente testes de acesso, destinatarios, selecao, envio, erros, lista longa e e2e; fix(notificar-cliente): borda do checkbox desmarcado com contraste >= 3:1 nos dois temas. Files: other (1), backend (11), testes backend (5), front (9), front/rotas-layouts (2), modules/notificacoes (1), modules/notificar-cliente (11), modules/usuarios-admin (1).
 - 2026-12-14 — `feat/usuarios-admin`: feat(usuarios): detalhe, ativar/desativar e desvincular obra (Master); test(usuarios): testes HTTP do modulo de usuarios (401, 403, 404, 409, login inativo); docs(usuarios): contrato dos endpoints de usuarios em API.md; feat(usuarios): tela de Gestão de usuários (Master); test(usuarios): testes de Gestão de usuários (acesso por perfil, criar, ativar/desativar, vínculo de obras, lista cheia) e e2e; fix(usuarios-admin): devolve o foco ao botão de origem ao fechar os diálogos; test(usuarios): foco ao fechar os diálogos de Gestão de usuários (ação, linha atualizada, outra linha, origem removida). Files: other (1), backend (11), testes backend (4), front (7), front/rotas-layouts (3), modules/usuarios-admin (17).
 - 2026-12-14 — `feat/notificacoes-cliente`: feat(notificacoes): sino de notificações no topbar do cliente; test: notificações do cliente (sino no topbar) - componente, limite, e2e e mock de captura; fix(notificacoes): contraste do badge no escuro, hover do item não lido e anel de foco dentro do painel; test: notificações do cliente - mock de dashboard na captura, foco por teclado em lista longa e e2e de outras telas com o sino. Files: other (1), front (9), front/rotas-layouts (3), modules/notificacoes (7).

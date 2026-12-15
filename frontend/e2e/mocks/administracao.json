@@ -1,0 +1,67 @@
+{
+  "GET /empresa": {
+    "nome": "Khaz Engenharia",
+    "cnpjCpf": "12.345.678/0001-95",
+    "engenheiroResponsavel": "Rafael Monteiro",
+    "crea": "CREA-SP 0000000000",
+    "telefone": "(11) 4002-8922",
+    "email": "contato@khazengenharia.example.com",
+    "endereco": "Rua das Flores, 100 - São Paulo/SP",
+    "updatedAt": "2026-12-10T12:00:00Z"
+  },
+  "GET /equipe": [
+    {
+      "id": "30000000-0000-0000-0000-000000000001",
+      "nome": "Rafael Monteiro",
+      "funcao": "Engenheiro civil",
+      "contato": "(11) 90000-0001",
+      "valorDiaria": 850,
+      "status": "Ativo",
+      "createdAt": "2026-11-01T12:00:00Z",
+      "updatedAt": "2026-11-01T12:00:00Z"
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000002",
+      "nome": "João da Silva Pereira com nome bem comprido para testar o corte da coluna",
+      "funcao": "Mestre de obras e encarregado geral de fundações",
+      "contato": "joao.silva.pereira.com.sobrenome.longo@example.com",
+      "valorDiaria": 320.5,
+      "status": "Ativo",
+      "createdAt": "2026-11-02T12:00:00Z",
+      "updatedAt": "2026-11-02T12:00:00Z"
+    },
+    {
+      "id": "30000000-0000-0000-0000-000000000003",
+      "nome": "Marcos Oliveira",
+      "funcao": null,
+      "contato": null,
+      "valorDiaria": null,
+      "status": "Inativo",
+      "createdAt": "2026-11-03T12:00:00Z",
+      "updatedAt": "2026-11-03T12:00:00Z"
+    }
+  ],
+  "PUT /empresa": {
+    "nome": "Khaz Engenharia",
+    "cnpjCpf": "12.345.678/0001-95",
+    "engenheiroResponsavel": "Rafael Monteiro",
+    "crea": "CREA-SP 0000000000",
+    "telefone": "(11) 4002-8922",
+    "email": "contato@khazengenharia.example.com",
+    "endereco": "Rua das Flores, 100 - São Paulo/SP",
+    "updatedAt": "2026-12-14T12:00:00Z"
+  },
+  "POST /equipe": {
+    "status": 201,
+    "body": {
+      "id": "30000000-0000-0000-0000-0000000000aa",
+      "nome": "Novo Colaborador",
+      "funcao": "Pedreiro",
+      "contato": null,
+      "valorDiaria": 200,
+      "status": "Ativo",
+      "createdAt": "2026-12-14T12:00:00Z",
+      "updatedAt": "2026-12-14T12:00:00Z"
+    }
+  }
+}

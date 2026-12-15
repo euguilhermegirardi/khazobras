@@ -14,12 +14,7 @@ public sealed class CreateUserRequestValidator : AbstractValidator<CreateUserReq
             .EmailAddress().WithMessage("E-mail invalido.")
             .MaximumLength(255);
 
-        RuleFor(x => x.Password)
-            .NotEmpty()
-            .MinimumLength(8).WithMessage("Senha deve ter no minimo 8 caracteres.")
-            .Matches("[A-Z]").WithMessage("Senha deve conter ao menos uma letra maiuscula.")
-            .Matches("[a-z]").WithMessage("Senha deve conter ao menos uma letra minuscula.")
-            .Matches("[0-9]").WithMessage("Senha deve conter ao menos um numero.");
+        RuleFor(x => x.Password).SenhaForte();
 
         RuleFor(x => x.Role)
             .Must(r =>

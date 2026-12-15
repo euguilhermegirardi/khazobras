@@ -12,6 +12,11 @@ describe('errosDeSenha (espelha o validator do backend)', () => {
     expect(errosDeSenha('ABCDEFGH1')).toEqual(['A senha deve conter ao menos uma letra minúscula.']);
     expect(errosDeSenha('Abcdefgh')).toEqual(['A senha deve conter ao menos um número.']);
   });
+
+  it('aceita 256 caracteres e recusa 257 (mesmo teto do backend, antes do hasher)', () => {
+    expect(errosDeSenha('Aa1' + 'x'.repeat(253))).toEqual([]);
+    expect(errosDeSenha('Aa1' + 'x'.repeat(254))).toEqual(['A senha aceita no máximo 256 caracteres.']);
+  });
 });
 
 describe('usuarioFormSchema', () => {

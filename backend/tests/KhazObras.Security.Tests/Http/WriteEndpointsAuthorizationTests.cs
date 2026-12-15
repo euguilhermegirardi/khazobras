@@ -96,6 +96,12 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", $"/estoque/itens/{Id}/movimentacoes" },
         { "POST", "/pipeline" },
         { "GET", "/pipeline" },
+        { "GET", "/empresa" },
+        { "PUT", "/empresa" },
+        { "GET", "/equipe" },
+        { "POST", "/equipe" },
+        { "PUT", $"/equipe/{Id}" },
+        { "DELETE", $"/equipe/{Id}" },
     };
 
     /// <summary>Rotas exclusivas do Master.</summary>
@@ -120,6 +126,8 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", "/financeiro/lancamentos" },
         { "POST", "/relatorios-fotograficos" },
         { "POST", "/relatorios-mensais" },
+        { "PUT", "/empresa" },
+        { "POST", "/equipe" },
     };
 
     [Theory]
@@ -148,9 +156,27 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("POST", "/etapas")]
     [InlineData("GET", "/users")]
     [InlineData("GET", "/pipeline")]
+    [InlineData("GET", "/empresa")]
+    [InlineData("PUT", "/empresa")]
+    [InlineData("GET", "/equipe")]
+    [InlineData("POST", "/equipe")]
+    [InlineData("POST", "/users/me/senha")]
     public async Task Sem_token_retorna_401(string method, string route)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(method, route, role: null));
+    }
+
+    /// <summary>
+    /// POST /users/me/senha exige apenas autenticacao (qualquer perfil): com token, passa da autorizacao e o corpo
+    /// vazio e rejeitado pela validacao (400, antes de tocar no banco). Controle positivo: nao e 401 nem 403.
+    /// </summary>
+    [Theory]
+    [InlineData(UserRole.Client)]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Master)]
+    public async Task Troca_da_propria_senha_exige_so_autenticacao(UserRole role)
+    {
+        Assert.Equal(HttpStatusCode.BadRequest, await SendAsync("POST", "/users/me/senha", role));
     }
 
     [Fact]

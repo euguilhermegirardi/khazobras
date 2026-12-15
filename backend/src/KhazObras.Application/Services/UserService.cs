@@ -21,6 +21,14 @@ public sealed record UserOperationResult(UserOperationStatus Status, string? Mes
     public static UserOperationResult Conflict(string message) => new(UserOperationStatus.Conflict, message);
 }
 
+public enum ChangePasswordStatus
+{
+    Ok,
+    UsuarioNaoEncontrado,
+    UsuarioInativo,
+    SenhaAtualIncorreta
+}
+
 public sealed class UserService
 {
     private const string EntidadeAuditoria = "user";
@@ -75,6 +83,39 @@ public sealed class UserService
             JsonSerializer.Serialize(new { role = created.Role.ToString() }));
 
         return new UserResponse(created.Id, created.Name, created.Email, created.Role.ToString(), created.IsActive, created.CreatedAt);
+    }
+
+    /// <summary>
+    /// Troca a PROPRIA senha: <paramref name="userId"/> vem sempre do token, nunca do corpo. Confere a senha atual
+    /// com o mesmo hasher do login e grava so o novo hash. A auditoria nao leva senha nem hash.
+    /// Token ja emitido nao e revogado (V1).
+    /// </summary>
+    public async Task<ChangePasswordStatus> ChangeOwnPasswordAsync(Guid userId, string senhaAtual, string novaSenha)
+    {
+        var user = await _userRepository.GetByIdAsync(userId);
+        if (user is null)
+        {
+            return ChangePasswordStatus.UsuarioNaoEncontrado;
+        }
+
+        // Conta desativada nao altera credenciais, mesmo com JWT ainda dentro do prazo.
+        if (!user.IsActive)
+        {
+            return ChangePasswordStatus.UsuarioInativo;
+        }
+
+        if (!_passwordHasher.Verify(user.PasswordHash, senhaAtual))
+        {
+            // Tentativa falha auditada (sinal de sessao roubada tentando assumir a conta): sem detalhes, sem senha nem hash.
+            await _auditoria.RegistrarAsync(userId, "senha_alteracao_falhou", EntidadeAuditoria, userId);
+            return ChangePasswordStatus.SenhaAtualIncorreta;
+        }
+
+        await _userRepository.UpdatePasswordHashAsync(userId, _passwordHasher.Hash(novaSenha));
+
+        await _auditoria.RegistrarAsync(userId, "senha_alterada", EntidadeAuditoria, userId);
+
+        return ChangePasswordStatus.Ok;
     }
 
     public async Task<UserDetalheResponse?> GetDetalheAsync(Guid id)

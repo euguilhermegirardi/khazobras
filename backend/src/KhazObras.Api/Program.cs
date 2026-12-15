@@ -1,4 +1,5 @@
 using KhazObras.Application.Dtos.Notificacoes;
+using KhazObras.Application.Dtos.Administracao;
 using KhazObras.Application.Dtos.Auditoria;
 using KhazObras.Application.Dtos.Fornecedores;
 using KhazObras.Application.Dtos.Prestadores;
@@ -75,6 +76,10 @@ builder.Services.AddScoped<PipelineService>();
 builder.Services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
 builder.Services.AddScoped<NotificacaoService>();
 builder.Services.AddScoped<NotificacaoEnvioService>();
+builder.Services.AddScoped<IEmpresaRepository, EmpresaRepository>();
+builder.Services.AddScoped<EmpresaService>();
+builder.Services.AddScoped<IEquipeRepository, EquipeRepository>();
+builder.Services.AddScoped<EquipeService>();
 builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
 builder.Services.AddScoped<LogAuditoriaService>();
 builder.Services.AddScoped<IUserObraRepository, UserObraRepository>();
@@ -2114,6 +2119,137 @@ app.MapGet("/users", async (IUserRepository userRepository) =>
 .RequireAuthorization("MasterOnly")
 .WithName("GetUsers")
 .WithDescription("Lista todos os usuários (somente Master)");
+
+app.MapPost("/users/me/senha", async (ChangePasswordRequest request, IValidator<ChangePasswordRequest> validator, UserService userService, ClaimsPrincipal principal) =>
+{
+    // O alvo e SEMPRE o dono do token; o corpo nao tem (e nao aceita) id de usuario. Nunca logar o corpo.
+    var validation = await validator.ValidateAsync(request);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var userId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await userService.ChangeOwnPasswordAsync(userId, request.SenhaAtual!, request.NovaSenha!);
+
+    return result switch
+    {
+        ChangePasswordStatus.Ok => Results.NoContent(),
+        // 400 (e nao 401): o front trata 401 como sessao expirada e desloga.
+        ChangePasswordStatus.SenhaAtualIncorreta => Results.BadRequest(new { message = "Senha atual incorreta." }),
+        ChangePasswordStatus.UsuarioInativo => Results.Forbid(),
+        _ => Results.Unauthorized()
+    };
+})
+.RequireAuthorization()
+.WithName("ChangeOwnPassword")
+.WithDescription("Troca a própria senha (qualquer usuário autenticado; o id vem do token). 204; senha atual errada ou nova inválida/igual à atual = 400; conta inativa = 403. Audita senha_alterada (ou senha_alteracao_falhou na senha atual errada) sem senha nem hash. Token já emitido segue válido até expirar (V1)");
+
+app.MapGet("/empresa", async (EmpresaService service, CancellationToken ct) =>
+{
+    var result = await service.GetAsync(ct);
+    return Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetEmpresa")
+.WithTags("Administração")
+.WithSummary("Dados da empresa")
+.WithDescription("Retorna os dados da empresa (linha única). Empresa ainda não cadastrada = 200 com nome vazio e updatedAt nulo (sem 404)")
+.Produces<EmpresaResponse>(StatusCodes.Status200OK);
+
+app.MapPut("/empresa", async (SaveEmpresaRequest request, IValidator<SaveEmpresaRequest> validator, EmpresaService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.SaveAsync(request, actorId, ct);
+    // Token valido de usuario que nao existe mais: 401 (nunca 500 por FK), sem gravar nada.
+    return result is null ? Results.Unauthorized() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("SaveEmpresa")
+.WithTags("Administração")
+.WithSummary("Salvar dados da empresa")
+.WithDescription("Cria (primeira vez) ou atualiza os dados da empresa; substitui todos os campos. Nome obrigatório. Audita empresa_atualizada. Token de usuário inexistente = 401")
+.Produces<EmpresaResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem();
+
+app.MapGet("/equipe", async (EquipeService service, CancellationToken ct) =>
+{
+    var result = await service.GetAllAsync(ct);
+    return Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetEquipe")
+.WithTags("Administração")
+.WithSummary("Listar equipe")
+.WithDescription("Lista os colaboradores fixos ordenados por nome (inclui valorDiaria, custo interno: só Admin/Master)")
+.Produces<IReadOnlyList<EquipeMembroResponse>>(StatusCodes.Status200OK);
+
+app.MapPost("/equipe", async (CreateEquipeMembroRequest request, IValidator<CreateEquipeMembroRequest> validator, EquipeService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(request, actorId, ct);
+    return Results.Created($"/equipe/{result.Id}", result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("CreateEquipeMembro")
+.WithTags("Administração")
+.WithSummary("Cadastrar colaborador")
+.WithDescription("Cadastra colaborador da equipe fixa (status padrão ativo). Audita equipe_criada")
+.Produces<EquipeMembroResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem();
+
+app.MapPut("/equipe/{id:guid}", async (Guid id, UpdateEquipeMembroRequest request, IValidator<UpdateEquipeMembroRequest> validator, EquipeService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    // Padrao do projeto: 404 (recurso) -> corpo (400) -> escrita.
+    if (!await service.ExisteAsync(id, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateAsync(id, request, actorId, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdateEquipeMembro")
+.WithTags("Administração")
+.WithSummary("Atualizar colaborador")
+.WithDescription("Substitui os dados do colaborador (status obrigatório). Inexistente = 404. Audita equipe_atualizada")
+.Produces<EquipeMembroResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapDelete("/equipe/{id:guid}", async (Guid id, EquipeService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var removido = await service.DeleteAsync(id, actorId, ct);
+    return removido ? Results.NoContent() : Results.NotFound();
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeleteEquipeMembro")
+.WithTags("Administração")
+.WithSummary("Remover colaborador")
+.WithDescription("Remove o colaborador da equipe (exclusão definitiva). Inexistente = 404. Audita equipe_removida")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound);
 
 app.Run();
 
