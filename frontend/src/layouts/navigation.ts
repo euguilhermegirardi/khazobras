@@ -11,6 +11,7 @@ import {
   LayoutGrid,
   type LucideIcon,
   Ruler,
+  Settings,
   Users,
   Wallet,
 } from 'lucide-react';
@@ -70,9 +71,12 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Relatório ao cliente', to: '/admin/obras/:obraId/relatorio-ao-cliente', icon: FileText },
     { label: 'Notificar cliente', to: '/admin/obras/:obraId/notificar-cliente', icon: BellRing },
   ],
-  // Itens da empresa (Pipeline, Rentabilidade, Histórico, Administração) entram com as suas telas (ordem do SPEC §6:
-  // Gestão de usuários, item 20, vem antes de Administração, item 21).
-  empresa: [{ label: 'Gestão de usuários', to: '/admin/usuarios', icon: Users, roles: MASTER_ROLES }],
+  // Itens da empresa (Pipeline, Rentabilidade, Histórico) entram com as suas telas (ordem do SPEC §6:
+  // Gestão de usuários, item 20, vem antes de Administração, item 21). Administração é de Admin e Master.
+  empresa: [
+    { label: 'Gestão de usuários', to: '/admin/usuarios', icon: Users, roles: MASTER_ROLES },
+    { label: 'Administração', to: '/admin/administracao', icon: Settings },
+  ],
 };
 
 export const EMPRESA = { nome: 'Khaz Engenharia', sub: 'Gestão geral', icon: Building2 };

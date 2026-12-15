@@ -3,6 +3,7 @@ import { homePathFor } from '@/auth/homePath';
 import { useAuth } from '@/auth/useAuth';
 import { LoginPage } from '@/modules/auth/LoginPage';
 import { ADMIN_ROLES, CLIENT_ROLES, MASTER_ROLES } from '@/auth/roles';
+import { AdministracaoPage } from '@/modules/administracao/pages/AdministracaoPage';
 import { ContratosPage } from '@/modules/contratos/pages/ContratosPage';
 import { ContratosAdminPage } from '@/modules/contratos-admin/pages/ContratosAdminPage';
 import { CronogramaPage } from '@/modules/cronograma/pages/CronogramaPage';
@@ -107,6 +108,9 @@ export const AppRoutes = () => {
             element={<RelatorioAdminDetalhePage />}
           />
           <Route path="/admin/obras/:obraId/notificar-cliente" element={<NotificarClientePage />} />
+
+          {/* Empresa (SPEC §6 item 21): Admin e Master. O backend exige AdminOrMaster. */}
+          <Route path="/admin/administracao" element={<AdministracaoPage />} />
 
           {/* Só Master (SPEC §6 item 20): Admin cai em /sem-permissao. O backend também exige MasterOnly. */}
           <Route element={<ProtectedRoute allow={MASTER_ROLES} />}>
