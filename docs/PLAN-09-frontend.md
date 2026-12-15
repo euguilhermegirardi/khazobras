@@ -242,7 +242,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - **Prestadores, front (`feat/prestadores`, SPEC §6 item 17; o SPEC é omisso nos detalhes abaixo; não há captura de referência, o padrão visual é o de Fornecedores):**
   - **Escopo:** `modules/prestadores`, rota `/admin/obras/:obraId/prestadores` dentro do `AdminLayout` (Admin e Master; Cliente cai em `/sem-permissao`). `obraId`
     vem de `useParams`; todas as chamadas são `/obras/{obraId}/prestadores[/{id}]`. Tipos em `src/interfaces/prestadores.ts`. Só o cadastro (nome, função, valor).
-  - **Menu:** item "Prestadores" (ícone `HardHat`) no **fim do bloco da obra** (10º item), porque o backend é por obra; a ordem relativa do SPEC (17 depois de 14)
+  - **Rota e menu (`routes/AppRoutes.tsx`, `layouts/navigation.ts`):** item "Prestadores" (ícone `HardHat`) no **fim do bloco da obra** (10º item), porque o backend é por obra; a ordem relativa do SPEC (17 depois de 14)
     é mantida. Os testes de menu de Notificar cliente e Gestão de usuários que contavam 9 itens foram ajustados (spec mudou).
   - **Cartão "Total contratado":** soma de `valorContrato` da lista **inteira da obra** (sem busca; mesma chave da lista sem filtros, uma só requisição), então
     o total não muda ao buscar. Prestador sem valor não entra; o texto abaixo é "N prestadores" (todos os da lista, com ou sem valor). A soma é feita em

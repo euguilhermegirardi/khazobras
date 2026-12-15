@@ -129,7 +129,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
     expect(CLIENT_NAV.obra.every((i) => i.roles === undefined)).toBe(true);
   });
 
-  it('o bloco da obra do admin tem os 9 itens do SPEC §6 (Notificar cliente no fim), sem restrição de papel; só "Gestão de usuários" é de Master', () => {
+  it('o bloco da obra do admin tem os 10 itens do SPEC §6 (Prestadores no fim), sem restrição de papel; só "Gestão de usuários" é de Master', () => {
     expect(ADMIN_NAV.obra.map((i) => i.label)).toEqual([
       'Dashboard',
       'Gantt editável',
@@ -140,6 +140,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
       'Projetos',
       'Relatório ao cliente',
       'Notificar cliente',
+      'Prestadores',
     ]);
     expect(ADMIN_NAV.obra.every((i) => i.roles === undefined)).toBe(true);
     expect(ADMIN_NAV.empresa.map((i) => [i.label, i.to, i.roles])).toEqual([
