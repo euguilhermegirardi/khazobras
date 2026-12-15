@@ -88,6 +88,8 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", "/fornecedores" },
         { "GET", "/fornecedores" },
         { "GET", $"/fornecedores/{Id}" },
+        { "PUT", $"/fornecedores/{Id}" },
+        { "DELETE", $"/fornecedores/{Id}" },
         { "POST", "/prestadores" },
         { "GET", $"/prestadores/{Id}" },
         { "GET", $"/obras/{Id}/prestadores" },
@@ -128,6 +130,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", "/relatorios-mensais" },
         { "PUT", "/empresa" },
         { "POST", "/equipe" },
+        { "POST", "/fornecedores" },
     };
 
     [Theory]
@@ -160,6 +163,10 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("PUT", "/empresa")]
     [InlineData("GET", "/equipe")]
     [InlineData("POST", "/equipe")]
+    [InlineData("GET", "/fornecedores")]
+    [InlineData("POST", "/fornecedores")]
+    [InlineData("PUT", "/fornecedores/11111111-1111-1111-1111-111111111111")]
+    [InlineData("DELETE", "/fornecedores/11111111-1111-1111-1111-111111111111")]
     [InlineData("POST", "/users/me/senha")]
     public async Task Sem_token_retorna_401(string method, string route)
     {

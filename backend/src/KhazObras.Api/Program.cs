@@ -1802,32 +1802,127 @@ app.MapGet("/obras/{obraId:guid}/projetos", async (Guid obraId, ProjetoDocumento
 .WithName("GetProjetosByObra")
 .WithDescription("Lista documentos/projetos de uma obra");
 
-app.MapPost("/fornecedores", async (CreateFornecedorRequest request, FornecedorService service) =>
+// Fornecedores: cadastro global (sem escopo de obra, entao sem ObraAccessService). Tudo AdminOrMaster.
+app.MapPost("/fornecedores", async (CreateFornecedorRequest request, IValidator<CreateFornecedorRequest> validator, FornecedorService service, ClaimsPrincipal principal, CancellationToken ct) =>
 {
-    var result = await service.CreateAsync(request);
-    return Results.Created($"/fornecedores/{result.Id}", result);
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(request, actorId, ct);
+    return result.Status switch
+    {
+        FornecedorStatus.AtorInexistente => Results.Unauthorized(),
+        FornecedorStatus.DocumentoDuplicado => Results.Conflict(new { message = "Já existe um fornecedor com este CNPJ/CPF." }),
+        _ => Results.Created($"/fornecedores/{result.Fornecedor!.Id}", result.Fornecedor)
+    };
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("CreateFornecedor")
-.WithDescription("Cria fornecedor (módulo interno, sem escopo de obra)");
+.WithTags("Fornecedores")
+.WithSummary("Cadastrar fornecedor")
+.WithDescription("Cadastra fornecedor (ativo por padrão). CNPJ/CPF repetido em outro fornecedor = 409. Audita fornecedor_criado. Token de usuário inexistente = 401")
+.Produces<FornecedorResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status409Conflict);
 
-app.MapGet("/fornecedores/{id:guid}", async (Guid id, FornecedorService service) =>
+app.MapGet("/fornecedores/{id:guid}", async (Guid id, FornecedorService service, CancellationToken ct) =>
 {
-    var result = await service.GetByIdAsync(id);
+    var result = await service.GetByIdAsync(id, ct);
     return result is null ? Results.NotFound() : Results.Ok(result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("GetFornecedorById")
-.WithDescription("Retorna detalhes de um fornecedor");
+.WithTags("Fornecedores")
+.WithSummary("Detalhar fornecedor")
+.WithDescription("Retorna um fornecedor. Inexistente = 404")
+.Produces<FornecedorResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
 
-app.MapGet("/fornecedores", async (FornecedorService service) =>
+app.MapGet("/fornecedores", async (string? busca, bool? ativo, string? categoria, FornecedorService service, CancellationToken ct) =>
 {
-    var result = await service.GetAllAsync();
+    var errors = new Dictionary<string, string[]>();
+    if (busca is not null && busca.Trim().Length > 150)
+    {
+        errors["busca"] = ["A busca aceita no maximo 150 caracteres."];
+    }
+
+    if (categoria is not null && categoria.Trim().Length > 100)
+    {
+        errors["categoria"] = ["A categoria aceita no maximo 100 caracteres."];
+    }
+
+    if (errors.Count > 0)
+    {
+        return Results.ValidationProblem(errors);
+    }
+
+    var result = await service.GetAllAsync(new FornecedorFiltro(busca, ativo, categoria), ct);
     return Results.Ok(result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("GetFornecedores")
-.WithDescription("Lista todos os fornecedores");
+.WithTags("Fornecedores")
+.WithSummary("Listar fornecedores")
+.WithDescription("Lista simples (sem paginação) ordenada por nome. Filtros opcionais: busca (nome, contato ou CNPJ/CPF, texto literal), ativo (true/false) e categoria (igual, sem diferenciar caixa)")
+.Produces<IReadOnlyList<FornecedorResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem();
+
+app.MapPut("/fornecedores/{id:guid}", async (Guid id, UpdateFornecedorRequest request, IValidator<UpdateFornecedorRequest> validator, FornecedorService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    // Padrao do projeto: 404 (recurso) -> corpo (400) -> duplicidade (409) -> escrita.
+    if (!await service.ExisteAsync(id, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateAsync(id, request, actorId, ct);
+    return result.Status switch
+    {
+        FornecedorStatus.AtorInexistente => Results.Unauthorized(),
+        FornecedorStatus.NaoEncontrado => Results.NotFound(),
+        FornecedorStatus.DocumentoDuplicado => Results.Conflict(new { message = "Já existe outro fornecedor com este CNPJ/CPF." }),
+        _ => Results.Ok(result.Fornecedor)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdateFornecedor")
+.WithTags("Fornecedores")
+.WithSummary("Atualizar fornecedor")
+.WithDescription("Substitui todos os campos (nome e ativo obrigatórios); é também a forma de ativar/desativar. Inexistente = 404 (antes do corpo). CNPJ/CPF de outro fornecedor = 409. Audita fornecedor_atualizado (+ fornecedor_ativado/desativado se o ativo mudou)")
+.Produces<FornecedorResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound)
+.Produces(StatusCodes.Status409Conflict);
+
+app.MapDelete("/fornecedores/{id:guid}", async (Guid id, FornecedorService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.DeleteAsync(id, actorId, ct);
+    return result.Status switch
+    {
+        FornecedorStatus.AtorInexistente => Results.Unauthorized(),
+        FornecedorStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeleteFornecedor")
+.WithTags("Fornecedores")
+.WithSummary("Remover fornecedor")
+.WithDescription("Exclusão definitiva (nenhuma tabela referencia fornecedores). Inexistente = 404. Audita fornecedor_removido")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound);
 
 app.MapPost("/prestadores", async (CreatePrestadorRequest request, PrestadorService service) =>
 {
