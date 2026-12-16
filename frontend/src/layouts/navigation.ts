@@ -11,6 +11,7 @@ import {
   LayoutDashboard,
   LayoutGrid,
   type LucideIcon,
+  Package,
   Ruler,
   Settings,
   Truck,
@@ -72,9 +73,10 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Projetos', to: '/admin/obras/:obraId/projetos', icon: FolderOpen },
     { label: 'Relatório ao cliente', to: '/admin/obras/:obraId/relatorio-ao-cliente', icon: FileText },
     { label: 'Notificar cliente', to: '/admin/obras/:obraId/notificar-cliente', icon: BellRing },
+    { label: 'Estoque', to: '/admin/obras/:obraId/estoque', icon: Package },
     { label: 'Prestadores', to: '/admin/obras/:obraId/prestadores', icon: HardHat },
   ],
-  // Itens da empresa (Estoque, Pipeline, Histórico) entram com as suas telas (ordem do SPEC §6:
+  // Itens da empresa (Pipeline, Histórico) entram com as suas telas (ordem do SPEC §6:
   // Fornecedores 15, Gestão de usuários 20, Administração 21). Fornecedores e Administração são de Admin e Master.
   empresa: [
     { label: 'Fornecedores', to: '/admin/fornecedores', icon: Truck },
