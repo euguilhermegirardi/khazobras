@@ -492,22 +492,50 @@ curl -X GET http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID>/movime
 
 ## 14. Pipeline
 
-### Criar etapa de pipeline
+Etapas: `lead`, `contato`, `proposta`, `negociacao`, `ganho`, `perdido` (request em minúsculas; resposta em PascalCase).
+
+### Cadastrar oportunidade
 ```bash
 curl -X POST http://localhost:5285/pipeline \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "nome": "Análise de Propostas",
-    "descricao": "Análise de propostas recebidas",
-    "ordem": 1
+    "nomeClientePotencial": "Reforma Silva",
+    "valorEstimado": 150000.50,
+    "probabilidade": 60,
+    "etapaFunil": "proposta"
   }' | jq .
 ```
 
-### Listar pipeline
+### Listar oportunidades (busca e etapa opcionais; mais recentes primeiro)
 ```bash
-curl -X GET http://localhost:5285/pipeline \
+curl -X GET "http://localhost:5285/pipeline?busca=silva&etapa=proposta" \
   -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Obter oportunidade
+```bash
+curl -X GET http://localhost:5285/pipeline/<PIPELINE_ID> \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Atualizar / mover de etapa (substituição completa)
+```bash
+curl -X PUT http://localhost:5285/pipeline/<PIPELINE_ID> \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nomeClientePotencial": "Reforma Silva",
+    "valorEstimado": 150000.50,
+    "probabilidade": 80,
+    "etapaFunil": "negociacao"
+  }' | jq .
+```
+
+### Remover oportunidade (definitivo)
+```bash
+curl -X DELETE http://localhost:5285/pipeline/<PIPELINE_ID> \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ---

@@ -2369,23 +2369,124 @@ app.MapPost("/obras/{obraId:guid}/estoque/itens/{itemId:guid}/movimentacoes", as
 .Produces(StatusCodes.Status404NotFound)
 .Produces(StatusCodes.Status409Conflict);
 
-app.MapPost("/pipeline", async (CreatePipelineRequest request, PipelineService service) =>
+// Pipeline (CRM de oportunidades): cadastro global (sem escopo de obra, entao sem ObraAccessService). Tudo AdminOrMaster.
+// Valor estimado e probabilidade sao internos: nenhuma rota de cliente expoe o pipeline.
+app.MapPost("/pipeline", async (CreatePipelineRequest request, IValidator<CreatePipelineRequest> validator, PipelineService service, ClaimsPrincipal principal, CancellationToken ct) =>
 {
-    var result = await service.CreateAsync(request);
-    return Results.Created($"/pipeline/{result.Id}", result);
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(request, actorId, ct);
+    return result.Status switch
+    {
+        PipelineStatus.AtorInexistente => Results.Unauthorized(),
+        _ => Results.Created($"/pipeline/{result.Pipeline!.Id}", result.Pipeline)
+    };
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("CreatePipeline")
-.WithDescription("Cria etapa de pipeline para gestão de processos internos");
+.WithTags("Pipeline")
+.WithSummary("Cadastrar oportunidade")
+.WithDescription("Cadastra oportunidade do funil (nome e etapa obrigatórios; etapa: lead, contato, proposta, negociacao, ganho, perdido). Audita pipeline_criado. Token de usuário inexistente = 401")
+.Produces<PipelineResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem();
 
-app.MapGet("/pipeline", async (PipelineService service) =>
+app.MapGet("/pipeline/{id:guid}", async (Guid id, PipelineService service, CancellationToken ct) =>
 {
-    var result = await service.GetAllAsync();
+    var result = await service.GetByIdAsync(id, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetPipelineById")
+.WithTags("Pipeline")
+.WithSummary("Detalhar oportunidade")
+.WithDescription("Retorna uma oportunidade. Inexistente = 404")
+.Produces<PipelineResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapGet("/pipeline", async (string? busca, string? etapa, PipelineService service, CancellationToken ct) =>
+{
+    var errors = new Dictionary<string, string[]>();
+    if (busca is not null && busca.Trim().Length > 150)
+    {
+        errors["busca"] = ["A busca aceita no maximo 150 caracteres."];
+    }
+
+    if (!string.IsNullOrWhiteSpace(etapa) && !PipelineService.EtapaValida(etapa))
+    {
+        errors["etapa"] = ["A etapa deve ser lead, contato, proposta, negociacao, ganho ou perdido."];
+    }
+
+    if (errors.Count > 0)
+    {
+        return Results.ValidationProblem(errors);
+    }
+
+    var result = await service.GetAllAsync(new PipelineFiltro(busca, etapa), ct);
     return Results.Ok(result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("GetPipeline")
-.WithDescription("Lista todos os itens de pipeline");
+.WithTags("Pipeline")
+.WithSummary("Listar oportunidades")
+.WithDescription("Lista simples (sem paginação), mais recentes primeiro. Filtros opcionais: busca (nome do cliente potencial, texto literal) e etapa (lead, contato, proposta, negociacao, ganho, perdido; outro valor = 400). Linhas antigas com etapa fora da lista aparecem só sem filtro de etapa")
+.Produces<IReadOnlyList<PipelineResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem();
+
+app.MapPut("/pipeline/{id:guid}", async (Guid id, UpdatePipelineRequest request, IValidator<UpdatePipelineRequest> validator, PipelineService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    // Padrao do projeto: 404 (recurso) -> corpo (400) -> escrita.
+    if (!await service.ExisteAsync(id, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateAsync(id, request, actorId, ct);
+    return result.Status switch
+    {
+        PipelineStatus.AtorInexistente => Results.Unauthorized(),
+        PipelineStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.Ok(result.Pipeline)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdatePipeline")
+.WithTags("Pipeline")
+.WithSummary("Atualizar oportunidade")
+.WithDescription("Substitui todos os campos (nome e etapa obrigatórios); mover entre etapas é um PUT com a nova etapaFunil. Inexistente = 404 (antes do corpo). Audita pipeline_atualizado")
+.Produces<PipelineResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapDelete("/pipeline/{id:guid}", async (Guid id, PipelineService service, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.DeleteAsync(id, actorId, ct);
+    return result.Status switch
+    {
+        PipelineStatus.AtorInexistente => Results.Unauthorized(),
+        PipelineStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeletePipeline")
+.WithTags("Pipeline")
+.WithSummary("Remover oportunidade")
+.WithDescription("Exclusão definitiva (nenhuma tabela referencia pipeline). Inexistente = 404. Audita pipeline_removido")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound);
 
 app.MapPost("/notificacoes", async (CreateNotificacaoRequest request, IValidator<CreateNotificacaoRequest> validator, NotificacaoEnvioService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {

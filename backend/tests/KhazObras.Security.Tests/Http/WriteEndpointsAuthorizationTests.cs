@@ -104,6 +104,9 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", $"/obras/{Id}/estoque/itens/{Id}/movimentacoes" },
         { "POST", "/pipeline" },
         { "GET", "/pipeline" },
+        { "GET", $"/pipeline/{Id}" },
+        { "PUT", $"/pipeline/{Id}" },
+        { "DELETE", $"/pipeline/{Id}" },
         { "GET", "/empresa" },
         { "PUT", "/empresa" },
         { "GET", "/equipe" },
@@ -137,6 +140,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "PUT", "/empresa" },
         { "POST", "/equipe" },
         { "POST", "/fornecedores" },
+        { "POST", "/pipeline" },
     };
 
     [Theory]
@@ -165,6 +169,10 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("POST", "/etapas")]
     [InlineData("GET", "/users")]
     [InlineData("GET", "/pipeline")]
+    [InlineData("POST", "/pipeline")]
+    [InlineData("GET", "/pipeline/11111111-1111-1111-1111-111111111111")]
+    [InlineData("PUT", "/pipeline/11111111-1111-1111-1111-111111111111")]
+    [InlineData("DELETE", "/pipeline/11111111-1111-1111-1111-111111111111")]
     [InlineData("GET", "/empresa")]
     [InlineData("PUT", "/empresa")]
     [InlineData("GET", "/equipe")]

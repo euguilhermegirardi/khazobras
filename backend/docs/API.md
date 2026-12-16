@@ -1483,44 +1483,75 @@ maior que a quantidade em estoque.` ou entrada que passa do limite do saldo). Au
 
 ## Módulo Pipeline
 
-Gerencia etapas de pipeline para processos internos.
+CRM de oportunidades (SPEC §6 item 18): cadastro **global**, sem escopo de obra (não usa `ObraAccessService`). **Todas as
+rotas são `AdminOrMaster`** (Client = 403 sem corpo, sem token = 401). `valorEstimado` e `probabilidade` são **internos**:
+nenhuma rota de cliente expõe o pipeline. Sem script SQL novo (usa a tabela `pipeline` do 006).
 
-### 1. Criar Item de Pipeline
-**POST** `/pipeline`
+**Etapas do funil** (lista fixa na aplicação, `PipelineEtapas` no Domain): `lead`, `contato`, `proposta`, `negociacao`,
+`ganho`, `perdido`. No **request**, em minúsculas (sem acento; o PascalCase também é aceito, a caixa é ignorada); na
+**resposta**, em PascalCase (`Lead`, `Contato`, `Proposta`, `Negociacao`, `Ganho`, `Perdido`). A coluna `etapa_funil` guarda o
+código em minúsculas. **Dado antigo** com etapa fora da lista (a tabela não tem `CHECK`): o GET **não quebra** e devolve o
+texto guardado como está (a tela mostra em "Outras" e o usuário corrige com `PUT`); ele só aparece na lista **sem** filtro de
+etapa. **Mover entre etapas é um `PUT`** com a nova `etapaFunil` (qualquer etapa para qualquer outra, inclusive voltar; não
+há 409).
 
-Cria etapa de pipeline para gestão de processos internos.
-
-**Autorização:** Admin, Master
-
-**Request:**
-```bash
-curl -X POST http://localhost:5285/pipeline \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "nome": "Análise de Propostas",
-    "descricao": "Análise de propostas recebidas",
-    "ordem": 1
-  }'
-```
-
-**Response (201 Created):**
+**DTO (`PipelineResponse`):**
 ```json
 {
-  "id": "kk0e8400-e29b-41d4-a716-446655440000",
-  "nome": "Análise de Propostas",
-  "descricao": "Análise de propostas recebidas",
-  "ordem": 1,
-  "createdAt": "2026-10-12T10:00:00Z"
+  "id": "5b0e8400-e29b-41d4-a716-446655440000",
+  "nomeClientePotencial": "Reforma Silva",
+  "valorEstimado": 150000.50,
+  "probabilidade": 60.00,
+  "etapaFunil": "Proposta",
+  "createdAt": "2026-12-16T10:00:00Z",
+  "updatedAt": "2026-12-16T10:00:00Z"
 }
 ```
+`valorEstimado` e `probabilidade` podem ser `null`.
 
-### 2. Listar Pipeline
-**GET** `/pipeline`
+**Regras do corpo (POST e PUT):** `nomeClientePotencial` obrigatório, até 150 caracteres (aparado), sem caracteres de controle;
+`etapaFunil` obrigatória e uma das seis etapas; `valorEstimado` opcional, ≥ 0, até 999.999.999.999,99 (NUMERIC(14,2)) e 2 casas;
+`probabilidade` opcional, de 0 a 100 e 2 casas. **Não há regra cruzada**: `ganho` não força probabilidade 100 e `perdido` não força
+0 (decisão: ficam livres). 400 vem como `{ "title", "status", "errors": { "NomeClientePotencial": ["..."], ... } }` (campos em
+PascalCase); JSON quebrado ou tipo errado também é 400 (nunca 500).
 
-Lista todos os itens de pipeline.
+### 1. Cadastrar oportunidade
+**POST** `/pipeline` — Admin, Master
 
-**Autorização:** Admin, Master
+```json
+{ "nomeClientePotencial": "Reforma Silva", "valorEstimado": 150000.50, "probabilidade": 60, "etapaFunil": "proposta" }
+```
+**201** (`Location: /pipeline/{id}`, corpo = DTO). **Erros:** 400, 401 (sem token **ou token de usuário que não existe mais**,
+conferido antes de gravar), 403. Auditoria: `pipeline_criado` (entidade `pipeline`, só o id).
+
+### 2. Listar oportunidades
+**GET** `/pipeline?busca=&etapa=` — Admin, Master
+
+**200** array simples de DTO (**sem paginação**), **mais recentes primeiro** (`createdAt` desc). `busca` (opcional, até 150
+caracteres): texto **literal** (`\`, `%` e `_` não são curingas), sem diferenciar caixa, contido em `nomeClientePotencial`, no SQL.
+`etapa` (opcional): filtra por uma etapa válida (request em minúsculas); valor fora da lista = **400**. Vazio equivale a omitido.
+**Erros:** 400, 401, 403.
+
+### 3. Obter oportunidade
+**GET** `/pipeline/{id}` — Admin, Master. **200** (DTO). **Erros:** 401, 403, **404**.
+
+### 4. Atualizar oportunidade (inclui mover de etapa)
+**PUT** `/pipeline/{id}` — Admin, Master
+
+```json
+{ "nomeClientePotencial": "Reforma Silva Ltda", "valorEstimado": 200000, "probabilidade": 80, "etapaFunil": "negociacao" }
+```
+Substituição completa (omitido = sem valor, exceto nome e etapa, obrigatórios). Ordem: 404 → corpo 400 → 401 (usuário do token
+existe?) → grava. **200** (DTO). **Erros:** 400, 401, 403, **404**. Auditoria: `pipeline_atualizado`.
+
+### 5. Remover oportunidade
+**DELETE** `/pipeline/{id}` — Admin, Master
+
+**204**. Exclusão definitiva (nenhuma tabela referencia `pipeline`). **Erros:** 401, 403, **404** (inclusive ao repetir a chamada).
+Auditoria: `pipeline_removido`.
+
+Auditoria do módulo: `pipeline_criado`, `pipeline_atualizado`, `pipeline_removido` (entidade `pipeline`, **só o id**; nunca
+nome, valor nem probabilidade).
 
 ---
 
