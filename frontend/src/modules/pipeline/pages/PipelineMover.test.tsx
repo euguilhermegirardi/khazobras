@@ -182,6 +182,14 @@ describe('Pipeline - mover de etapa pelo seletor da linha', () => {
     expect(screen.queryByText('Código para o suporte: req-pipeline-x')).not.toBeInTheDocument();
   });
 
+  it('etapa desconhecida: o seletor tem nome acessível claro (da linha) e a opção mostra o texto cru com "(antiga)"', async () => {
+    await abrir([SILVA, ANTIGA]);
+
+    const s = screen.getByRole('combobox', { name: `Etapa de ${ANTIGA.nomeClientePotencial}` });
+    expect(s).toHaveDisplayValue('Em análise (antiga)');
+    expect(screen.getByRole('combobox', { name: `Etapa de ${SILVA.nomeClientePotencial}` })).toBeInTheDocument();
+  });
+
   it('etapa desconhecida: opção "(antiga)" desabilitada na linha, selecionada; escolher uma etapa válida corrige', async () => {
     const api = await abrir([SILVA, ANTIGA]);
     const s = seletor(ANTIGA.nomeClientePotencial);
