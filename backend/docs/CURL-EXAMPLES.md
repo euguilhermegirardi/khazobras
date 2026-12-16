@@ -440,36 +440,52 @@ curl -X DELETE http://localhost:5285/obras/<OBRA_ID>/prestadores/<PRESTADOR_ID> 
 
 ## 13. Estoque
 
-### Criar item de estoque
+### Criar item de estoque na obra (saldo começa em 0)
 ```bash
-curl -X POST http://localhost:5285/estoque \
+curl -X POST http://localhost:5285/obras/<OBRA_ID>/estoque/itens \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "obraId": "<OBRA_ID>",
-    "descricao": "Cimento Portland 50kg",
-    "quantidade": 100,
-    "unidade": "sacos",
-    "valorUnitario": 45.50
-  }' | jq .
+  -d '{ "nome": "Cimento CP-II", "unidade": "saco" }' | jq .
 ```
 
-### Listar itens de estoque de uma obra
+### Listar itens de estoque de uma obra (busca opcional)
 ```bash
-curl -X GET "http://localhost:5285/estoque?obraId=<OBRA_ID>" \
+curl -X GET "http://localhost:5285/obras/<OBRA_ID>/estoque/itens?busca=cimento" \
   -H "Authorization: Bearer $TOKEN" | jq .
 ```
 
-### Registrar movimentação de estoque
+### Obter item
 ```bash
-curl -X POST http://localhost:5285/estoque/<ESTOQUE_ID>/movimentacao \
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID> \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Atualizar item (nome e unidade; não altera o saldo)
+```bash
+curl -X PUT http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID> \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "tipo": "saida",
-    "quantidade": 25,
-    "observacao": "Saída para fundação"
-  }' | jq .
+  -d '{ "nome": "Cimento CP-III", "unidade": "kg" }' | jq .
+```
+
+### Remover item (409 se tem movimentações)
+```bash
+curl -X DELETE http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID> \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+### Registrar movimentação de estoque (devolve a movimentação e o saldo novo)
+```bash
+curl -X POST http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID>/movimentacoes \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "tipo": "saida", "quantidade": 25.5, "data": "2026-12-16" }' | jq .
+```
+
+### Histórico de movimentações do item (500 mais recentes)
+```bash
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID>/movimentacoes \
+  -H "Authorization: Bearer $TOKEN" | jq .
 ```
 
 ---

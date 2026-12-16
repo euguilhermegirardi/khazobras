@@ -776,29 +776,83 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"obraId\": \"{{obra_id}}\",\n  \"descricao\": \"Cimento Portland 50kg\",\n  \"quantidade\": 100,\n  \"unidade\": \"sacos\",\n  \"valorUnitario\": 45.50\n}"
+              "raw": "{\n  \"nome\": \"Cimento CP-II\",\n  \"unidade\": \"saco\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/estoque",
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens",
               "host": ["{{base_url}}"],
-              "path": ["estoque"]
+              "path": ["obras", "{{obra_id}}", "estoque", "itens"]
             }
           }
         },
         {
-          "name": "ListEstoqueItensByObra — Listar Itens",
+          "name": "GetEstoqueItensByObra — Listar Itens",
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/estoque?obraId={{obra_id}}",
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens?busca=cimento",
               "host": ["{{base_url}}"],
-              "path": ["estoque"],
+              "path": ["obras", "{{obra_id}}", "estoque", "itens"],
               "query": [
                 {
-                  "key": "obraId",
-                  "value": "{{obra_id}}"
+                  "key": "busca",
+                  "value": "cimento"
                 }
               ]
+            }
+          }
+        },
+        {
+          "name": "GetEstoqueItemById — Obter Item",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens/{{estoque_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "estoque", "itens", "{{estoque_id}}"]
+            }
+          }
+        },
+        {
+          "name": "UpdateEstoqueItem — Atualizar Item",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cimento CP-III\",\n  \"unidade\": \"kg\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens/{{estoque_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "estoque", "itens", "{{estoque_id}}"]
+            }
+          }
+        },
+        {
+          "name": "DeleteEstoqueItem — Remover Item",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens/{{estoque_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "estoque", "itens", "{{estoque_id}}"]
+            }
+          }
+        },
+        {
+          "name": "GetEstoqueMovimentacoes — Histórico do Item",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens/{{estoque_id}}/movimentacoes",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "estoque", "itens", "{{estoque_id}}", "movimentacoes"]
             }
           }
         },
@@ -814,12 +868,12 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"tipo\": \"saida\",\n  \"quantidade\": 25,\n  \"observacao\": \"Saída para fundação\"\n}"
+              "raw": "{\n  \"tipo\": \"saida\",\n  \"quantidade\": 25.5,\n  \"data\": \"2026-12-16\"\n}"
             },
             "url": {
-              "raw": "{{base_url}}/estoque/{{estoque_id}}/movimentacao",
+              "raw": "{{base_url}}/obras/{{obra_id}}/estoque/itens/{{estoque_id}}/movimentacoes",
               "host": ["{{base_url}}"],
-              "path": ["estoque", "{{estoque_id}}", "movimentacao"]
+              "path": ["obras", "{{obra_id}}", "estoque", "itens", "{{estoque_id}}", "movimentacoes"]
             }
           }
         }

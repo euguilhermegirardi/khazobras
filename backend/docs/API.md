@@ -1362,81 +1362,122 @@ ao repetir a chamada ou id de outra obra). Auditoria: `prestador_removido`.
 
 ## Módulo Estoque
 
-Gerencia itens e movimentações de estoque de obra.
+Itens de estoque **por obra** e suas movimentações (SPEC §6 item 16 e §9). Todas as rotas são aninhadas em
+`/obras/{obraId}/estoque/itens`. **Uso interno:** exigem `AdminOrMaster` (sem token = 401; Client = 403); **nenhuma rota de cliente
+expõe estoque** (SPEC §5). Não há script SQL novo (usa `estoque_itens` e `estoque_movimentacoes` do script 006).
 
-### 1. Criar Item de Estoque
-**POST** `/estoque`
+**Ordem de checagens em todas as rotas**: obra inexistente **404** → `ObraAccessService.EnsureAccessAsync` (negado = **403**,
+`Results.Forbid()`) → item lido/gravado com `AND obra_id = @ObraId` (item de **outra obra = 404**, nada muda; a movimentação não tem
+`obra_id`, então toda consulta a junta com o item e filtra pela obra) → corpo/parâmetros (**400**, depois do 404 do item nas rotas por
+id) → saldo/vínculos (**409**) → grava. Hoje `ObraAccessService` libera toda obra existente para Admin e Master.
 
-Cria item de estoque para uma obra.
+**Mudança de contrato (sem consumidor, o front nunca usou):** as rotas planas antigas **`POST /estoque/itens`** (com `obraId` no
+corpo) e **`POST /estoque/itens/{itemId}/movimentacoes`** foram **removidas**; o `obraId` vem só da rota. Achado preexistente
+corrigido: essas rotas e a listagem não chamavam `EnsureAccessAsync`, não filtravam `obra_id` no SQL, não validavam nem auditavam; a
+movimentação e a atualização do saldo eram duas operações em conexões separadas (sem transação, com leitura-e-soma no serviço) e o saldo
+podia ficar negativo. Agora movimentação + saldo são uma transação com `UPDATE ... SET quantidade_atual = quantidade_atual + @Delta
+WHERE ... AND quantidade_atual + @Delta >= 0 RETURNING`, o que também protege contra duas saídas simultâneas.
 
-**Autorização:** Admin, Master
-
-**Request:**
-```bash
-curl -X POST http://localhost:5285/estoque \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "obraId": "770e8400-e29b-41d4-a716-446655440000",
-    "descricao": "Cimento Portland 50kg",
-    "quantidade": 100,
-    "unidade": "sacos",
-    "valorUnitario": 45.50
-  }'
-```
-
-**Response (201 Created):**
+**DTO do item (`EstoqueItemResponse`):**
 ```json
 {
-  "id": "ii0e8400-e29b-41d4-a716-446655440000",
-  "obraId": "770e8400-e29b-41d4-a716-446655440000",
-  "descricao": "Cimento Portland 50kg",
-  "quantidade": 100,
-  "unidade": "Sacos",
-  "valorUnitario": 45.50,
-  "createdAt": "2026-10-12T10:00:00Z"
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "obraId": "0b1c2d3e-0000-4000-8000-000000000001",
+  "nome": "Cimento CP-II",
+  "unidade": "saco",
+  "quantidadeAtual": 100.00,
+  "createdAt": "2026-12-16T10:00:00Z",
+  "updatedAt": "2026-12-16T10:00:00Z"
 }
 ```
 
-### 2. Listar Itens de Estoque
-**GET** `/estoque?obraId={id}`
+**DTO da movimentação (`EstoqueMovimentacaoResponse`):** `{ id, itemId, tipo, quantidade, data, createdAt }`, com `tipo` em PascalCase
+na resposta (`"Entrada"` ou `"Saida"`) e `data` em `yyyy-MM-dd`.
 
-Lista itens de estoque de uma obra.
+**Decisões onde o SPEC é omisso:**
+- **Quantidade inicial:** não existe. O item nasce com saldo 0 e o saldo só muda por movimentação (registre uma entrada). Um campo
+  `quantidadeInicial` no corpo é ignorado.
+- **Remoção:** item **sem** movimentações é removido (204); item **com** movimentações = **409** (a FK é `ON DELETE CASCADE`, e a
+  remoção apagaria o histórico). Não há exclusão em cascata.
+- **Movimentações são imutáveis** na 1.0.0 (sem PUT nem DELETE). Erro de lançamento se corrige com a movimentação oposta.
+- **Data da movimentação:** de 2000-01-01 até hoje (UTC); data futura = 400.
+- **Saldo:** nunca negativo (saída maior que o saldo = 409) e no máximo 9.999.999.999,99 (entrada que estoura = 409); nada é gravado.
+- **Fora da 1.0.0 (backlog 1.1):** estoque mínimo/alertas, custo unitário, vínculo com fornecedor, transferência entre obras,
+  edição/estorno de movimentação.
 
-**Autorização:** Qualquer usuário (acesso validado por ObraAccessService)
+**Regras de corpo do item (POST e PUT):** `nome` obrigatório, até 150 caracteres; `unidade` obrigatória, texto livre até 20
+caracteres (sem enum). Textos aparados (trim); caracteres de controle = 400. 400 vem como `{ "title", "status", "errors": { ... } }`;
+JSON quebrado ou tipo errado também é 400 (nunca 500), já no binding.
 
-### 3. Registrar Movimentação
-**POST** `/estoque/{id}/movimentacao`
+### 1. Listar itens da obra
+**GET** `/obras/{obraId}/estoque/itens?busca=` — Admin, Master
 
-Registra movimentação (entrada/saída) de estoque.
+**200** array de DTO (lista simples, **sem paginação**, ordenada por `nome`, depois `id`). `busca` (opcional, até 150 caracteres): texto
+**literal** (`%` e `_` não são curingas), sem diferenciar caixa, contido em `nome` ou `unidade`, no SQL; vazio equivale a omitido.
+**Erros:** 400 (`busca` longa, só depois do acesso), 401, 403, **404** (obra).
 
-**Autorização:** Admin, Master
+### 2. Obter item
+**GET** `/obras/{obraId}/estoque/itens/{itemId}` — Admin, Master. **200** (DTO com o saldo atual). **Erros:** 401, 403, **404** (obra, item
+inexistente ou de outra obra).
 
-**Request:**
-```bash
-curl -X POST http://localhost:5285/estoque/ii0e8400-e29b-41d4-a716-446655440000/movimentacao \
-  -H "Authorization: Bearer <token>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "tipo": "saida",
-    "quantidade": 25,
-    "observacao": "Saída para fundação"
-  }'
+### 3. Cadastrar item
+**POST** `/obras/{obraId}/estoque/itens` — Admin, Master
+
+```json
+{ "nome": "Cimento CP-II", "unidade": "saco" }
 ```
+**201** (`Location: /obras/{obraId}/estoque/itens/{itemId}`, corpo = DTO com `quantidadeAtual` 0). **Erros:** 400, 401 (sem token **ou
+token de usuário que não existe mais**, conferido antes de gravar), 403, **404** (obra). Auditoria: `estoque_item_criado` (entidade
+`estoque_item`, só o id).
 
-**Response (200 OK):**
+### 4. Atualizar item
+**PUT** `/obras/{obraId}/estoque/itens/{itemId}` — Admin, Master
+
+```json
+{ "nome": "Cimento CP-III", "unidade": "kg" }
+```
+Altera nome e unidade; **nunca o saldo**. Ordem: obra 404 → acesso 403 → item desta obra 404 → corpo 400 → 401 (usuário do token
+existe?) → grava. **200** (DTO). **Erros:** 400, 401, 403, **404**. Auditoria: `estoque_item_atualizado`.
+
+### 5. Remover item
+**DELETE** `/obras/{obraId}/estoque/itens/{itemId}` — Admin, Master
+
+**204** se o item não tem movimentações. **409** `{ "message": "Este item tem movimentações e não pode ser removido." }` se tem. **Erros:**
+401, 403, **404** (inclusive ao repetir a chamada ou item de outra obra). Auditoria: `estoque_item_removido`.
+
+### 6. Histórico de movimentações do item
+**GET** `/obras/{obraId}/estoque/itens/{itemId}/movimentacoes` — Admin, Master
+
+**200** array de `EstoqueMovimentacaoResponse`, **limitado às 500 mais recentes**, ordenado por `data` desc, depois `createdAt` desc
+(sem paginação). **Erros:** 401, 403, **404** (obra, item inexistente ou de outra obra).
+
+### 7. Registrar movimentação
+**POST** `/obras/{obraId}/estoque/itens/{itemId}/movimentacoes` — Admin, Master
+
+```json
+{ "tipo": "saida", "quantidade": 25.5, "data": "2026-12-16" }
+```
+`tipo`: `entrada` ou `saida` (snake_case no request, sem diferenciar caixa); `quantidade`: > 0, até 9.999.999.999,99 e 2 casas;
+`data`: `yyyy-MM-dd` (ver decisões acima).
+
+**201** (`Location: /obras/{obraId}/estoque/itens/{itemId}/movimentacoes`), corpo:
 ```json
 {
-  "id": "jj0e8400-e29b-41d4-a716-446655440000",
-  "estoqueItemId": "ii0e8400-e29b-41d4-a716-446655440000",
-  "tipo": "Saida",
-  "quantidade": 25,
-  "observacao": "Saída para fundação",
-  "saldoAnterior": 100,
-  "saldoAtual": 75,
-  "registradaAt": "2026-10-12T14:30:00Z"
+  "movimentacao": {
+    "id": "6a1f0000-0000-4000-8000-000000000002",
+    "itemId": "550e8400-e29b-41d4-a716-446655440000",
+    "tipo": "Saida",
+    "quantidade": 25.50,
+    "data": "2026-12-16",
+    "createdAt": "2026-12-16T14:30:00Z"
+  },
+  "quantidadeAtual": 74.50
 }
 ```
+`quantidadeAtual` é o saldo do item logo depois do lançamento (o front não precisa reler o item). **Erros:** 400, 401 (inclui usuário do
+token inexistente), 403, **404** (obra, item inexistente ou de outra obra; antes do corpo), **409** (`Saldo insuficiente: a saída é
+maior que a quantidade em estoque.` ou entrada que passa do limite do saldo). Auditoria: `estoque_movimentacao_registrada` (entidade
+`estoque_movimentacao`, id da movimentação; `detalhes` só com `{ tipo, quantidade }`, sem nome do item).
 
 ---
 

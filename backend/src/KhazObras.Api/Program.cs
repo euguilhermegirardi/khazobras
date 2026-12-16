@@ -2107,43 +2107,267 @@ app.MapDelete("/obras/{obraId:guid}/prestadores/{id:guid}", async (Guid obraId, 
 .Produces(StatusCodes.Status204NoContent)
 .Produces(StatusCodes.Status404NotFound);
 
-app.MapPost("/estoque/itens", async (CreateEstoqueItemRequest request, EstoqueService service) =>
+// Estoque: por obra (SPEC secoes 6 item 16 e 9). Todas as rotas aninhadas na obra, AdminOrMaster, e na ordem:
+// obra (404) -> ObraAccessService (403) -> item DESTA obra (404) -> corpo (400) -> saldo/vinculos (409) -> escrita.
+// As rotas planas POST /estoque/itens e POST /estoque/itens/{itemId}/movimentacoes (sem checagem de obra) foram removidas.
+// Movimentacoes sao imutaveis: nao ha PUT nem DELETE.
+app.MapGet("/obras/{obraId:guid}/estoque/itens", async (Guid obraId, string? busca, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
 {
-    var result = await service.CreateItemAsync(request);
-    return Results.Created($"/estoque/itens/{result.Id}", result);
-})
-.RequireAuthorization("AdminOrMaster")
-.WithName("CreateEstoqueItem")
-.WithDescription("Cria item de estoque para uma obra");
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
 
-app.MapGet("/obras/{obraId:guid}/estoque/itens", async (Guid obraId, EstoqueService service) =>
-{
-    var result = await service.GetItensByObraIdAsync(obraId);
-    return Results.Ok(result);
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    if (busca is not null && busca.Trim().Length > 150)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["busca"] = ["A busca aceita no maximo 150 caracteres."]
+        });
+    }
+
+    return Results.Ok(await service.GetItensByObraIdAsync(obraId, busca, ct));
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("GetEstoqueItensByObra")
-.WithDescription("Lista itens de estoque de uma obra");
+.WithTags("Estoque")
+.WithSummary("Listar itens de estoque da obra")
+.WithDescription("Lista simples (sem paginação) ordenada por nome. Filtro opcional busca (nome ou unidade, texto literal). Obra inexistente = 404; sem acesso = 403. Somente Admin/Master")
+.Produces<IReadOnlyList<EstoqueItemResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
 
-app.MapPost("/estoque/itens/{itemId:guid}/movimentacoes", async (Guid itemId, CreateMovimentacaoRequest request, EstoqueService service) =>
+app.MapGet("/obras/{obraId:guid}/estoque/itens/{itemId:guid}", async (Guid obraId, Guid itemId, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
 {
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
     try
     {
-        var result = await service.AddMovimentacaoAsync(itemId, request);
-        return Results.Ok(result);
+        await accessService.EnsureAccessAsync(principal, obraId);
     }
-    catch (InvalidOperationException ex)
+    catch (UnauthorizedAccessException)
     {
-        return Results.NotFound(new { message = ex.Message });
+        return Results.Forbid();
     }
-    catch (ArgumentException ex)
+
+    var result = await service.GetItemByIdAsync(obraId, itemId, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetEstoqueItemById")
+.WithTags("Estoque")
+.WithSummary("Detalhar item de estoque")
+.WithDescription("Retorna um item da obra com o saldo atual. Inexistente ou de outra obra = 404")
+.Produces<EstoqueItemResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPost("/obras/{obraId:guid}/estoque/itens", async (Guid obraId, CreateEstoqueItemRequest request, IValidator<CreateEstoqueItemRequest> validator, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
     {
-        return Results.BadRequest(new { message = ex.Message });
+        return Results.NotFound();
     }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateItemAsync(obraId, request, actorId, ct);
+    return result.Status switch
+    {
+        EstoqueStatus.AtorInexistente => Results.Unauthorized(),
+        _ => Results.Created($"/obras/{obraId}/estoque/itens/{result.Item!.Id}", result.Item)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("CreateEstoqueItem")
+.WithTags("Estoque")
+.WithSummary("Cadastrar item de estoque na obra")
+.WithDescription("Cadastra item (nome e unidade obrigatórios). O saldo começa em 0 e só muda por movimentação. Obra inexistente = 404; sem acesso = 403. Audita estoque_item_criado. Token de usuário inexistente = 401")
+.Produces<EstoqueItemResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPut("/obras/{obraId:guid}/estoque/itens/{itemId:guid}", async (Guid obraId, Guid itemId, UpdateEstoqueItemRequest request, IValidator<UpdateEstoqueItemRequest> validator, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    // Item (desta obra) 404 antes do corpo 400.
+    if (!await service.ExisteAsync(obraId, itemId, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateItemAsync(obraId, itemId, request, actorId, ct);
+    return result.Status switch
+    {
+        EstoqueStatus.AtorInexistente => Results.Unauthorized(),
+        EstoqueStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.Ok(result.Item)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdateEstoqueItem")
+.WithTags("Estoque")
+.WithSummary("Atualizar item de estoque")
+.WithDescription("Altera nome e unidade; nunca o saldo. Obra inexistente ou item inexistente/de outra obra = 404 (antes do corpo); sem acesso = 403. Audita estoque_item_atualizado")
+.Produces<EstoqueItemResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapDelete("/obras/{obraId:guid}/estoque/itens/{itemId:guid}", async (Guid obraId, Guid itemId, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.DeleteItemAsync(obraId, itemId, actorId, ct);
+    return result.Status switch
+    {
+        EstoqueStatus.AtorInexistente => Results.Unauthorized(),
+        EstoqueStatus.NaoEncontrado => Results.NotFound(),
+        EstoqueStatus.TemMovimentacoes => Results.Conflict(new { message = "Este item tem movimentações e não pode ser removido." }),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeleteEstoqueItem")
+.WithTags("Estoque")
+.WithSummary("Remover item de estoque")
+.WithDescription("Só remove item sem movimentações (com movimentações = 409, para preservar o histórico). Obra inexistente ou item inexistente/de outra obra = 404; sem acesso = 403. Audita estoque_item_removido")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound)
+.Produces(StatusCodes.Status409Conflict);
+
+app.MapGet("/obras/{obraId:guid}/estoque/itens/{itemId:guid}/movimentacoes", async (Guid obraId, Guid itemId, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var result = await service.GetMovimentacoesAsync(obraId, itemId, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetEstoqueMovimentacoes")
+.WithTags("Estoque")
+.WithSummary("Histórico de movimentações do item")
+.WithDescription("Array das 500 movimentações mais recentes (data desc, depois criação desc). Item inexistente ou de outra obra = 404")
+.Produces<IReadOnlyList<EstoqueMovimentacaoResponse>>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPost("/obras/{obraId:guid}/estoque/itens/{itemId:guid}/movimentacoes", async (Guid obraId, Guid itemId, CreateMovimentacaoRequest request, IValidator<CreateMovimentacaoRequest> validator, EstoqueService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    // Item (desta obra) 404 antes do corpo 400.
+    if (!await service.ExisteAsync(obraId, itemId, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.RegistrarMovimentacaoAsync(obraId, itemId, request, actorId, ct);
+    return result.Status switch
+    {
+        EstoqueStatus.AtorInexistente => Results.Unauthorized(),
+        EstoqueStatus.NaoEncontrado => Results.NotFound(),
+        EstoqueStatus.SaldoInsuficiente => Results.Conflict(new { message = "Saldo insuficiente: a saída é maior que a quantidade em estoque." }),
+        EstoqueStatus.SaldoExcedeLimite => Results.Conflict(new { message = "A entrada levaria o saldo acima do limite permitido (9.999.999.999,99)." }),
+        _ => Results.Created($"/obras/{obraId}/estoque/itens/{itemId}/movimentacoes", result.Dados)
+    };
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("AddEstoqueMovimentacao")
-.WithDescription("Registra movimentação (entrada/saída) de estoque");
+.WithTags("Estoque")
+.WithSummary("Registrar movimentação (entrada/saída)")
+.WithDescription("Grava a movimentação e atualiza o saldo na mesma transação. Saída maior que o saldo = 409 (nada gravado). Devolve { movimentacao, quantidadeAtual }. Movimentações são imutáveis. Audita estoque_movimentacao_registrada")
+.Produces<RegistrarMovimentacaoResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound)
+.Produces(StatusCodes.Status409Conflict);
 
 app.MapPost("/pipeline", async (CreatePipelineRequest request, PipelineService service) =>
 {

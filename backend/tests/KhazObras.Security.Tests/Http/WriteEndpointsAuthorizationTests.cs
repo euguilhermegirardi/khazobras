@@ -95,9 +95,13 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", $"/obras/{Id}/prestadores" },
         { "PUT", $"/obras/{Id}/prestadores/{Id}" },
         { "DELETE", $"/obras/{Id}/prestadores/{Id}" },
-        { "POST", "/estoque/itens" },
         { "GET", $"/obras/{Id}/estoque/itens" },
-        { "POST", $"/estoque/itens/{Id}/movimentacoes" },
+        { "GET", $"/obras/{Id}/estoque/itens/{Id}" },
+        { "POST", $"/obras/{Id}/estoque/itens" },
+        { "PUT", $"/obras/{Id}/estoque/itens/{Id}" },
+        { "DELETE", $"/obras/{Id}/estoque/itens/{Id}" },
+        { "GET", $"/obras/{Id}/estoque/itens/{Id}/movimentacoes" },
+        { "POST", $"/obras/{Id}/estoque/itens/{Id}/movimentacoes" },
         { "POST", "/pipeline" },
         { "GET", "/pipeline" },
         { "GET", "/empresa" },
@@ -173,6 +177,13 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/prestadores")]
     [InlineData("PUT", "/obras/11111111-1111-1111-1111-111111111111/prestadores/11111111-1111-1111-1111-111111111111")]
     [InlineData("DELETE", "/obras/11111111-1111-1111-1111-111111111111/prestadores/11111111-1111-1111-1111-111111111111")]
+    [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens")]
+    [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111")]
+    [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens")]
+    [InlineData("PUT", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111")]
+    [InlineData("DELETE", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111")]
+    [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
+    [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
     [InlineData("POST", "/users/me/senha")]
     public async Task Sem_token_retorna_401(string method, string route)
     {
