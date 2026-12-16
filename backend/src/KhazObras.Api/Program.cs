@@ -1924,32 +1924,188 @@ app.MapDelete("/fornecedores/{id:guid}", async (Guid id, FornecedorService servi
 .Produces(StatusCodes.Status204NoContent)
 .Produces(StatusCodes.Status404NotFound);
 
-app.MapPost("/prestadores", async (CreatePrestadorRequest request, PrestadorService service) =>
+// Prestadores: por obra (SPEC secao 9). Todas as rotas aninhadas na obra, AdminOrMaster, e na ordem:
+// obra (404) -> ObraAccessService (403) -> recurso com AND obra_id (404) -> corpo (400) -> escrita.
+// As rotas planas POST /prestadores e GET /prestadores/{id} (sem checagem de obra) foram removidas.
+app.MapGet("/obras/{obraId:guid}/prestadores", async (Guid obraId, string? busca, PrestadorService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
 {
-    var result = await service.CreateAsync(request);
-    return Results.Created($"/prestadores/{result.Id}", result);
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    if (busca is not null && busca.Trim().Length > 150)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]>
+        {
+            ["busca"] = ["A busca aceita no maximo 150 caracteres."]
+        });
+    }
+
+    return Results.Ok(await service.GetByObraIdAsync(obraId, busca, ct));
 })
 .RequireAuthorization("AdminOrMaster")
-.WithName("CreatePrestador")
-.WithDescription("Cria prestador de serviço (módulo interno, sem escopo de obra)");
+.WithName("GetPrestadoresByObra")
+.WithTags("Prestadores")
+.WithSummary("Listar prestadores da obra")
+.WithDescription("Lista simples (sem paginação) ordenada por nome. Filtro opcional busca (nome ou função, texto literal). Obra inexistente = 404; sem acesso = 403. Somente Admin/Master")
+.Produces<IReadOnlyList<PrestadorResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
 
-app.MapGet("/prestadores/{id:guid}", async (Guid id, PrestadorService service) =>
+app.MapGet("/obras/{obraId:guid}/prestadores/{id:guid}", async (Guid obraId, Guid id, PrestadorService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
 {
-    var result = await service.GetByIdAsync(id);
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var result = await service.GetByIdAsync(obraId, id, ct);
     return result is null ? Results.NotFound() : Results.Ok(result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("GetPrestadorById")
-.WithDescription("Retorna detalhes de um prestador");
+.WithTags("Prestadores")
+.WithSummary("Detalhar prestador")
+.WithDescription("Retorna um prestador da obra. Inexistente ou de outra obra = 404")
+.Produces<PrestadorResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
 
-app.MapGet("/obras/{obraId:guid}/prestadores", async (Guid obraId, PrestadorService service) =>
+app.MapPost("/obras/{obraId:guid}/prestadores", async (Guid obraId, CreatePrestadorRequest request, IValidator<CreatePrestadorRequest> validator, PrestadorService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
 {
-    var result = await service.GetByObraIdAsync(obraId);
-    return Results.Ok(result);
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(obraId, request, actorId, ct);
+    return result.Status switch
+    {
+        PrestadorStatus.AtorInexistente => Results.Unauthorized(),
+        _ => Results.Created($"/obras/{obraId}/prestadores/{result.Prestador!.Id}", result.Prestador)
+    };
 })
 .RequireAuthorization("AdminOrMaster")
-.WithName("GetPrestadoresByObra")
-.WithDescription("Lista prestadores vinculados a uma obra");
+.WithName("CreatePrestador")
+.WithTags("Prestadores")
+.WithSummary("Cadastrar prestador na obra")
+.WithDescription("Cadastra prestador (nome obrigatório; função e valor do contrato opcionais). Obra inexistente = 404; sem acesso = 403. Audita prestador_criado. Token de usuário inexistente = 401")
+.Produces<PrestadorResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPut("/obras/{obraId:guid}/prestadores/{id:guid}", async (Guid obraId, Guid id, UpdatePrestadorRequest request, IValidator<UpdatePrestadorRequest> validator, PrestadorService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    // Prestador (desta obra) 404 antes do corpo 400.
+    if (!await service.ExisteAsync(obraId, id, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateAsync(obraId, id, request, actorId, ct);
+    return result.Status switch
+    {
+        PrestadorStatus.AtorInexistente => Results.Unauthorized(),
+        PrestadorStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.Ok(result.Prestador)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdatePrestador")
+.WithTags("Prestadores")
+.WithSummary("Atualizar prestador")
+.WithDescription("Substitui todos os campos (nome obrigatório; omitido vira null). Obra inexistente ou prestador inexistente/de outra obra = 404 (antes do corpo); sem acesso = 403. Audita prestador_atualizado")
+.Produces<PrestadorResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapDelete("/obras/{obraId:guid}/prestadores/{id:guid}", async (Guid obraId, Guid id, PrestadorService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.DeleteAsync(obraId, id, actorId, ct);
+    return result.Status switch
+    {
+        PrestadorStatus.AtorInexistente => Results.Unauthorized(),
+        PrestadorStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeletePrestador")
+.WithTags("Prestadores")
+.WithSummary("Remover prestador")
+.WithDescription("Exclusão definitiva (nenhuma tabela referencia prestadores). Obra inexistente ou prestador inexistente/de outra obra = 404; sem acesso = 403. Audita prestador_removido")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound);
 
 app.MapPost("/estoque/itens", async (CreateEstoqueItemRequest request, EstoqueService service) =>
 {

@@ -1,0 +1,92 @@
+{
+  "GET /obras/a1/prestadores": [
+    {
+      "id": "50000000-0000-0000-0000-000000000001",
+      "obraId": "a1",
+      "nome": "Carlos Pedreiro",
+      "funcao": "Pedreiro",
+      "valorContrato": 15000.5,
+      "createdAt": "2026-11-01T12:00:00Z",
+      "updatedAt": "2026-11-01T12:00:00Z"
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000002",
+      "obraId": "a1",
+      "nome": "Construções e Instalações Prediais do Interior Paulista Prestação de Serviços Especializados Ltda",
+      "funcao": "Instalações hidráulicas e sanitárias de grande porte",
+      "valorContrato": 98500,
+      "createdAt": "2026-11-02T12:00:00Z",
+      "updatedAt": "2026-11-02T12:00:00Z"
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000003",
+      "obraId": "a1",
+      "nome": "Eletricista Marcos Souza",
+      "funcao": "Eletricista",
+      "valorContrato": 22300.9,
+      "createdAt": "2026-11-03T12:00:00Z",
+      "updatedAt": "2026-11-03T12:00:00Z"
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000004",
+      "obraId": "a1",
+      "nome": "Equipe de Pintura Arco-Íris",
+      "funcao": "Pintor",
+      "valorContrato": 18750,
+      "createdAt": "2026-11-04T12:00:00Z",
+      "updatedAt": "2026-11-04T12:00:00Z"
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000005",
+      "obraId": "a1",
+      "nome": "João Ajudante",
+      "funcao": null,
+      "valorContrato": null,
+      "createdAt": "2026-11-05T12:00:00Z",
+      "updatedAt": "2026-11-05T12:00:00Z"
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000006",
+      "obraId": "a1",
+      "nome": "Estrutura Metálica Horizonte",
+      "funcao": "Serralheria e estrutura metálica",
+      "valorContrato": 1250000,
+      "createdAt": "2026-11-06T12:00:00Z",
+      "updatedAt": "2026-11-06T12:00:00Z"
+    },
+    {
+      "id": "50000000-0000-0000-0000-000000000007",
+      "obraId": "a1",
+      "nome": "Paulo Carpinteiro",
+      "funcao": "Carpinteiro",
+      "valorContrato": null,
+      "createdAt": "2026-11-07T12:00:00Z",
+      "updatedAt": "2026-11-07T12:00:00Z"
+    }
+  ],
+  "POST /obras/a1/prestadores": {
+    "status": 201,
+    "body": {
+      "id": "50000000-0000-0000-0000-0000000000aa",
+      "obraId": "a1",
+      "nome": "Novo Prestador",
+      "funcao": "Gesseiro",
+      "valorContrato": 8000,
+      "createdAt": "2026-12-15T12:00:00Z",
+      "updatedAt": "2026-12-15T12:00:00Z"
+    }
+  },
+  "PUT /obras/a1/prestadores/*": {
+    "id": "50000000-0000-0000-0000-000000000001",
+    "obraId": "a1",
+    "nome": "Carlos Pedreiro",
+    "funcao": "Pedreiro",
+    "valorContrato": 15000.5,
+    "createdAt": "2026-11-01T12:00:00Z",
+    "updatedAt": "2026-12-15T12:00:00Z"
+  },
+  "DELETE /obras/a1/prestadores/*": {
+    "status": 204,
+    "body": null
+  }
+}

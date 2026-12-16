@@ -90,9 +90,11 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "GET", $"/fornecedores/{Id}" },
         { "PUT", $"/fornecedores/{Id}" },
         { "DELETE", $"/fornecedores/{Id}" },
-        { "POST", "/prestadores" },
-        { "GET", $"/prestadores/{Id}" },
         { "GET", $"/obras/{Id}/prestadores" },
+        { "GET", $"/obras/{Id}/prestadores/{Id}" },
+        { "POST", $"/obras/{Id}/prestadores" },
+        { "PUT", $"/obras/{Id}/prestadores/{Id}" },
+        { "DELETE", $"/obras/{Id}/prestadores/{Id}" },
         { "POST", "/estoque/itens" },
         { "GET", $"/obras/{Id}/estoque/itens" },
         { "POST", $"/estoque/itens/{Id}/movimentacoes" },
@@ -167,6 +169,10 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("POST", "/fornecedores")]
     [InlineData("PUT", "/fornecedores/11111111-1111-1111-1111-111111111111")]
     [InlineData("DELETE", "/fornecedores/11111111-1111-1111-1111-111111111111")]
+    [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/prestadores")]
+    [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/prestadores")]
+    [InlineData("PUT", "/obras/11111111-1111-1111-1111-111111111111/prestadores/11111111-1111-1111-1111-111111111111")]
+    [InlineData("DELETE", "/obras/11111111-1111-1111-1111-111111111111/prestadores/11111111-1111-1111-1111-111111111111")]
     [InlineData("POST", "/users/me/senha")]
     public async Task Sem_token_retorna_401(string method, string route)
     {

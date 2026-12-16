@@ -402,29 +402,38 @@ curl -X GET http://localhost:5285/fornecedores/<FORNECEDOR_ID> \
 
 ## 12. Prestadores
 
-### Criar prestador
+### Cadastrar prestador na obra
 ```bash
-curl -X POST http://localhost:5285/prestadores \
+curl -X POST http://localhost:5285/obras/<OBRA_ID>/prestadores \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{
-    "name": "Eng. João Pereira",
-    "especialidade": "estrutura",
-    "email": "joao.pereira@email.com",
-    "telefone": "11 98765-4321"
-  }' | jq .
+  -d '{ "nome": "Carlos Pedreiro", "funcao": "Pedreiro", "valorContrato": 15000.50 }' | jq .
 ```
 
-### Listar prestadores de uma obra
+### Listar prestadores de uma obra (busca opcional)
 ```bash
-curl -X GET "http://localhost:5285/prestadores?obraId=<OBRA_ID>" \
+curl -X GET "http://localhost:5285/obras/<OBRA_ID>/prestadores?busca=pedreiro" \
   -H "Authorization: Bearer $TOKEN" | jq .
 ```
 
 ### Obter prestador por ID
 ```bash
-curl -X GET http://localhost:5285/prestadores/<PRESTADOR_ID> \
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/prestadores/<PRESTADOR_ID> \
   -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Atualizar prestador (substituição completa)
+```bash
+curl -X PUT http://localhost:5285/obras/<OBRA_ID>/prestadores/<PRESTADOR_ID> \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "nome": "Carlos Pedreiro", "funcao": "Mestre de obras", "valorContrato": 20000 }' | jq .
+```
+
+### Remover prestador
+```bash
+curl -X DELETE http://localhost:5285/obras/<OBRA_ID>/prestadores/<PRESTADOR_ID> \
+  -H "Authorization: Bearer $TOKEN"
 ```
 
 ---
