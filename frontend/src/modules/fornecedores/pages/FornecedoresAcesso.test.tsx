@@ -41,7 +41,7 @@ describe('Fornecedores - acesso por perfil', () => {
     expect(nomes.indexOf('Fornecedores')).toBeLessThan(nomes.indexOf('Administração'));
   });
 
-  it('Master entra e a ordem do menu é Fornecedores, Gestão de usuários, Administração (SPEC §6)', async () => {
+  it('Master entra e a ordem do menu é Fornecedores, Pipeline, Gestão de usuários, Administração (SPEC §6)', async () => {
     apiContada();
     renderApp(ROTA, 'Master');
     expect(await screen.findByRole('heading', { level: 1, name: 'Fornecedores' })).toBeInTheDocument();
@@ -49,7 +49,7 @@ describe('Fornecedores - acesso por perfil', () => {
     const nomes = nomesDoMenu();
     const i = nomes.indexOf('Fornecedores');
     expect(i).toBeGreaterThanOrEqual(0);
-    expect(nomes.slice(i, i + 3)).toEqual(['Fornecedores', 'Gestão de usuários', 'Administração']);
+    expect(nomes.slice(i, i + 4)).toEqual(['Fornecedores', 'Pipeline', 'Gestão de usuários', 'Administração']);
     expect(await screen.findByRole('table')).toBeInTheDocument();
   });
 
