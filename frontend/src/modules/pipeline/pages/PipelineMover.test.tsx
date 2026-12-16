@@ -182,15 +182,15 @@ describe('Pipeline - mover de etapa pelo seletor da linha', () => {
     expect(screen.queryByText('Código para o suporte: req-pipeline-x')).not.toBeInTheDocument();
   });
 
-  it('etapa desconhecida: opção "(fora do funil)" desabilitada na linha, selecionada; escolher uma etapa válida corrige', async () => {
+  it('etapa desconhecida: opção "(antiga)" desabilitada na linha, selecionada; escolher uma etapa válida corrige', async () => {
     const api = await abrir([SILVA, ANTIGA]);
     const s = seletor(ANTIGA.nomeClientePotencial);
 
     expect(s).toHaveValue('Em análise');
-    const fora = within(s).getByRole('option', { name: 'Em análise (fora do funil)' });
+    const fora = within(s).getByRole('option', { name: 'Em análise (antiga)' });
     expect(fora).toBeDisabled();
-    // A linha normal não tem a opção "(fora do funil)".
-    expect(within(seletor(SILVA.nomeClientePotencial)).queryByRole('option', { name: /fora do funil/ })).toBeNull();
+    // A linha normal não tem a opção "(antiga)".
+    expect(within(seletor(SILVA.nomeClientePotencial)).queryByRole('option', { name: /\(antiga\)/ })).toBeNull();
 
     await user().selectOptions(s, 'proposta');
 
@@ -202,6 +202,6 @@ describe('Pipeline - mover de etapa pelo seletor da linha', () => {
       etapaFunil: 'proposta',
     });
     await waitFor(() => expect(seletor(ANTIGA.nomeClientePotencial)).toHaveValue('proposta'));
-    expect(within(seletor(ANTIGA.nomeClientePotencial)).queryByRole('option', { name: /fora do funil/ })).toBeNull();
+    expect(within(seletor(ANTIGA.nomeClientePotencial)).queryByRole('option', { name: /\(antiga\)/ })).toBeNull();
   });
 });

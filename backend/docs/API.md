@@ -1491,7 +1491,7 @@ nenhuma rota de cliente expõe o pipeline. Sem script SQL novo (usa a tabela `pi
 `ganho`, `perdido`. No **request**, em minúsculas (sem acento; o PascalCase também é aceito, a caixa é ignorada); na
 **resposta**, em PascalCase (`Lead`, `Contato`, `Proposta`, `Negociacao`, `Ganho`, `Perdido`). A coluna `etapa_funil` guarda o
 código em minúsculas. **Dado antigo** com etapa fora da lista (a tabela não tem `CHECK`): o GET **não quebra** e devolve o
-texto guardado como está (a tela mostra em "Outras" e o usuário corrige com `PUT`); ele só aparece na lista **sem** filtro de
+texto guardado como está (a tela não tem coluna "Outras": o texto cru aparece na linha e o usuário corrige com `PUT`); ele só aparece na lista **sem** filtro de
 etapa. **Mover entre etapas é um `PUT`** com a nova `etapaFunil` (qualquer etapa para qualquer outra, inclusive voltar; não
 há 409).
 

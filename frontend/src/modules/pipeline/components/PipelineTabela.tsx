@@ -53,7 +53,7 @@ export const PipelineTabela = ({ oportunidades, movendo, onMover, onEditar, onRe
               >
                 {etapa === null && (
                   <option value={oportunidade.etapaFunil} disabled>
-                    {oportunidade.etapaFunil} (fora do funil)
+                    {oportunidade.etapaFunil} (antiga)
                   </option>
                 )}
                 {ETAPA_OPCOES.map((opcao) => (

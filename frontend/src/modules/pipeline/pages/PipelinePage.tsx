@@ -18,7 +18,7 @@ export const PipelinePage = () => {
   // Return
   return (
     <PageSection title={TITULO} description={DESCRICAO}>
-      <div className="mb-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mb-3.5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <KpiCard label="Oportunidades em aberto" value={data ? data.emAberto : '—'} tone="info" />
         <KpiCard
           label="Valor em aberto"
