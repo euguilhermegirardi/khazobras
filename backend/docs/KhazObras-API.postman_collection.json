@@ -881,10 +881,10 @@
     },
     {
       "name": "Pipeline",
-      "description": "Gerenciamento de pipeline interno",
+      "description": "CRM de oportunidades (Admin/Master). Etapas: lead, contato, proposta, negociacao, ganho, perdido",
       "item": [
         {
-          "name": "CreatePipeline — Criar Etapa",
+          "name": "CreatePipeline — Cadastrar Oportunidade",
           "request": {
             "method": "POST",
             "header": [
@@ -895,7 +895,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Análise de Propostas\",\n  \"descricao\": \"Análise de propostas recebidas\",\n  \"ordem\": 1\n}"
+              "raw": "{\n  \"nomeClientePotencial\": \"Reforma Silva\",\n  \"valorEstimado\": 150000.50,\n  \"probabilidade\": 60,\n  \"etapaFunil\": \"proposta\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/pipeline",
@@ -905,13 +905,66 @@
           }
         },
         {
-          "name": "ListPipeline — Listar Etapas",
+          "name": "GetPipeline — Listar Oportunidades",
           "request": {
             "method": "GET",
             "url": {
-              "raw": "{{base_url}}/pipeline",
+              "raw": "{{base_url}}/pipeline?busca=silva&etapa=proposta",
               "host": ["{{base_url}}"],
-              "path": ["pipeline"]
+              "path": ["pipeline"],
+              "query": [
+                {
+                  "key": "busca",
+                  "value": "silva"
+                },
+                {
+                  "key": "etapa",
+                  "value": "proposta"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GetPipelineById — Obter Oportunidade",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/pipeline/{{pipeline_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["pipeline", "{{pipeline_id}}"]
+            }
+          }
+        },
+        {
+          "name": "UpdatePipeline — Atualizar / Mover de Etapa",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nomeClientePotencial\": \"Reforma Silva\",\n  \"valorEstimado\": 150000.50,\n  \"probabilidade\": 80,\n  \"etapaFunil\": \"negociacao\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/pipeline/{{pipeline_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["pipeline", "{{pipeline_id}}"]
+            }
+          }
+        },
+        {
+          "name": "DeletePipeline — Remover Oportunidade",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/pipeline/{{pipeline_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["pipeline", "{{pipeline_id}}"]
             }
           }
         }
@@ -1083,6 +1136,11 @@
     },
     {
       "key": "estoque_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "pipeline_id",
       "value": "",
       "type": "string"
     },

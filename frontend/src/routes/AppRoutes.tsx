@@ -20,6 +20,7 @@ import { MedicoesAdminPage } from '@/modules/medicoes-admin/pages/MedicoesAdminP
 import { NotificacoesBell } from '@/modules/notificacoes/components/NotificacoesBell';
 import { NotificarClientePage } from '@/modules/notificar-cliente/pages/NotificarClientePage';
 import { ObraHubPage } from '@/modules/obras/pages/ObraHubPage';
+import { PipelinePage } from '@/modules/pipeline/pages/PipelinePage';
 import { PrestadoresPage } from '@/modules/prestadores/pages/PrestadoresPage';
 import { ProjetosPage } from '@/modules/projetos/pages/ProjetosPage';
 import { ProjetosAdminPage } from '@/modules/projetos-admin/pages/ProjetosAdminPage';
@@ -116,6 +117,9 @@ export const AppRoutes = () => {
 
           {/* Empresa (SPEC §6 item 15): Admin e Master. O backend exige AdminOrMaster. */}
           <Route path="/admin/fornecedores" element={<FornecedoresPage />} />
+
+          {/* Empresa (SPEC §6 item 18): Admin e Master. O backend exige AdminOrMaster. */}
+          <Route path="/admin/pipeline" element={<PipelinePage />} />
 
           {/* Empresa (SPEC §6 item 21): Admin e Master. O backend exige AdminOrMaster. */}
           <Route path="/admin/administracao" element={<AdministracaoPage />} />
