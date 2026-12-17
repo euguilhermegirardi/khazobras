@@ -425,7 +425,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     `/sem-permissao` sem chamar a API; o backend também exige `MasterOnly`). Item "Histórico" (ícone `History`, `roles: MASTER_ROLES`) no fim de
     `ADMIN_NAV.empresa`, depois de Administração (ordem do SPEC: 20, 21, 22). **Somente leitura: nenhuma escrita.** Consome `GET /auditoria` e `GET /auditoria/opcoes`.
   - **Tabela:** `table-fixed` (Data e hora, Quem, Ação, Entidade, Detalhes), `pageSize` fixo em 20, `Pagination` existente, `keepPreviousData` com botões
-    travados enquanto a próxima página carrega (`aria-busy`). Data/hora `dd/MM/yyyy HH:mm` no **fuso do navegador** (`formatDateTime`). Quem: nome + e-mail;
+    travados enquanto a próxima página carrega (`aria-busy`). Altura de linha uniforme de 57px (`h-[57px]`; "Sistema" e "Usuário removido" igual às de nome + e-mail). Data/hora `dd/MM/yyyy HH:mm` no **fuso do navegador** (`formatDateTime`). Quem: nome + e-mail;
     `userId` nulo = "Sistema"; `userId` com `usuarioNome` nulo = "Usuário removido" (ambos em tom secundário). Ação e entidade em português; código desconhecido
     aparece cru (`Object.hasOwn`, nunca herda do protótipo). Dicionários em `constants.ts` (`ACAO_LABEL`, `ENTIDADE_LABEL`), montados com o grep de todos os
     `RegistrarAsync` do backend (inclui `obra_criada`, `etapa_criada/atualizada`, `lancamento_criado`, `relatorio_fotografico_criado`, `senha_alterada` e
@@ -433,7 +433,8 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   - **Detalhes:** botão "Ver detalhes" abre diálogo somente leitura (`useDevolverFoco`) com quem, ação, entidade (código cru junto quando traduzido), ID da
     entidade, ID do registro e `detalhes` em pares rótulo/valor (`detalhes.ts` monta a árvore; `DetalhesArvore` renderiza). Objeto aninhado recuado, lista de
     escalares como itens, `"***"` = selo "Oculto" (nunca tenta exibir), `null`/`{}` = "Sem detalhes registrados". Profundidade máxima 6 níveis (além disso
-    "Conteúdo omitido") e 100 itens por nível. Tudo é texto React (sem `dangerouslySetInnerHTML`). Rótulos para chaves conhecidas (`obraId` → "Obra"...); chave
+    "Conteúdo omitido") e 100 itens por nível. A coluna de rótulos (9rem) encolhe 17px por nível aninhado (prop `nivel`), para os valores ficarem no mesmo x em
+    todos os níveis. Tudo é texto React (sem `dangerouslySetInnerHTML`). Rótulos para chaves conhecidas (`obraId` → "Obra"...); chave
     desconhecida aparece como veio. **Escolha de escopo:** `valor` e `valorContratado` (auditoria financeira, o backend as mantém visíveis) saem em R$; status
     (`pending_approval`...) e perfil têm texto em português (mapa `DETALHE_VALOR_LABEL`).
   - **Filtros:** busca (debounce 300 ms, aparada, máx. 150), selects de ação e entidade alimentados por `/auditoria/opcoes` (valor = código, rótulo em

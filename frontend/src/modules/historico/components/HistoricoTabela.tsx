@@ -37,7 +37,7 @@ export const HistoricoTabela = ({ registros, onDetalhes }: HistoricoTabelaProps)
         const acao = rotuloAcao(registro.acao);
         const entidade = rotuloEntidade(registro.entidade);
         return (
-          <TableRow key={registro.id}>
+          <TableRow key={registro.id} className="h-[57px]">
             <TableCell className="whitespace-nowrap text-muted-foreground">
               {formatDateTime(registro.createdAt)}
             </TableCell>
