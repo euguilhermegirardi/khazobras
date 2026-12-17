@@ -1817,42 +1817,120 @@ Auditoria: `equipe_removida`.
 
 ## Módulo Auditoria
 
-Gerencia log de auditoria de operações.
+Log de auditoria (tabela `log_auditoria`, SPEC §6 item 22 "Histórico/Log"). **Todas as rotas são somente Master** (política
+`MasterOnly`): sem token = 401, Admin ou Cliente = **403 antes de validar a query e sem consultar o banco**. O log é global (sem id de
+obra na rota). Três rotas: listagem geral, opções dos filtros e consulta por entidade.
 
-### 1. Consultar Log de Auditoria
-**GET** `/auditoria?entidade=obra&pageIndex=0&pageSize=10`
+### 1. Listagem geral
+**GET** `/auditoria?pageIndex=0&pageSize=20&acao=&entidade=&userId=&de=&ate=&busca=`
 
-Consulta log de auditoria por entidade (somente Master).
+Paginada, **mais recente primeiro** (`created_at DESC, id DESC`: o `id` desempata registros do mesmo instante). Todos os filtros são
+opcionais, aplicados no SQL e combinados com **E**. Texto vazio ou só espaços equivale a filtro ausente.
 
-**Autorização:** Master
-
-**Query Params:**
-- `entidade` (opcional): Tipo de entidade (`obra`, `medicao`, `financeiro`, etc.)
-- `pageIndex` (opcional): Página (padrão: 0)
-- `pageSize` (opcional): Itens por página (padrão: 10)
+| Query | Regra |
+|---|---|
+| `pageIndex` | inteiro >= 0 (base zero), padrão 0 |
+| `pageSize` | 1 a 100, padrão 20 |
+| `acao` | igualdade exata (diferencia caixa), até 100 caracteres, sem caractere de controle |
+| `entidade` | igualdade exata, até 100 caracteres, sem caractere de controle |
+| `userId` | GUID do autor |
+| `de` | `yyyy-MM-dd`, **inclusivo, em UTC** (a partir de 00:00 UTC), ano entre 2000 e 2100 |
+| `ate` | `yyyy-MM-dd`, **inclusivo, em UTC** (até 23:59:59.999 UTC do dia), ano entre 2000 e 2100, não pode ser anterior a `de` |
+| `busca` | até 150 caracteres (depois de aparado), sem caractere de controle; **texto literal** (`%`, `_` e `\` valem como caracteres, não como curingas), sem diferenciar caixa, em `acao`, `entidade`, nome e e-mail do autor |
 
 **Response (200 OK):**
 ```json
 {
-  "totalItems": 50,
+  "totalItems": 2,
   "pageIndex": 0,
-  "pageSize": 10,
+  "pageSize": 20,
   "items": [
     {
-      "id": "mm0e8400-e29b-41d4-a716-446655440000",
-      "usuarioId": "550e8400-e29b-41d4-a716-446655440000",
-      "usuarioNome": "João Silva",
-      "entidade": "Obra",
-      "entityId": "770e8400-e29b-41d4-a716-446655440000",
-      "acao": "Create",
-      "detalhesAntes": null,
-      "detalhesDepois": "{...}",
-      "timestamp": "2026-10-12T10:00:00Z",
-      "enderecoIp": "192.168.1.1"
+      "id": "cccccccc-0000-0000-0000-000000000006",
+      "userId": "aaaaaaaa-0000-0000-0000-000000000001",
+      "usuarioNome": "Maria Souza",
+      "usuarioEmail": "maria@example.com",
+      "acao": "contrato_criado",
+      "entidade": "contrato",
+      "entidadeId": "bbbbbbbb-0000-0000-0000-000000000005",
+      "detalhes": { "obraId": "...", "numero": "CT-01", "valorContratado": 150000.50 },
+      "createdAt": "2026-12-12T12:00:00Z"
+    },
+    {
+      "id": "cccccccc-0000-0000-0000-000000000004",
+      "userId": null,
+      "usuarioNome": null,
+      "usuarioEmail": null,
+      "acao": "empresa_atualizada",
+      "entidade": "empresa",
+      "entidadeId": null,
+      "detalhes": { "primeiraGravacao": true },
+      "createdAt": "2026-12-11T08:00:00Z"
     }
   ]
 }
 ```
+
+Campos do item (e só estes; do usuário vêm apenas **nome e e-mail**, nunca hash nem outra coluna):
+
+- `userId`, `usuarioNome`, `usuarioEmail`: o autor. **Sem autor** (`userId` nulo) = ação do sistema. **`userId` com `usuarioNome` nulo** =
+  usuário removido (o LEFT JOIN não achou o usuário).
+- `entidadeId`: pode ser **nulo** (ex.: `empresa_atualizada`, a empresa não tem UUID).
+- `detalhes`: **objeto JSON** (ou array), já mascarado; **`null`** se vazio ou ilegível. Todo valor `"***"` está oculto (ver
+  "Máscara de dados sensíveis" abaixo). Não é texto, ao contrário da rota por entidade.
+- `createdAt`: instante em UTC (`...Z`).
+
+**Erros:** 401, 403, **400** no formato `{ "type": ..., "title": ..., "status": 400, "errors": { "campo": ["mensagem"] } }`. Campos
+possíveis em `errors`: `paginacao` (`pageIndex`/`pageSize` fora da faixa), `acao`, `entidade`, `userId`, `de`, `ate`, `busca`. Vários erros
+vêm juntos. Um `pageIndex`/`pageSize` que nem é número cai no 400 genérico do binder (sem `errors.paginacao`).
+
+### 2. Opções dos filtros
+**GET** `/auditoria/opcoes`
+
+Valores distintos já gravados, **ordenados** (ordem do banco), para montar os seletores de ação e entidade. No máximo **500 ações** e
+**200 entidades**. Registrada antes de `/auditoria/{entidade}/{entidadeId}`; as rotas não colidem (um segmento contra dois).
+
+**Response (200 OK):**
+```json
+{
+  "acoes": ["contrato_criado", "obra_criada", "pagamento_registrado"],
+  "entidades": ["contrato", "obra", "pagamento"]
+}
+```
+
+### 3. Consulta por entidade (contrato anterior mantido)
+**GET** `/auditoria/{entidade}/{entidadeId}`
+
+Registros de uma entidade específica (`entidadeId` é GUID; rota que não casa com GUID = 404 do roteamento). Sem paginação, mais recente
+primeiro. `entidade`: até 100 caracteres e sem caractere de controle, senão **400** `errors.entidade`.
+
+**Response (200 OK):** array de
+`{ id, userId, acao, entidade, entidadeId, detalhes, createdAt }`, em que **`detalhes` continua sendo TEXTO** (string JSON; `null` se
+vazio ou ilegível), **com a mesma máscara** da listagem. Esta rota alimenta também o histórico do relatório mensal
+(`GET /relatorios-mensais/{id}/historico`), que portanto também sai mascarado.
+
+### Máscara de dados sensíveis
+Aplicada **na leitura**, em todas as consultas (listagem, rota por entidade e histórico do relatório mensal). Nenhuma ação gravada hoje
+guarda dado sensível (só ids, nomes de campos, status e, nas ações financeiras, valores), mas a máscara protege registros futuros ou
+antigos:
+
+- Chave sensível, em **qualquer nível** (objetos e arrays), tem o **valor inteiro** trocado por `"***"`. A comparação ignora caixa e
+  qualquer caractere que não seja letra ou dígito (`_`, `-`, espaço), e vale se a chave **contém** um dos termos: `senha`, `password`,
+  `passwd`, `hash`, `token`, `secret`, `chave`, `apikey`, `accesskey`, `storagekey`, `authorization`, `cpf`, `cnpj`, `telefone`,
+  `phone`, `celular`, `email` (logo `senha_atual`, `passwordHash` e `E-Mail` são ocultados).
+- JSON ilegível, profundo demais (> 64 níveis) ou cuja raiz não é objeto/array vira `null`: **nunca** devolve texto cru.
+- Valores monetários de `contrato_criado` e `pagamento_registrado` (`valorContratado`, `valor`) **continuam visíveis**: é auditoria
+  financeira e só o Master lê.
+
+### Ações gravadas (vocabulário)
+O vocabulário completo vem de `GET /auditoria/opcoes`. Plugadas nesta entrega (ator = id do token, só ids, gravadas **depois** da
+escrita e fora da transação, como no resto do projeto): `obra_criada` (entidade `obra`, sem `detalhes`), `etapa_criada` e `etapa_atualizada`
+(entidade `etapa`, `{ "obraId" }`), `lancamento_criado` (entidade `financeiro_lancamento`, `{ "obraId" }`, sem valor nem descrição) e
+`relatorio_fotografico_criado` (entidade `relatorio_fotografico`, `{ "obraId" }`, sem título). **Ainda sem auditoria** (backlog): `POST
+/auth/login`, uploads de anexo e de foto, `POST /notificacoes/{id}/marcar-lida`.
+
+> Índice: a ordenação por `created_at` não tem índice próprio (só `user_id` e `(entidade, entidade_id)`); com dezenas de milhares de
+> linhas, criar o script 011 (`CREATE INDEX ... ON log_auditoria (created_at DESC, id DESC)`).
 
 ---
 

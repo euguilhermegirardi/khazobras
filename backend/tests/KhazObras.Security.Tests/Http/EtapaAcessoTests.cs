@@ -61,6 +61,8 @@ public sealed class EtapaAcessoTests : IClassFixture<ApiFactory>
             {
                 services.AddSingleton<IEtapaRepository>(etapas);
                 services.AddSingleton<IUserObraRepository>(vinculos);
+                // A criacao de etapa audita (etapa_criada): sem o fake, o servico tentaria o Postgres real.
+                services.AddSingleton<ILogAuditoriaRepository>(new FakeLogAuditoriaRepository());
             }))
             .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 

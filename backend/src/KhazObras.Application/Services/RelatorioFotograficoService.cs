@@ -61,7 +61,7 @@ public sealed class RelatorioFotograficoService
     /// Cria o relatorio. O endpoint ja validou acesso a obra e o corpo; aqui: obra inexistente e etapa que nao e desta obra
     /// (inexistente ou de outra obra, indistinguiveis).
     /// </summary>
-    public async Task<RelatorioCreateResult> CreateAsync(CreateRelatorioFotograficoRequest request)
+    public async Task<RelatorioCreateResult> CreateAsync(CreateRelatorioFotograficoRequest request, Guid actorUserId)
     {
         if (await _obraRepository.GetByIdAsync(request.ObraId) is null)
         {
@@ -85,6 +85,12 @@ public sealed class RelatorioFotograficoService
         };
 
         var created = await _repository.CreateAsync(relatorio);
+
+        // Auditoria depois da escrita, so com o id da obra (sem titulo).
+        await _auditoria.RegistrarAsync(
+            actorUserId, "relatorio_fotografico_criado", EntidadeAuditoria, created.Id,
+            JsonSerializer.Serialize(new { obraId = created.ObraId }));
+
         return new RelatorioCreateResult(RelatorioCreateStatus.Created, ToResponse(created, []));
     }
 

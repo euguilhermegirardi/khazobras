@@ -149,6 +149,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
       ['Pipeline', '/admin/pipeline', undefined],
       [ITEM, '/admin/usuarios', ['Master']],
       ['Administração', '/admin/administracao', undefined],
+      ['Histórico', '/admin/historico', ['Master']],
     ]);
   });
 });

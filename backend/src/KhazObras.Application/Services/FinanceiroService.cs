@@ -78,6 +78,12 @@ public sealed class FinanceiroService
         };
 
         var created = await _lancamentoRepository.CreateAsync(lancamento);
+
+        // Auditoria depois da escrita, so com ids (sem valor, descricao nem categoria).
+        await _auditoria.RegistrarAsync(
+            createdByUserId, "lancamento_criado", EntidadeAuditoria, created.Id,
+            JsonSerializer.Serialize(new { obraId = created.ObraId }));
+
         return new FinanceiroCreateResult(FinanceiroCreateStatus.Created, ToResponse(created, []));
     }
 

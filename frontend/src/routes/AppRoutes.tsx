@@ -15,6 +15,7 @@ import { FechamentoDetalhePage } from '@/modules/fechamento/pages/FechamentoDeta
 import { FechamentoPage } from '@/modules/fechamento/pages/FechamentoPage';
 import { FinanceiroAdminPage } from '@/modules/financeiro-admin/pages/FinanceiroAdminPage';
 import { FinanceiroPage } from '@/modules/financeiro/pages/FinanceiroPage';
+import { HistoricoPage } from '@/modules/historico/pages/HistoricoPage';
 import { MedicaoAdminDetalhePage } from '@/modules/medicoes-admin/pages/MedicaoAdminDetalhePage';
 import { MedicoesAdminPage } from '@/modules/medicoes-admin/pages/MedicoesAdminPage';
 import { NotificacoesBell } from '@/modules/notificacoes/components/NotificacoesBell';
@@ -127,6 +128,8 @@ export const AppRoutes = () => {
           {/* Só Master (SPEC §6 item 20): Admin cai em /sem-permissao. O backend também exige MasterOnly. */}
           <Route element={<ProtectedRoute allow={MASTER_ROLES} />}>
             <Route path="/admin/usuarios" element={<UsuariosAdminPage />} />
+            {/* Histórico/Log (SPEC §6 item 22): só Master; o backend também exige MasterOnly. */}
+            <Route path="/admin/historico" element={<HistoricoPage />} />
           </Route>
         </Route>
       </Route>

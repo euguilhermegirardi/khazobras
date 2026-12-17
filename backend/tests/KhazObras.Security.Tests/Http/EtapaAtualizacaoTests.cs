@@ -60,6 +60,8 @@ public sealed class EtapaAtualizacaoTests : IClassFixture<ApiFactory>
             {
                 services.AddSingleton<IEtapaRepository>(etapas);
                 services.AddSingleton<IUserObraRepository>(vinculos);
+                // O PUT audita (etapa_atualizada): sem o fake, o servico tentaria o Postgres real.
+                services.AddSingleton<ILogAuditoriaRepository>(new FakeLogAuditoriaRepository());
             }))
             .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 

@@ -212,7 +212,7 @@ app.MapGet("/users/me", async (ClaimsPrincipal principal, IUserRepository userRe
 .WithName("GetMe")
 .WithDescription("Retorna dados do usuário autenticado");
 
-app.MapPost("/obras", async (CreateObraRequest request, IValidator<CreateObraRequest> validator, ObraService obraService) =>
+app.MapPost("/obras", async (CreateObraRequest request, IValidator<CreateObraRequest> validator, ObraService obraService, ClaimsPrincipal principal) =>
 {
     var validation = await validator.ValidateAsync(request);
     if (!validation.IsValid)
@@ -220,12 +220,13 @@ app.MapPost("/obras", async (CreateObraRequest request, IValidator<CreateObraReq
         return Results.ValidationProblem(validation.ToDictionary());
     }
 
-    var result = await obraService.CreateAsync(request);
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await obraService.CreateAsync(request, actorId);
     return Results.Created($"/obras/{result.Id}", result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("CreateObra")
-.WithDescription("Cria nova obra. Cliente vê apenas obras vinculadas ao seu login");
+.WithDescription("Cria nova obra (Admin/Master); audita obra_criada. Cliente vê apenas obras vinculadas ao seu login");
 
 app.MapGet("/obras/{id:guid}", async (Guid id, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {
@@ -289,12 +290,13 @@ app.MapPost("/etapas", async (CreateEtapaRequest request, IValidator<CreateEtapa
         return Results.ValidationProblem(validation.ToDictionary());
     }
 
-    var result = await etapaService.CreateAsync(request);
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await etapaService.CreateAsync(request, actorId);
     return Results.Created($"/etapas/{result.Id}", result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("CreateEtapa")
-.WithDescription("Cria etapa (fase) em uma obra");
+.WithDescription("Cria etapa (fase) em uma obra; audita etapa_criada");
 
 app.MapGet("/etapas/{id:guid}", async (Guid id, EtapaService etapaService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {
@@ -343,12 +345,13 @@ app.MapPut("/etapas/{id:guid}", async (Guid id, UpdateEtapaRequest request, IVal
         return Results.ValidationProblem(validation.ToDictionary());
     }
 
-    var result = await etapaService.UpdateAsync(id, obraId.Value, request);
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await etapaService.UpdateAsync(id, obraId.Value, request, actorId);
     return result is null ? Results.NotFound() : Results.Ok(result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("UpdateEtapa")
-.WithDescription("Atualiza etapa (nome, ordem, peso, datas previstas e reais, status e % concluido)");
+.WithDescription("Atualiza etapa (nome, ordem, peso, datas previstas e reais, status e % concluido); audita etapa_atualizada");
 
 app.MapGet("/obras/{obraId:guid}/etapas",async (Guid obraId, EtapaService etapaService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {
@@ -1125,7 +1128,8 @@ app.MapPost("/relatorios-fotograficos", async (CreateRelatorioFotograficoRequest
         return Results.ValidationProblem(validation.ToDictionary());
     }
 
-    var created = await service.CreateAsync(request);
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var created = await service.CreateAsync(request, actorId);
     return created.Status switch
     {
         RelatorioCreateStatus.Created => Results.Created($"/relatorios-fotograficos/{created.Relatorio!.Id}", created.Relatorio),
@@ -2620,14 +2624,54 @@ app.MapPost("/notificacoes/{id:guid}/marcar-lida", async (Guid id, ClaimsPrincip
 .WithName("MarkNotificacaoAsRead")
 .WithDescription("Marca notificação como lida (IDOR prevention)");
 
+// Historico/Log (SPEC secao 6 item 22). Somente Master: a policy barra Admin/Client (403) e anonimo (401) antes do handler,
+// entao o repositorio nem e consultado. Nenhum id de obra na rota: o log e global.
+app.MapGet("/auditoria", async (LogAuditoriaService service, CancellationToken ct, string? acao, string? entidade, string? userId, string? de, string? ate, string? busca, int pageIndex = 0, int pageSize = 20) =>
+{
+    if (!LogAuditoriaService.TryParseConsulta(pageIndex, pageSize, acao, entidade, userId, de, ate, busca, out var filtro, out var erros))
+    {
+        return Results.ValidationProblem(erros);
+    }
+
+    var result = await service.GetPagedAsync(filtro, pageIndex, pageSize, ct);
+    return Results.Ok(result);
+})
+.RequireAuthorization("MasterOnly")
+.WithName("GetAuditoria")
+.WithTags("Auditoria")
+.WithSummary("Listar o log de auditoria")
+.WithDescription("Listagem geral paginada (mais recente primeiro, desempate por id). Somente Master. Filtros opcionais, todos no SQL e combinados com E: acao e entidade (igualdade exata, até 100), userId (guid), de/ate (yyyy-MM-dd, inclusivos, em UTC, ate >= de) e busca (até 150, literal, em acao/entidade/nome/e-mail do autor). detalhes sai como objeto JSON mascarado (chaves sensíveis = \"***\"). 400 no formato { errors: { campo: [...] } }; paginação inválida em errors.paginacao")
+.Produces<KhazObras.Application.Dtos.Common.PagedResult<LogAuditoriaListItemResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem();
+
+// Registrada ANTES da rota por entidade; nao colidem de qualquer forma (um segmento x dois segmentos).
+app.MapGet("/auditoria/opcoes", async (LogAuditoriaService service, CancellationToken ct) =>
+{
+    var result = await service.GetOpcoesAsync(ct);
+    return Results.Ok(result);
+})
+.RequireAuthorization("MasterOnly")
+.WithName("GetAuditoriaOpcoes")
+.WithTags("Auditoria")
+.WithSummary("Opções dos filtros do log")
+.WithDescription("Ações e entidades distintas já gravadas, ordenadas (até 500 e 200). Somente Master")
+.Produces<LogAuditoriaOpcoesResponse>(StatusCodes.Status200OK);
+
 app.MapGet("/auditoria/{entidade}/{entidadeId:guid}", async (string entidade, Guid entidadeId, LogAuditoriaService service) =>
 {
+    var erro = LogAuditoriaService.ValidarEntidade(entidade);
+    if (erro is not null)
+    {
+        return Results.ValidationProblem(new Dictionary<string, string[]> { ["entidade"] = [erro] });
+    }
+
     var result = await service.GetByEntidadeAsync(entidade, entidadeId);
     return Results.Ok(result);
 })
 .RequireAuthorization("MasterOnly")
 .WithName("GetAuditoriaByEntidade")
-.WithDescription("Consulta log de auditoria por entidade (somente Master)");
+.WithTags("Auditoria")
+.WithDescription("Consulta log de auditoria por entidade (somente Master). entidade até 100 caracteres, sem controle (400). detalhes continua texto JSON, com chaves sensíveis mascaradas (\"***\")");
 
 app.MapPost("/users/{userId:guid}/obras/{obraId:guid}", async (Guid userId, Guid obraId, UserService userService, ClaimsPrincipal principal) =>
 {

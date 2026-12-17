@@ -1,19 +1,25 @@
 using KhazObras.Application.Abstractions;
 using KhazObras.Application.Dtos.Etapas;
+using System.Text.Json;
 using KhazObras.Domain.Entities;
 
 namespace KhazObras.Application.Services;
 
 public sealed class EtapaService
 {
-    private readonly IEtapaRepository _etapaRepository;
+    private const string EntidadeAuditoria = "etapa";
 
-    public EtapaService(IEtapaRepository etapaRepository)
+    private readonly IEtapaRepository _etapaRepository;
+    private readonly LogAuditoriaService _auditoria;
+
+    public EtapaService(IEtapaRepository etapaRepository, LogAuditoriaService auditoria)
     {
         _etapaRepository = etapaRepository;
+        _auditoria = auditoria;
     }
 
-    public async Task<EtapaResponse> CreateAsync(CreateEtapaRequest request)
+    /// <summary>Cria a etapa e audita <c>etapa_criada</c> (ator = id do token; detalhes so com <c>{ obraId }</c>), depois da escrita.</summary>
+    public async Task<EtapaResponse> CreateAsync(CreateEtapaRequest request, Guid actorUserId)
     {
         var etapa = new Etapa
         {
@@ -31,14 +37,19 @@ public sealed class EtapaService
         };
 
         var created = await _etapaRepository.CreateAsync(etapa);
+        await RegistrarAsync(actorUserId, "etapa_criada", created.Id, created.ObraId);
         return ToResponse(created);
     }
+
+    // Detalhes so com o id da obra (sem nome da etapa, datas nem percentuais).
+    private Task RegistrarAsync(Guid actorUserId, string acao, Guid etapaId, Guid obraId) =>
+        _auditoria.RegistrarAsync(actorUserId, acao, EntidadeAuditoria, etapaId, JsonSerializer.Serialize(new { obraId }));
 
     /// <summary>
     /// Atualiza a etapa presa a obra ja autorizada pelo endpoint. Devolve null se a etapa nao for dessa obra.
     /// Nao altera Id, ObraId nem CreatedAt.
     /// </summary>
-    public async Task<EtapaResponse?> UpdateAsync(Guid id, Guid obraId, UpdateEtapaRequest request)
+    public async Task<EtapaResponse?> UpdateAsync(Guid id, Guid obraId, UpdateEtapaRequest request, Guid actorUserId)
     {
         var atual = await _etapaRepository.GetByIdAndObraAsync(id, obraId);
         if (atual is null)
@@ -64,7 +75,13 @@ public sealed class EtapaService
         };
 
         var atualizou = await _etapaRepository.UpdateAsync(atualizada);
-        return atualizou ? ToResponse(atualizada) : null;
+        if (!atualizou)
+        {
+            return null;
+        }
+
+        await RegistrarAsync(actorUserId, "etapa_atualizada", id, obraId);
+        return ToResponse(atualizada);
     }
 
     /// <summary>Resolve so a obra da etapa (query enxuta); o endpoint valida o acesso a ela antes de ler a etapa.</summary>
