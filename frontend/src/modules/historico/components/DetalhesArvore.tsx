@@ -20,7 +20,7 @@ export const DetalhesArvore = ({ nos, nivel = 0 }: DetalhesArvoreProps) => {
         if (no.tipo === 'valor') {
           return (
             <div key={no.id} className="grid gap-x-3" style={colunas}>
-              <dt className="text-muted-foreground">{no.rotulo}</dt>
+              <dt className="min-w-0 break-words text-muted-foreground">{no.rotulo}</dt>
               <dd className="break-words">{no.oculto ? <Badge variant="neutral">{no.texto}</Badge> : no.texto}</dd>
             </div>
           );
@@ -28,7 +28,7 @@ export const DetalhesArvore = ({ nos, nivel = 0 }: DetalhesArvoreProps) => {
         if (no.tipo === 'lista' && no.itens.every((item) => item.tipo === 'valor')) {
           return (
             <div key={no.id} className="grid gap-x-3" style={colunas}>
-              <dt className="text-muted-foreground">{no.rotulo}</dt>
+              <dt className="min-w-0 break-words text-muted-foreground">{no.rotulo}</dt>
               <dd>
                 {no.itens.length === 0 ? (
                   '—'
@@ -49,7 +49,7 @@ export const DetalhesArvore = ({ nos, nivel = 0 }: DetalhesArvoreProps) => {
         const filhos = no.tipo === 'grupo' ? no.filhos : no.itens;
         return (
           <div key={no.id}>
-            <dt className="text-muted-foreground">{no.rotulo}</dt>
+            <dt className="min-w-0 break-words text-muted-foreground">{no.rotulo}</dt>
             <dd className="mt-1 ml-1 border-l pl-3">
               {filhos.length === 0 ? '—' : <DetalhesArvore nos={filhos} nivel={nivel + 1} />}
             </dd>

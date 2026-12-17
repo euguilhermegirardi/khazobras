@@ -434,7 +434,9 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     entidade, ID do registro e `detalhes` em pares rótulo/valor (`detalhes.ts` monta a árvore; `DetalhesArvore` renderiza). Objeto aninhado recuado, lista de
     escalares como itens, `"***"` = selo "Oculto" (nunca tenta exibir), `null`/`{}` = "Sem detalhes registrados". Profundidade máxima 6 níveis (além disso
     "Conteúdo omitido") e 100 itens por nível. A coluna de rótulos (9rem) encolhe 17px por nível aninhado (prop `nivel`), para os valores ficarem no mesmo x em
-    todos os níveis. Tudo é texto React (sem `dangerouslySetInnerHTML`). Rótulos para chaves conhecidas (`obraId` → "Obra"...); chave
+    todos os níveis. Rótulo (`<dt>`) e valor longos sem espaço quebram dentro da própria coluna (`min-w-0 break-words`), sem vazar nem sobrepor o valor
+    nem passar da borda do diálogo; o mock de captura `e2e/mocks/historico.json` traz um registro profundo (até "Conteúdo omitido") e um com chave/valor de 60+
+    caracteres sem espaço. Tudo é texto React (sem `dangerouslySetInnerHTML`). Rótulos para chaves conhecidas (`obraId` → "Obra"...); chave
     desconhecida aparece como veio. **Escolha de escopo:** `valor` e `valorContratado` (auditoria financeira, o backend as mantém visíveis) saem em R$; status
     (`pending_approval`...) e perfil têm texto em português (mapa `DETALHE_VALOR_LABEL`).
   - **Filtros:** busca (debounce 300 ms, aparada, máx. 150), selects de ação e entidade alimentados por `/auditoria/opcoes` (valor = código, rótulo em

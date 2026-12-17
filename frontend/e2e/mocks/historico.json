@@ -157,7 +157,12 @@
         "acao": "fornecedor_desativado",
         "entidade": "fornecedor",
         "entidadeId": "b0000000-0000-0000-0000-000000000004",
-        "detalhes": null,
+        "detalhes": {
+          "chavekkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk": "valorvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvvv",
+          "grupo": {
+            "chaveninhadaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa": "valoraninhadobbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+          }
+        },
         "createdAt": "2026-11-22T15:25:00Z"
       },
       {
@@ -168,7 +173,12 @@
         "acao": "relatorio_mensal_publicado",
         "entidade": "relatorio_mensal",
         "entidadeId": "b0000000-0000-0000-0000-000000000003",
-        "detalhes": { "obraId": "d0000000-0000-0000-0000-000000000001" },
+        "detalhes": {
+          "obraId": "d0000000-0000-0000-0000-000000000001",
+          "aninhado": { "interno": { "a": "primeiro valor", "b": 2 } },
+          "lista": ["medicoes", "financeiro", "cronograma"],
+          "profundo": { "n1": { "n2": { "n3": { "n4": { "n5": { "n6": "alem do limite" } } } } } }
+        },
         "createdAt": "2026-10-31T23:59:00Z"
       },
       {
