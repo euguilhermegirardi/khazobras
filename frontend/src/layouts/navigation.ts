@@ -9,6 +9,7 @@ import {
   FolderOpen,
   Funnel,
   HardHat,
+  History,
   LayoutDashboard,
   LayoutGrid,
   type LucideIcon,
@@ -77,14 +78,15 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Estoque', to: '/admin/obras/:obraId/estoque', icon: Package },
     { label: 'Prestadores', to: '/admin/obras/:obraId/prestadores', icon: HardHat },
   ],
-  // Itens da empresa (Histórico) entram com a sua tela (ordem do SPEC §6: Fornecedores 15, Pipeline 18,
-  // Gestão de usuários 20, Administração 21; Estoque 16 e Prestadores 17 ficam no bloco da obra).
-  // Fornecedores, Pipeline e Administração são de Admin e Master.
+  // Ordem do SPEC §6: Fornecedores 15, Pipeline 18, Gestão de usuários 20, Administração 21, Histórico 22
+  // (Estoque 16 e Prestadores 17 ficam no bloco da obra).
+  // Fornecedores, Pipeline e Administração são de Admin e Master; Gestão de usuários e Histórico, só do Master.
   empresa: [
     { label: 'Fornecedores', to: '/admin/fornecedores', icon: Truck },
     { label: 'Pipeline', to: '/admin/pipeline', icon: Funnel },
     { label: 'Gestão de usuários', to: '/admin/usuarios', icon: Users, roles: MASTER_ROLES },
     { label: 'Administração', to: '/admin/administracao', icon: Settings },
+    { label: 'Histórico', to: '/admin/historico', icon: History, roles: MASTER_ROLES },
   ],
 };
 
