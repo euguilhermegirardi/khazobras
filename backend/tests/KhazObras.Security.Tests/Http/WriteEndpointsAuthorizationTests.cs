@@ -125,6 +125,9 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "GET", $"/users/{Id}" },
         { "PATCH", $"/users/{Id}/ativo" },
         { "GET", $"/auditoria/obra/{Id}" },
+        { "GET", "/auditoria" },
+        { "GET", "/auditoria?pageIndex=0&pageSize=20&acao=obra_criada&busca=a" },
+        { "GET", "/auditoria/opcoes" },
     };
 
     /// <summary>Rotas de escrita cujo handler valida o corpo antes de tocar no banco (400 sem DB).</summary>
@@ -193,6 +196,9 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
     [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
     [InlineData("POST", "/users/me/senha")]
+    [InlineData("GET", "/auditoria")]
+    [InlineData("GET", "/auditoria/opcoes")]
+    [InlineData("GET", "/auditoria/obra/11111111-1111-1111-1111-111111111111")]
     public async Task Sem_token_retorna_401(string method, string route)
     {
         Assert.Equal(HttpStatusCode.Unauthorized, await SendAsync(method, route, role: null));

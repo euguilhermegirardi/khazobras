@@ -572,9 +572,35 @@ curl -X POST http://localhost:5285/notificacoes/<NOTIFICACAO_ID>/read \
 
 ## 16. Auditoria
 
-### Consultar log de auditoria (Master)
+Todas as rotas de auditoria são **somente Master** (Admin e Cliente recebem 403).
+
+### Listar o log (Master), mais recente primeiro
 ```bash
-curl -X GET "http://localhost:5285/auditoria?entidade=obra&pageIndex=0&pageSize=10" \
+curl -X GET "http://localhost:5285/auditoria?pageIndex=0&pageSize=20" \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Filtrar por ação, entidade, autor, período (UTC, inclusivo) e busca literal
+```bash
+curl -G "http://localhost:5285/auditoria" \
+  --data-urlencode "acao=obra_criada" \
+  --data-urlencode "entidade=obra" \
+  --data-urlencode "userId=<USER_ID>" \
+  --data-urlencode "de=2026-12-01" \
+  --data-urlencode "ate=2026-12-31" \
+  --data-urlencode "busca=maria" \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Opções dos filtros (ações e entidades distintas)
+```bash
+curl -X GET "http://localhost:5285/auditoria/opcoes" \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Log de uma entidade específica (`detalhes` como texto, mascarado)
+```bash
+curl -X GET "http://localhost:5285/auditoria/obra/<OBRA_ID>" \
   -H "Authorization: Bearer $TOKEN" | jq .
 ```
 

@@ -1031,30 +1031,50 @@
     },
     {
       "name": "Auditoria",
-      "description": "Consulta de logs de auditoria (Master only)",
+      "description": "Histórico/Log de auditoria (Master only; Admin e Cliente recebem 403)",
       "item": [
         {
-          "name": "GetAuditoriaByEntidade — Consultar Auditoria",
+          "name": "GetAuditoria — Listar log (paginado, filtros opcionais)",
           "request": {
             "method": "GET",
+            "description": "Mais recente primeiro. Filtros opcionais combinados com E: acao e entidade (exatos, até 100), userId (guid), de/ate (yyyy-MM-dd, inclusivos, UTC), busca (até 150, literal). detalhes sai como objeto JSON mascarado.",
             "url": {
-              "raw": "{{base_url}}/auditoria?entidade=obra&pageIndex=0&pageSize=10",
+              "raw": "{{base_url}}/auditoria?pageIndex=0&pageSize=20&acao=obra_criada&entidade=obra&de=2026-12-01&ate=2026-12-31&busca=maria",
               "host": ["{{base_url}}"],
               "path": ["auditoria"],
               "query": [
-                {
-                  "key": "entidade",
-                  "value": "obra"
-                },
-                {
-                  "key": "pageIndex",
-                  "value": "0"
-                },
-                {
-                  "key": "pageSize",
-                  "value": "10"
-                }
+                { "key": "pageIndex", "value": "0" },
+                { "key": "pageSize", "value": "20" },
+                { "key": "acao", "value": "obra_criada", "disabled": true },
+                { "key": "entidade", "value": "obra", "disabled": true },
+                { "key": "userId", "value": "", "disabled": true },
+                { "key": "de", "value": "2026-12-01", "disabled": true },
+                { "key": "ate", "value": "2026-12-31", "disabled": true },
+                { "key": "busca", "value": "maria", "disabled": true }
               ]
+            }
+          }
+        },
+        {
+          "name": "GetAuditoriaOpcoes — Ações e entidades distintas",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/auditoria/opcoes",
+              "host": ["{{base_url}}"],
+              "path": ["auditoria", "opcoes"]
+            }
+          }
+        },
+        {
+          "name": "GetAuditoriaByEntidade — Consultar Auditoria de uma entidade",
+          "request": {
+            "method": "GET",
+            "description": "detalhes continua texto JSON, com a mesma máscara da listagem.",
+            "url": {
+              "raw": "{{base_url}}/auditoria/obra/{{obra_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["auditoria", "obra", "{{obra_id}}"]
             }
           }
         }

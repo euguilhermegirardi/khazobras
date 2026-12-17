@@ -67,6 +67,13 @@ public sealed class ProjetoAdminTests : IClassFixture<ApiFactory>
 
         public Task<IReadOnlyList<LogAuditoria>> GetByEntidadeAsync(string entidade, Guid entidadeId) =>
             Task.FromResult<IReadOnlyList<LogAuditoria>>([]);
+
+        public Task<(IReadOnlyList<LogAuditoriaItem> Items, int TotalItems)> GetPagedAsync(
+            LogAuditoriaFiltro filtro, int pageIndex, int pageSize, CancellationToken ct = default) =>
+            throw new InvalidOperationException("auditoria indisponivel");
+
+        public Task<LogAuditoriaOpcoes> GetOpcoesAsync(CancellationToken ct = default) =>
+            throw new InvalidOperationException("auditoria indisponivel");
     }
 
     private sealed record Cenario(

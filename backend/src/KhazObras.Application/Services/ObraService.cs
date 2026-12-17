@@ -8,14 +8,19 @@ namespace KhazObras.Application.Services;
 
 public sealed class ObraService
 {
-    private readonly IObraRepository _obraRepository;
+    private const string EntidadeAuditoria = "obra";
 
-    public ObraService(IObraRepository obraRepository)
+    private readonly IObraRepository _obraRepository;
+    private readonly LogAuditoriaService _auditoria;
+
+    public ObraService(IObraRepository obraRepository, LogAuditoriaService auditoria)
     {
         _obraRepository = obraRepository;
+        _auditoria = auditoria;
     }
 
-    public async Task<ObraResponse> CreateAsync(CreateObraRequest request)
+    /// <summary>Cria a obra e audita <c>obra_criada</c> (ator = id do token, so o id da obra, sem detalhes), depois da escrita.</summary>
+    public async Task<ObraResponse> CreateAsync(CreateObraRequest request, Guid actorUserId)
     {
         var obra = new Obra
         {
@@ -31,6 +36,7 @@ public sealed class ObraService
         };
 
         var created = await _obraRepository.CreateAsync(obra);
+        await _auditoria.RegistrarAsync(actorUserId, "obra_criada", EntidadeAuditoria, created.Id);
         return ToResponse(created);
     }
 
