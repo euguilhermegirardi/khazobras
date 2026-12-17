@@ -62,6 +62,42 @@ describe('DetalhesArvore - coluna de rótulos por nível', () => {
   });
 });
 
+describe('DetalhesArvore - rótulo longo sem espaço quebra dentro da coluna', () => {
+  const LONGO = 'chave'.padEnd(70, 'k');
+
+  const rotulos = (container: HTMLElement) => Array.from(container.querySelectorAll('dt'));
+
+  it('todo <dt> (valor, lista de valores e grupo; nível 0 e aninhado) tem min-w-0 e break-words', () => {
+    const nos: DetalheNo[] = [
+      valor('a', LONGO, 'x'),
+      { tipo: 'lista', id: 'l', rotulo: `lista${LONGO}`, itens: [valor('i', 'item', 'v')] },
+      {
+        tipo: 'grupo',
+        id: 'g',
+        rotulo: `grupo${LONGO}`,
+        filhos: [
+          valor('b', `aninhado${LONGO}`, 'y'),
+          { tipo: 'lista', id: 'l2', rotulo: `listafunda${LONGO}`, itens: [valor('i2', 'item', 'w')] },
+          { tipo: 'grupo', id: 'g2', rotulo: `grupofundo${LONGO}`, filhos: [valor('c', `fundo${LONGO}`, 'z')] },
+        ],
+      },
+    ];
+    const { container } = render(<DetalhesArvore nos={nos} />);
+
+    const dts = rotulos(container);
+    expect(dts).toHaveLength(7);
+    for (const dt of dts) {
+      expect(dt).toHaveClass('min-w-0');
+      expect(dt).toHaveClass('break-words');
+    }
+  });
+
+  it('o rótulo longo é renderizado inteiro, sem truncar o texto', () => {
+    render(<DetalhesArvore nos={[valor('a', LONGO, 'x')]} />);
+    expect(screen.getByText(LONGO)).toBeInTheDocument();
+  });
+});
+
 describe('HistoricoTabela - altura de linha', () => {
   it('linhas de Sistema e Usuário removido têm a mesma classe de altura das demais', () => {
     render(<HistoricoTabela registros={[registro({}), DO_SISTEMA, DE_REMOVIDO]} onDetalhes={() => {}} />);
