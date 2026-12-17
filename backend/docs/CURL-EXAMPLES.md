@@ -540,6 +540,26 @@ curl -X DELETE http://localhost:5285/pipeline/<PIPELINE_ID> \
 
 ---
 
+## 14b. Dashboard Admin (custo real e margem: só Admin/Master)
+
+As fórmulas de SPI, CPI e margem são **provisórias** (`formulasProvisorias: true` na resposta). Client recebe 403.
+
+### Dashboard admin da obra
+```bash
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/dashboard-admin \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Comparativo entre obras (status e busca opcionais; até 200 obras, ordenadas por nome)
+```bash
+curl -X GET "http://localhost:5285/dashboard/comparativo?status=em_andamento&busca=aurora" \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+`status`: `em_andamento`, `concluida` ou `pausada` (outro valor = 400). `busca`: texto literal no nome (até 150 caracteres).
+
+---
+
 ## 15. Notificações
 
 ### Criar notificação
