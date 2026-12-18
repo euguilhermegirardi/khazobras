@@ -43,6 +43,10 @@ const hub = JSON.parse(readFileSync(new URL('./mocks/hub-admin.json', import.met
   'GET /obras': unknown;
 };
 
+const dashboardAdmin = JSON.parse(readFileSync(new URL('./mocks/dashboard-admin.json', import.meta.url), 'utf8')) as {
+  'GET /obras/*/dashboard-admin': unknown;
+};
+
 async function entrarComo(page: Page, role: 'Admin' | 'Master' | 'Client') {
   await page.addInitScript((papel) => {
     sessionStorage.setItem(
@@ -134,6 +138,9 @@ async function mockApi(page: Page) {
       if (!acoes.some((a) => a.id === alvo)) return route.fulfill({ status: 404, json: {} });
       acoes = acoes.filter((a) => a.id !== alvo);
       return route.fulfill({ status: 204 });
+    }
+    if (metodo === 'GET' && url.pathname === `/obras/${OBRA}/dashboard-admin`) {
+      return route.fulfill({ json: dashboardAdmin['GET /obras/*/dashboard-admin'] });
     }
     chamadas.semMock.push(`${metodo} ${url.pathname}`);
     return route.fulfill({ status: 501, json: { message: `sem mock: ${metodo} ${url.pathname}` } });
