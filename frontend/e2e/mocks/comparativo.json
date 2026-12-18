@@ -1,0 +1,67 @@
+{
+  "GET /dashboard/comparativo": {
+    "items": [
+      {
+        "obraId": "c3",
+        "nome": "Edifício Horizonte",
+        "status": "EmAndamento",
+        "valorContratado": 1280000.0,
+        "valorMedido": 410000.0,
+        "custoReal": 455000.0,
+        "margemPercentual": -11.0,
+        "avancoReal": 28.0,
+        "avancoPlanejado": 40.0,
+        "spi": 0.7,
+        "cpi": 0.79,
+        "diasRestantes": 210
+      },
+      {
+        "obraId": "b2",
+        "nome": "Residencial Jardim Modelo e Condomínio Parque das Acácias — Fase 2 (Torres A, B e C)",
+        "status": "Concluida",
+        "valorContratado": 620000.0,
+        "valorMedido": 620000.0,
+        "custoReal": 498000.0,
+        "margemPercentual": 19.7,
+        "avancoReal": 100.0,
+        "avancoPlanejado": 100.0,
+        "spi": 1.0,
+        "cpi": 1.25,
+        "diasRestantes": -45
+      },
+      {
+        "obraId": "a1",
+        "nome": "Residencial Aurora",
+        "status": "EmAndamento",
+        "valorContratado": 552055.0,
+        "valorMedido": 322300.0,
+        "custoReal": 258000.0,
+        "margemPercentual": 19.9,
+        "avancoReal": 58.5,
+        "avancoPlanejado": 64.2,
+        "spi": 0.91,
+        "cpi": 1.25,
+        "diasRestantes": 14
+      },
+      {
+        "obraId": "d4",
+        "nome": "Sobrado Bela Vista",
+        "status": "Pausada",
+        "valorContratado": 320000.0,
+        "valorMedido": 0.0,
+        "custoReal": 0.0,
+        "margemPercentual": null,
+        "avancoReal": 0.0,
+        "avancoPlanejado": 0.0,
+        "spi": null,
+        "cpi": null,
+        "diasRestantes": null
+      }
+    ],
+    "truncado": false,
+    "limite": 200,
+    "formulasProvisorias": true,
+    "rotuloFormulas": "Fórmulas provisórias: SPI, CPI e margem ainda não foram confirmados com o engenheiro.",
+    "geradoEm": "2026-12-17T15:00:00+00:00"
+  }
+}

@@ -1172,6 +1172,40 @@
       ]
     },
     {
+      "name": "Dashboard Admin",
+      "description": "Custo real, margem, SPI e CPI. Somente Admin/Master (Client recebe 403). FÓRMULAS PROVISÓRIAS (formulasProvisorias: true)",
+      "item": [
+        {
+          "name": "GetDashboardAdmin — Dashboard admin da obra",
+          "request": {
+            "method": "GET",
+            "description": "Valores (contratado, medido, a medir, custo real, margem), avanço real x planejado, SPI, CPI, prazo, custo por categoria, série mensal e etapas. Obra inexistente = 404.",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/dashboard-admin",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "dashboard-admin"]
+            }
+          }
+        },
+        {
+          "name": "GetDashboardComparativo — Comparativo entre obras",
+          "request": {
+            "method": "GET",
+            "description": "Uma linha por obra, ordenada por nome. status: em_andamento, concluida ou pausada (outro valor = 400). busca: texto literal no nome, até 150. Até 200 obras; truncado = true se houver mais.",
+            "url": {
+              "raw": "{{base_url}}/dashboard/comparativo?status=em_andamento&busca=aurora",
+              "host": ["{{base_url}}"],
+              "path": ["dashboard", "comparativo"],
+              "query": [
+                { "key": "status", "value": "em_andamento", "disabled": true },
+                { "key": "busca", "value": "aurora", "disabled": true }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Health Check",
       "description": "Verificação de saúde da API",
       "item": [

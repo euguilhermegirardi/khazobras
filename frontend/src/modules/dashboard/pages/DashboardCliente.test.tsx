@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 import type { DashboardEtapa, DashboardMedidoMes, DashboardResponse } from '@/interfaces/dashboard';
+import { dashboardAdminApi } from '@/test/dashboardAdmin';
 import { renderApp } from '@/test/helpers';
 import { API, server } from '@/test/server';
 
@@ -512,12 +513,20 @@ describe('Dashboard (cliente)', () => {
       expect(screen.queryByText('Avanço físico')).not.toBeInTheDocument();
     });
 
-    it.each(['Admin', 'Master'] as const)('%s em /admin/obras/:obraId continua com o placeholder', async (role) => {
-      renderApp(`/admin/obras/${OBRA_ID}`, role);
+    // O placeholder "Dashboard (em construção)" foi removido de propósito: /admin/obras/:obraId é o dashboard admin
+    // (cobertura completa em modules/dashboard-admin). Aqui só garantimos que não vaza a visão do cliente.
+    it.each(['Admin', 'Master'] as const)(
+      '%s em /admin/obras/:obraId vê o dashboard admin, não o do cliente',
+      async (role) => {
+        const admin = dashboardAdminApi();
+        server.use(...admin.handlers);
+        renderApp(`/admin/obras/${OBRA_ID}`, role);
 
-      expect(await screen.findByRole('heading', { name: 'Dashboard (em construção)' })).toBeInTheDocument();
-      expect(screen.queryByText('Avanço físico')).not.toBeInTheDocument();
-    });
+        expect(await screen.findByText('SPI (prazo)')).toBeInTheDocument();
+        expect(screen.queryByRole('heading', { name: 'Dashboard (em construção)' })).not.toBeInTheDocument();
+        expect(screen.queryByText('Avanço físico')).not.toBeInTheDocument();
+      },
+    );
 
     it.each(['Admin', 'Master'] as const)('%s não entra na rota do dashboard do cliente', async (role) => {
       renderApp(ROTA, role);

@@ -35,7 +35,7 @@ da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
 - [ ] PDF consolidado (Fase 10) entra no 1.0.0? O SPEC §10 não o exclui.
 - [ ] Nome neutro (SaaS) antes de dados reais? Renomear é mecânico agora e caro depois (PLAN-00, "Decisão em aberto").
 - [ ] Provedor de e-mail (para "Notificar cliente"); o SPEC deixa WhatsApp para depois do V1.0.
-- [ ] Fórmulas de SPI/CPI e de margem (Rentabilidade, KPIs, Curva S): confirmar com o engenheiro.
+- [ ] Fórmulas de SPI/CPI e de margem (Rentabilidade, KPIs, Curva S): confirmar com o engenheiro. **Enquanto isso, o dashboard admin usa fórmulas provisórias, isoladas em `IndicadoresObraCalculo` (trocar num lugar só); texto exato em `backend/docs/API.md` > Módulo Dashboard Admin.**
 - [ ] Dados reais ou fictícios na primeira entrega (define o peso de backup e segurança).
 
 ### Visão cliente (SPEC §5)
@@ -59,7 +59,7 @@ Bloco B: operação interna (backend com POST e GET; faltam PUT, PATCH e DELETE)
 - [x] 22. Histórico/Log (listagem geral de auditoria, SPEC §6 item 22). **Backend e tela entregues em `feat/historico-log` (tester, design e segurança GREEN; design em 3 rodadas). Backend NÃO compilado nem rodado: o ambiente não tem `dotnet`; rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar. NÃO precisa de script SQL (usa `log_auditoria` do 006). Tela em `modules/historico`, rota `/admin/historico`, item "Histórico" no fim de `ADMIN_NAV.empresa`, só Master; decisões em "Decisões", Histórico/Log, front.** Desbloqueado (contrato completo em `backend/docs/API.md` > Módulo Auditoria; **todas somente Master**: sem token 401, Admin e Cliente 403 antes de validar a query e sem consultar o banco): `GET /auditoria?pageIndex=&pageSize=&acao=&entidade=&userId=&de=&ate=&busca=` (envelope `{ totalItems, pageIndex, pageSize, items }`, `pageIndex` base zero, `pageSize` 1 a 100 com padrão 20; ordem `created_at DESC, id DESC`; filtros opcionais todos no SQL e combinados com E; **400** `{ errors: { campo: [...] } }`, paginação inválida em `errors.paginacao`), `GET /auditoria/opcoes` (`{ acoes: [], entidades: [] }` distintas e ordenadas, até 500 e 200) e `GET /auditoria/{entidade}/{entidadeId}` (mantida; `detalhes` segue **texto**). Item: `{ id, userId, usuarioNome, usuarioEmail, acao, entidade, entidadeId, detalhes, createdAt }`. **A tela precisa saber:** (1) item sem autor (`userId` nulo) = mostrar **"Sistema"**; (2) `userId` com `usuarioNome` nulo = **"Usuário removido"**; (3) `detalhes` na listagem é **objeto JSON** (ou `null`) e todo valor `"***"` = **oculto** (dado sensível mascarado), nunca tentar exibir; (4) `entidadeId` pode ser nulo; (5) `de`/`ate` são **datas em UTC** (inclusivas; `ate` ≥ `de`): o dia do engenheiro (fuso de São Paulo) não coincide com o dia UTC, então a tela deve avisar ("datas em UTC") ou converter o intervalo; `createdAt` vem em UTC (`...Z`); (6) o vocabulário de ações e entidades vem de `/auditoria/opcoes` (a tela traduz os códigos, ex.: `obra_criada` → "Obra criada", e mostra o código cru se desconhecido); (7) `busca` é literal (`%` e `_` valem como texto) em ação, entidade, nome e e-mail do autor. **Auditoria plugada nesta branch** (ator = id do token, só ids, depois da escrita): `obra_criada`, `etapa_criada`, `etapa_atualizada`, `lancamento_criado`, `relatorio_fotografico_criado`. Decisões e backlog em "Decisões" (Histórico/Log, backend).
 
 Bloco C: analítico (lacuna de backend declarada em "Lacunas": KPIs internos, Curva S, rentabilidade, comparativo)
-- [ ] 2. Dashboard admin, com Comparativo entre obras (hoje `AdminObraDashboardPage` é placeholder)
+- [x] 2. Dashboard admin, com Comparativo entre obras. **Entregue em `feat/dashboard-admin` (tester, design e segurança GREEN; design em 3 rodadas; relatório `docs/relatorios/2026-12-18-dashboard-admin.md`): `modules/dashboard-admin`; dashboard da obra em `/admin/obras/:obraId` (substitui o placeholder `AdminObraDashboardPage`, removido) e comparativo em `/admin/comparativo` (Admin e Master; Client cai em `/sem-permissao`), item "Comparativo entre obras" no INÍCIO de `ADMIN_NAV.empresa` (parte do item 2 do SPEC, antes de Fornecedores). Decisões em "Decisões" (Dashboard admin, front).** **Backend pronto em `feat/dashboard-admin` (gap-filler), NÃO compilado nem rodado (sem `dotnet` no ambiente): rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar. SEM script SQL.** Desbloqueado: a tela do dashboard da obra (rota `/admin/obras/:obraId`) e a tela de comparativo. Contrato em `backend/docs/API.md` > Módulo Dashboard Admin (ambas AdminOrMaster; Client 403, sem token 401): `GET /obras/{obraId}/dashboard-admin` (200; 404 obra inexistente) e `GET /dashboard/comparativo?status=&busca=` (200 `{ items, truncado, limite, formulasProvisorias, rotuloFormulas, geradoEm }`; 400 `status`/`busca` inválidos; até 200 obras). **Fórmulas de SPI/CPI/margem PROVISÓRIAS** (resposta com `formulasProvisorias: true` + `rotuloFormulas`: a tela deve exibir o aviso); detalhes e decisões em "Decisões" (Dashboard admin, backend).
 - [ ] 4. Cronograma com Curva S
 - [ ] 10. Rentabilidade (margem real, nunca visível ao cliente)
 - [ ] 19. KPIs (SPI/CPI, qualidade)
@@ -118,7 +118,7 @@ sempre "Não iniciada").
 
 | # | Tela | Backend pronto? | Status | Branch / observação |
 |---|---|---|---|---|
-| A1 | Hub admin ("Meus projetos", SPEC §6 item 1) | ✅ `GET /obras` (admin/master: todas, paginado) | ✅ | `feat/etapas-admin`. Mesma `ObraHubPage` do cliente (props `title`/`description`/`emptyMessage`/`obraPath`), em `/admin`; clicar abre `/admin/obras/:obraId`. Paginação (50 por página) só se `totalItems > pageSize`. Falta: criar/editar obra, avanço % no card (SPEC), Dashboard da obra (placeholder "em construção"). Relatório: `docs/relatorios/2026-10-19-etapas-admin.md` |
+| A1 | Hub admin ("Meus projetos", SPEC §6 item 1) | ✅ `GET /obras` (admin/master: todas, paginado) | ✅ | `feat/etapas-admin`. Mesma `ObraHubPage` do cliente (props `title`/`description`/`emptyMessage`/`obraPath`), em `/admin`; clicar abre `/admin/obras/:obraId`. Paginação (50 por página) só se `totalItems > pageSize`. Falta: criar/editar obra, avanço % no card (SPEC). (Dashboard da obra entregue em `feat/dashboard-admin`.) Relatório: `docs/relatorios/2026-10-19-etapas-admin.md` |
 | A2 | Gantt editável (SPEC §6 item 5) | ✅ `GET /obras/{id}/etapas`, `POST /etapas`, `PUT /etapas/{id}` (script 008) | ✅ | `feat/etapas-admin`, `modules/etapas-admin`, rota `/admin/obras/:obraId/gantt`. Tabela + Dialog de edição/criação (RHF + zod). Sem excluir etapa, sem "Orçado R$"/"Observação" (não existem no modelo), sem "Imprimir Gantt". 112 testes + 8 e2e; design e segurança sem bloqueio. **Aplicar o script 008 no Mac; backend não compilado na nuvem.** Relatório: `docs/relatorios/2026-10-19-etapas-admin.md` |
 | A3 | Medições (SPEC §6 item 7: criar, acompanhar status, emitir NF) | ✅ `POST /medicoes`, `GET /obras/{id}/medicoes/resumo` (paginado), `GET /medicoes/{id}`, `POST /medicoes/{id}/issue-invoice` (branch `feat/medicoes-admin`; sem script SQL) | ✅ | `feat/medicoes-admin`, `modules/medicoes-admin`, rotas `/admin/obras/:obraId/medicoes` (lista) e `.../medicoes/:medicaoId` (detalhe + emitir NF). Falta: testes da tela (tester), design e segurança. **Backend não compilado na nuvem: `dotnet build` + `dotnet test` no Mac.** Contrato em "Decisões" (Medições, backend e front) |
 | A4 | Contratos (SPEC §6 item 9: criar contrato, registrar pagamento) | ✅ `POST /contratos`, `GET /obras/{id}/contratos`, `GET /contratos/{id}`, `POST /contratos/{id}/pagamentos` + `GET /obras/{id}/medicoes/resumo?status=invoice_issued` (seletor) | ✅ | `feat/contratos`, `modules/contratos-admin`, rota `/admin/obras/:obraId/contratos`. Lista de cards + "+ Novo contrato" + "Registrar pagamento" (RHF + zod). Sem editar/excluir (backend não tem). Falta: testes (tester), design e segurança. Contrato em "Decisões" (Contratos, front) |
@@ -146,8 +146,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 - Auditoria: medições, contratos/pagamentos, financeiro (criar, editar, excluir, visibilidade, remover anexo), relatório fotográfico (criar, editar,
   excluir, editar/remover/reordenar foto), projetos, relatório mensal (criar, editar, excluir, publicar), obras (criar) e etapas (criar, editar) gravam `log_auditoria`.
   Ainda sem auditoria (backlog do Histórico/Log, ver Decisões): `POST /auth/login`, upload de anexo do financeiro, upload de foto do relatório fotográfico e `POST /notificacoes/{id}/marcar-lida`.
-- Dashboard do ADMIN: KPIs internos (custo real, margem), Curva S, Rentabilidade, comparativo entre obras — bloqueia o
-  Dashboard admin (`AdminObraDashboardPage` segue placeholder). O dashboard do CLIENTE está pronto (ver Decisões).
+- Dashboard do ADMIN: **KPIs internos (custo real, margem, SPI/CPI) e comparativo entre obras: backend pronto em
+  `feat/dashboard-admin` (fórmulas provisórias; ver Decisões, "Dashboard admin, backend"); esta lacuna saiu da lista.**
+  Seguem como lacuna: Curva S (item 4, só o planejado x real mensal em % ainda não existe; a série mensal em R$ do dashboard admin
+  não é a Curva S), Rentabilidade (10) e KPIs de qualidade (19), todos dependentes das fórmulas do engenheiro.
+  O dashboard do CLIENTE está pronto (ver Decisões).
   Backlog do dashboard do cliente: sem integração com Postgres nos testes (os HTTP usam repositório falso, então o SQL de
   `DashboardClienteRepository` não é coberto por teste automático); `diasRestantes` usa fuso fixo UTC-3 (sem tabela de fusos).
   Security-reviewer (20/10, informativo): o peso das etapas pode ser estimado por um cliente que cruze várias leituras de
@@ -539,6 +542,14 @@ Os tokens globais de contraste (`--input`, `--primary` no escuro, `--destructive
 - (h) Fora do 1.0.0: filtro por autor (`userId` já existe na API), índice em `created_at` (script 011 proposto no backlog do backend), auditar login/uploads/`marcar-lida`.
 - (i) A suíte do front mostrou um aviso do MSW sobre request sem handler para `.../dashboard` (não vem do módulo; origem não investigada) e o `npm ci` aponta 4 vulnerabilidades (3 altas, 1 crítica): rodar `npm audit` antes de publicar a 1.0.0.
 
+### Backlog de segurança/design do Dashboard admin (18/12, tester, security-reviewer e design-reviewer, todos baixos)
+Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da Administração); a tela também sofre, nada foi alterado.
+- (a) `GET /dashboard/comparativo` lista todas as obras confiando só na política `AdminOrMaster` (hoje `ObraAccessService` libera tudo a Admin/Master). Se o acesso de Admin passar a ser por obra (SaaS multi-tenant em aberto), filtrar no SQL por vínculo/tenant e travar a premissa "Admin vê todas as obras" com um teste.
+- (b) O SQL de `DashboardAdminRepository` (`FILTER`, `ILIKE ... ESCAPE`, `obra_id = ANY(@ObraIds)`, casts) não tem teste de integração com Postgres real (só fake); backend não compilado nesta nuvem (sem `dotnet`).
+- (c) Fórmulas de SPI/CPI/margem seguem PROVISÓRIAS até o engenheiro confirmar; os cortes de cor de SPI/CPI (>= 1 verde, 0,9 a < 1 âmbar, abaixo vermelho) também são provisórios. O item do comparativo não traz `margemReais`: o tom da margem usa o sinal do percentual.
+- (d) Coluna "Obra" do comparativo em 1280 px tem ~124 px (piso de 110 px): nomes longos truncam (há `title`). Com mais colunas, rever as larguras ou rolar na horizontal.
+- (e) O e2e agora precisa do handler `dashboard-admin` na página inicial da obra no admin (estoque, prestadores e fornecedores foram ajustados); toda e2e nova de tela admin da obra herda isso.
+
 - **Gestão de usuários, front (`feat/usuarios-admin`, SPEC §6 item 20; o SPEC é omisso nos detalhes abaixo):**
   - **Acesso:** só Master. Rota `/admin/usuarios` atrás de `ProtectedRoute allow={MASTER_ROLES}` (novo em `auth/roles.ts`) dentro do
     `AdminLayout`; Admin que digita a URL vai para `/sem-permissao`. O backend (`MasterOnly`) é quem decide; a guarda só reflete.
@@ -901,6 +912,78 @@ Os tokens globais de contraste (`--input`, `--primary` no escuro, `--destructive
     último item é igual a `valores.valorMedidoAcumulado`. Medição `pending_approval` e de outra obra nunca entram. Sem medição =
     lista vazia.
   - `obra.status` segue o mesmo formato do `GET /obras/{id}` (nome do enum: `EmAndamento | Concluida | Pausada`).
+- **Dashboard admin, backend** (`feat/dashboard-admin`, 17/12; sem script SQL; **não compilado nem rodado**: ambiente sem `dotnet`).
+  `GET /obras/{obraId}/dashboard-admin` e `GET /dashboard/comparativo`, ambas `RequireAuthorization("AdminOrMaster")` (Client 403,
+  sem token 401). Contrato completo, JSON de exemplo e tabela de fórmulas em `backend/docs/API.md` > Módulo Dashboard Admin.
+  - **Regra 7 (custo/margem nunca ao cliente):** DTO e rota separados (`DashboardAdminResponse`, `ComparativoResponse`); o
+    `DashboardClienteResponse` não foi tocado. Testes (`Http/DashboardAdminTests.cs`): o JSON do dashboard do cliente, com lançamentos
+    semeados, não tem chave com custo/margem/spi/cpi/agregado/peso nem os valores do financeiro; o grafo de tipos do DTO do cliente
+    não alcança esses campos; e uma varredura dos endpoints registrados prova que só as duas rotas novas recebem o serviço admin, ambas
+    com a política `AdminOrMaster`, e que nenhuma rota mistura o serviço do cliente com o do admin.
+  - **Ordem da rota da obra:** `ObraService.GetByIdAsync` (404) → `EnsureAccessAsync` (403) → uma ida ao banco com 5 consultas
+    agregadas, todas `WHERE obra_id`. O comparativo não tem `obraId`: acesso só pela política (`ObraAccessService` libera toda obra a
+    Admin/Master hoje; se surgir restrição por obra para admin, o filtro entra no SQL do repositório).
+  - **Fórmulas PROVISÓRIAS (engenheiro ainda não confirmou), todas em `IndicadoresObraCalculo`**, trocáveis num lugar só:
+    avanço real = `Σ(peso × % concluído) / Σ peso` (mesma função do dashboard do cliente, que agora delega para ela; o cliente
+    segue arredondando a 1 casa); avanço planejado = `Σ(peso × fração linear entre início e fim previstos) / Σ peso` (0 antes do
+    início, 1 a partir do fim; etapa sem as duas datas fica fora e conta em `etapasSemDatas` + `avisos`); SPI = real/planejado
+    (`null` se planejado = 0); EV = real/100 × contratado; CPI = EV/custo real (`null` se custo = 0); custo real = Σ de TODOS os
+    lançamentos da obra (liberados ou não ao cliente); medido = medições `approved` + `invoice_issued`; margem R$ = medido − custo
+    real; margem % = margem/medido × 100 (`null` se medido = 0); valor a medir = contratado − medido. Prazo: `diasRestantes`,
+    `atrasoDias` (0 se concluída) e `desvioProjetadoDias` (ritmo constante: decorridos / (real/100) − (previsão − início), ±36500).
+    `formulasProvisorias: true` + `rotuloFormulas` em toda resposta; vira `false` quando o engenheiro confirmar.
+    Decimal sempre; arredonda só na borda (percentuais 1 casa, SPI/CPI 2, dinheiro 2; afastando de zero).
+  - **Decisões de modelagem:** (a) `custoPorCategoria` sempre com as três categorias (`MaoDeObra`, `Material`, `Equipamento`,
+    PascalCase como o Financeiro), com 0 se vazia; (b) `serieMensal` (custo e medido por mês + acumulados) preenche com 0 os meses
+    sem dado entre o primeiro e o último (acima de 240 meses de intervalo não preenche, proteção contra data absurda), diferente do
+    `medidoPorMes` do cliente, que não preenche; (c) etapa "atrasada" = não concluída com fim previsto anterior a hoje; (d) status do
+    comparativo no request em snake_case (`em_andamento|concluida|pausada`), na resposta PascalCase; (e) comparativo não é paginado:
+    até 200 obras por nome + `truncado`/`limite` (o envelope paginado do contrato HTTP não se aplica); busca literal com
+    `ILIKE ... ESCAPE '\'` no SQL; sem N+1 (uma consulta para as obras e uma agregada por bloco para todas elas).
+  - **Varredura do módulo Dashboard (cliente incluído):** `GET /obras/{id}/dashboard` já seguia o padrão (acesso → consultas com
+    `obra_id` → 404, sem custo/margem); nenhum achado, nenhuma correção necessária além de passar a usar `IndicadoresObraCalculo` e
+    `RelogioSaoPaulo` (refactor sem mudança de comportamento; testes do cliente intactos).
+  - **Backlog / incertezas:** sem integração com Postgres nos testes (o SQL de `DashboardAdminRepository` não é coberto: `FILTER` não
+    foi usado, mas `ANY(@ObraIds)` com `Guid[]`, `@Status::text IS NULL OR status = @Status::obra_status` e `date_trunc('month',
+    coluna::timestamp)::date` precisam de um teste real no Mac); o avanço real usa todas as etapas e o planejado só as com datas
+    (SPI engana com muitas etapas sem datas; o aviso cobre); sem Curva S (não é a série mensal em R$); sem filtro por obra para admin.
+  - **A tela precisa saber:** exibir `rotuloFormulas` enquanto `formulasProvisorias`; `spi`, `cpi`, `margemPercentual` e
+    `diasRestantes` podem ser `null` (mostrar "n/d", nunca 0); `margemReais` e `valorAMedir` podem ser negativos; `avisos` é texto
+    pronto; `geradoEm` em UTC; a série para o gráfico já vem ordenada, completa e com acumulados; `etapas[].peso` é interno
+    (só nesta tela); no comparativo `truncado: true` pede para refinar por status/busca.
+- **Dashboard admin, front** (`feat/dashboard-admin`, 18/12; SPEC §6 item 2 diz só "Dashboard — inclui Comparativo entre obras", sem
+  detalhes; referência visual `dashboard.png`, que mostra o comparativo como card do dashboard; aqui virou tela própria). `modules/dashboard-admin`,
+  tipos em `interfaces/dashboardAdmin.ts` (só admin: custo real, margem, SPI, CPI, valor agregado e peso; nada disso entra em
+  `interfaces/dashboard.ts` nem nas telas do cliente). Chaves `['obra', id, 'dashboard-admin']` e `['dashboard','comparativo', filtros]`.
+  Fixtures e handlers em `src/test/dashboardAdmin.ts`; mocks de captura `frontend/e2e/mocks/dashboard-admin.json` (rota `/admin/obras/a1`) e
+  `comparativo.json` (rota `/admin/comparativo`).
+  - **Dashboard da obra:** título = nome da obra + badge de status. Faixas acima dos KPIs: `Alert info` com o `rotuloFormulas` do
+    backend enquanto `formulasProvisorias` (texto padrão "Indicadores com fórmulas provisórias, a confirmar com o engenheiro." só como
+    reserva quando vier nulo/vazio; vale também no comparativo; corrigido na rodada de fix do tester), e `Alert warning` quando `etapasSemDatas > 0` (usa o texto
+    de `avisos` do backend; sem texto, um padrão). Duas fileiras de 4 KPIs: contratado, medido, a medir (negativo vira "Medido acima do
+    contratado", sem sinal, danger), custo real; margem (R$, hint com o %), SPI, CPI, avanço real (hint com o planejado). `null` = "n/d", nunca 0.
+    Cores de SPI/CPI (>= 1 verde, 0,9 a < 1 âmbar, < 0,9 vermelho) são decisão do builder, provisória como as fórmulas; margem
+    negativa = vermelho. Abaixo: série mensal (3 colunas) e, ao lado (2), "Prazo" e "Custo por categoria"; por fim a tabela de etapas.
+  - **Gráfico (Recharts, mesma versão e abordagem do cliente):** abas Mensal (barras lado a lado: valor medido `--chart-1`, custo real
+    `--chart-3`) e Acumulado (duas linhas com ponto, mesmas cores); legenda feita à mão com as mesmas constantes (8d), tabela `sr-only`
+    com os cinco números por mês, `role="img"` com resumo. A API já completa os meses vazios com 0 (não há `completarMeses`). Sem a série: vazio tracejado.
+  - **Prazo:** início, previsão, dias restantes (vencido = "Passou há N dias", danger), atraso e desvio projetado (positivo = "Termina N
+    dias depois da previsão"). **Custo por categoria:** três linhas com barra em token (`--chart-2` mão de obra, `--chart-1` material,
+    `--chart-3` equipamento) e a fatia % só como desenho (exibição); todas zeradas = vazio tracejado.
+  - **Etapas:** `table-fixed` com `colgroup` (peso, % concluído, % planejado, período previsto e realizado, situação); nome truncado com
+    `title`; `percentualPlanejado` nulo = "—"; badge "Atrasada" (danger) tem prioridade sobre o status da etapa.
+  - **Comparativo:** card com filtros (busca com debounce de 300 ms via `useValorComAtraso`, máx. 150; status em `NativeSelect`, enviado
+    em snake_case) e tabela (nome, status, contratado, medido, custo real, margem %, SPI, CPI, avanço real / planejado, link "Abrir" para
+    `/admin/obras/:id`). `Alert info` das fórmulas provisórias e `Alert warning` quando `truncado` ("Mostrando só as primeiras N obras").
+    Estados: carregando (Skeleton), erro (`ErrorState`), vazio sem e com filtro (com "Limpar filtros"). Não paginado (o backend não pagina).
+    `diasRestantes` do comparativo não é exibido (o SPEC lista só as colunas acima). Margem negativa sai em `danger` (rodada de design,
+    18/12): o item do comparativo não traz `margemReais`, então o tom usa o sinal de `margemPercentual` via `margemTone` (mesma regra do KPI).
+    Tabela com `table-fixed` + `colgroup` (3ª rodada de design, 18/12): em 1280 a coluna "Obra" tinha ~100px; Margem `w-[4.5rem]` e
+    Avanço real/plan. `w-28` devolveram ~124px à "Obra" (medido na captura em 1280; valores em R$ e cabeçalho "Dashboard" sem corte).
+  - **Testes antigos afetados:** `DashboardCliente.test.tsx` ("Admin/Master em /admin/obras/:obraId continua com o placeholder", 2 casos)
+    ficou obsoleto pela decisão de substituir o placeholder: o tester troca por cobertura do dashboard admin. Os testes de ordem da sidebar
+    em `PipelineAcesso` (índice do Pipeline 1 para 2) e `UsuariosAdminAcesso` (lista completa de `ADMIN_NAV.empresa`) foram ajustados só
+    para incluir o novo item. Fumaça do builder em `pages/DashboardAdminFumaca.test.tsx` (3 testes).
 - **Dashboard do cliente, front** (`feat/dashboard-cliente`, 20/10). `modules/dashboard`, rota `/cliente/obras/:obraId` (item
   "Dashboard" da sidebar, `end`; substitui o placeholder `ClientObraPage`, removido; o do admin `/admin/obras/:obraId` segue
   placeholder). Tipos em `interfaces/dashboard.ts` (sem campos internos). Chave `['obra', id, 'dashboard']`. Título da página = nome
@@ -1377,6 +1460,7 @@ Os tokens globais de contraste (`--input`, `--primary` no escuro, `--destructive
 ## Registro
 
 - 2026-12-18 — `feat/proximas-acoes`: Adicionar backend de Próximas ações por obra (script 011 e CRUD). Files: other (3), backend (11), testes backend (3), banco (1), front (3), front/rotas-layouts (2), modules/estoque (1), modules/historico (2), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (12), modules/usuarios-admin (1).
+- 2026-12-18 — `feat/dashboard-admin`: feat(dashboard-admin): GET /obras/{id}/dashboard-admin e GET /dashboard/comparativo com indicadores provisorios; docs: registro do plano vivo (dashboard admin, backend); feat(dashboard-admin): dashboard da obra e comparativo entre obras (SPEC 6 item 2); test: dashboard-admin - acesso, KPIs, avisos, série mensal, etapas, comparativo, filtros, limite, menu e e2e; fix: exibir rotuloFormulas do backend nos avisos do dashboard admin e do comparativo; test: dashboard-admin - ajustar e2e de estoque, prestadores e fornecedores (mock do dashboard da obra e ordem do menu); fix: margem negativa em vermelho na tabela do comparativo; fix(dashboard-admin): devolver largura a coluna Obra do comparativo em 1280px. Files: other (3), backend (10), testes backend (3), front (9), front/rotas-layouts (3), modules/dashboard-admin (23), modules/dashboard (1), modules/pipeline (1), modules/usuarios-admin (1).
 - 2026-12-17 — `feat/historico-log`: Histórico/Log: listagem geral de auditoria (Master), opções, máscara de detalhes e auditoria plugada em obra, etapa, lançamento e relatório fotográfico; docs: registro; feat(historico): tela Histórico/Log (auditoria, somente Master); docs: registro; test: historico - acesso, lista, paginação, filtros, detalhes, limites, dicionário vs backend e e2e; fix(historico): altura de linha uniforme na tabela e valores alinhados na arvore de detalhes; test: historico - coluna de rotulos por nivel (9rem, -17px por nivel, piso 4rem) e altura uniforme das linhas; fix(historico): rótulo longo sem espaço quebra dentro da coluna; mock de captura com registros profundo e de texto longo; test: historico - rótulos <dt> com min-w-0/break-words e mock de captura (15 registros, total 47, detalhe profundo e chave longa). Files: other (3), backend (12), testes backend (7), front (4), front/rotas-layouts (2), modules/historico (23), modules/usuarios-admin (1).
 - 2026-12-16 — `feat/pipeline`: Pipeline: rotas completas com validação, etapas do funil, auditoria e testes HTTP; Adiciona a tela Pipeline (CRM de oportunidades) em /admin/pipeline; test: pipeline - acesso, lista, indicadores, filtros, formulário, mover de etapa, remoção, foco, limite e e2e; fix(pipeline): KPIs em 3 colunas e rótulo curto para etapa antiga; test: pipeline - nome acessível do seletor da etapa antiga. Files: other (3), backend (11), testes backend (3), front (4), front/rotas-layouts (2), modules/fornecedores (1), modules/pipeline (17), modules/usuarios-admin (1).
 - 2026-12-16 — `feat/estoque`: Estoque por obra: rotas aninhadas com acesso, validação, auditoria e saldo transacional; Adicionar tipos e mock de captura do Estoque; Adicionar a tela de Estoque da obra (itens, movimentações e histórico); test: estoque - lista, formulários, movimentação com saldo, histórico, remoção, foco, acesso, limite e e2e. Files: other (3), backend (12), testes backend (3), front (5), front/rotas-layouts (2), modules/estoque (24), modules/notificar-cliente (1), modules/prestadores (1), modules/usuarios-admin (1).

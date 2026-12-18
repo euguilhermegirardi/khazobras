@@ -9,6 +9,10 @@ const BASE = `/obras/${OBRA}/estoque/itens`;
 const MSG_SALDO = 'Saldo insuficiente: a saída é maior que a quantidade em estoque.';
 const MSG_COM_MOVIMENTACOES = 'Este item tem movimentações e não pode ser removido.';
 
+const dashboardAdmin = JSON.parse(readFileSync(new URL('./mocks/dashboard-admin.json', import.meta.url), 'utf8')) as {
+  'GET /obras/*/dashboard-admin': unknown;
+};
+
 interface Item {
   id: string;
   obraId: string;
@@ -149,6 +153,10 @@ async function mockApi(page: Page) {
         return route.fulfill({ status: 409, json: { message: MSG_COM_MOVIMENTACOES } });
       itens = itens.filter((i) => i.id !== alvo);
       return route.fulfill({ status: 204 });
+    }
+    // A página inicial da obra (admin) agora é o dashboard; o teste passa por ela antes de abrir o menu.
+    if (metodo === 'GET' && url.pathname === `/obras/${OBRA}/dashboard-admin`) {
+      return route.fulfill({ json: dashboardAdmin['GET /obras/*/dashboard-admin'] });
     }
     chamadas.semMock.push(`${metodo} ${url.pathname}`);
     return route.fulfill({ status: 501, json: { message: `sem mock: ${metodo} ${url.pathname}` } });

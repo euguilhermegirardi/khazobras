@@ -20,6 +20,7 @@
 7. [Módulo Medições](#módulo-medições)
    - 7b. [Módulo Contratos e Pagamentos](#módulo-contratos-e-pagamentos)
    - 7c. [Módulo Dashboard do Cliente](#módulo-dashboard-do-cliente)
+   - 7d. [Módulo Dashboard Admin](#módulo-dashboard-admin) (custo real e margem: só Admin/Master; comparativo entre obras)
 8. [Módulo Financeiro](#módulo-financeiro)
 9. [Módulo Relatórios Fotográficos](#módulo-relatórios-fotográficos)
 10. [Módulo Relatórios Mensais](#módulo-relatórios-mensais)
@@ -770,6 +771,141 @@ margem, lançamentos do financeiro, peso das etapas, `storageKey` nem ids de usu
 Uma única ida ao banco (4 consultas agregadas, todas com `WHERE obra_id`).
 
 **Erros:** 401 sem token, 403 sem acesso à obra, 404 obra inexistente (Admin/Master).
+
+---
+
+## Módulo Dashboard Admin
+
+Dashboard interno por obra e Comparativo entre obras (SPEC §6 item 2). **Traz custo real, margem, SPI e CPI: só
+Admin/Master** (`RequireAuthorization("AdminOrMaster")`; Client = 403, sem token = 401). Rotas e DTOs **separados** do
+dashboard do cliente: nenhuma rota de cliente devolve estes tipos (há teste que garante). Sem schema novo: lê `obras`, `etapas`,
+`financeiro_lancamentos` (custo real = **todos** os lançamentos, liberados ou não ao cliente) e `medicoes`. Leitura, sem auditoria.
+Datas `yyyy-MM-dd`; dinheiro como número JSON (`decimal`).
+
+> **FÓRMULAS PROVISÓRIAS.** As fórmulas de SPI, CPI e margem do engenheiro ainda **não foram confirmadas**. Toda a resposta leva
+> `formulasProvisorias: true` e `rotuloFormulas` (texto para a tela exibir). Elas vivem numa única classe pura,
+> `IndicadoresObraCalculo` (`backend/src/KhazObras.Application/Services/`); quando o engenheiro responder, troca-se só lá
+> (e nos testes `IndicadoresObraCalculoTests`), e `formulasProvisorias` vira `false` (o `rotuloFormulas` vira `null`).
+
+### Fórmulas provisórias (exatas)
+
+"Hoje" = data UTC do servidor menos 3h (America/Sao_Paulo, sem horário de verão), igual ao dashboard do cliente.
+Cálculo em `decimal`; **nada é arredondado no cálculo**, só na resposta (afastando de zero):
+percentuais 1 casa, SPI e CPI 2 casas, dinheiro 2 casas.
+
+| Indicador | Fórmula |
+|---|---|
+| Avanço real % | `Σ(peso × percentual_concluido) / Σ(peso)`. Peso negativo = 0; `Σ(peso) = 0` = média simples; sem etapas = 0. **Mesma função** do dashboard do cliente. |
+| Fração planejada da etapa | Linear entre `data_inicio_prevista` e `data_fim_prevista`: hoje < início = 0; hoje ≥ fim = 1; entre os dois = `(hoje − início) / (fim − início)` em dias. Etapa sem as duas datas previstas fica **fora** do planejado. |
+| Avanço planejado % | `Σ(peso × fração) / Σ(peso) × 100`, só com as etapas que têm as duas datas (mesma regra de peso do real). Nenhuma etapa com datas = 0. |
+| SPI | `avanço real / avanço planejado`; `null` se o planejado = 0. |
+| Valor agregado (EV) | `avanço real / 100 × valor_contratado`. |
+| Custo real (AC) | Soma de `financeiro_lancamentos.valor` da obra. |
+| CPI | `EV / AC`; `null` se AC = 0. |
+| Valor medido | Soma de `valor_total` das medições `approved` + `invoice_issued` (o mesmo "medido" do cliente). |
+| Valor a medir | `valor_contratado − valor medido` (pode ser negativo). |
+| Margem realizada (R$) | `valor medido − custo real` (pode ser negativa). |
+| Margem % | `margem / valor medido × 100`; `null` se medido = 0. |
+| Dias restantes | `data_previsao_termino − hoje` (negativo = passou da data; `null` sem previsão). |
+| Atraso (dias) | `hoje − data_previsao_termino` se a previsão já passou e a obra não está `Concluida`; senão 0. |
+| Desvio projetado (dias) | Ritmo constante: `dias decorridos desde data_inicio / (avanço real / 100) − (previsão − início)`, arredondado para dia inteiro e limitado a ±36500. Positivo = termina depois da previsão. `null` sem início/previsão, com avanço real 0, obra que ainda não começou ou previsão ≤ início. |
+| Etapa atrasada | Status diferente de `concluida`, `percentualConcluido < 100` e `data_fim_prevista < hoje`. |
+
+Limitação conhecida: o avanço **real** considera todas as etapas e o **planejado** só as que têm datas. Com etapas sem datas
+os dois ficam em bases diferentes e o SPI engana; por isso a resposta traz `etapasSemDatas` e um aviso em `avisos`.
+
+### 1. Dashboard admin da obra
+**GET** `/obras/{obraId}/dashboard-admin`
+
+Ordem: 401 → 403 (Client) → 404 (obra inexistente) → `EnsureAccessAsync` (403) → consultas presas a `obra_id`.
+Uma ida ao banco (5 consultas agregadas, todas com `WHERE obra_id = @ObraId`).
+
+**Response (200)** (`DashboardAdminResponse`, valores do cenário de teste):
+```json
+{
+  "obra": { "id": "770e8400-e29b-41d4-a716-446655440000", "nome": "Residencial Aurora", "dataInicio": "2026-01-10",
+            "dataPrevisaoTermino": "2026-12-31", "status": "EmAndamento" },
+  "valores": { "valorContratado": 100000.00, "valorMedido": 50000.00, "valorAMedir": 50000.00, "custoReal": 30000.00,
+               "valorAgregado": 70000.00, "margemReais": 20000.00, "margemPercentual": 40.0 },
+  "indicadores": { "avancoReal": 70.0, "avancoPlanejado": 50.0, "spi": 1.40, "cpi": 2.33, "etapasSemDatas": 0 },
+  "prazo": { "dataInicio": "2026-01-10", "dataPrevisaoTermino": "2026-12-31", "diasRestantes": 72, "atrasoDias": 0,
+             "desvioProjetadoDias": 49 },
+  "custoPorCategoria": [
+    { "categoria": "MaoDeObra", "valor": 15000.00 },
+    { "categoria": "Material", "valor": 10000.00 },
+    { "categoria": "Equipamento", "valor": 5000.00 }
+  ],
+  "serieMensal": [
+    { "competencia": "2026-07-01", "custoReal": 25000.00, "valorMedido": 0.00, "custoRealAcumulado": 25000.00, "valorMedidoAcumulado": 0.00 },
+    { "competencia": "2026-08-01", "custoReal": 0.00, "valorMedido": 30000.00, "custoRealAcumulado": 25000.00, "valorMedidoAcumulado": 30000.00 },
+    { "competencia": "2026-09-01", "custoReal": 0.00, "valorMedido": 0.00, "custoRealAcumulado": 25000.00, "valorMedidoAcumulado": 30000.00 },
+    { "competencia": "2026-10-01", "custoReal": 5000.00, "valorMedido": 20000.00, "custoRealAcumulado": 30000.00, "valorMedidoAcumulado": 50000.00 }
+  ],
+  "etapas": [
+    { "etapaId": "aa0e8400-e29b-41d4-a716-446655440000", "nome": "Fundacao", "ordem": 1, "peso": 40.00, "status": "concluida",
+      "percentualConcluido": 100.00, "percentualPlanejado": 100.0,
+      "dataInicioPrevista": "2026-02-01", "dataFimPrevista": "2026-03-15", "dataInicioReal": "2026-02-03", "dataFimReal": "2026-03-20",
+      "atrasada": false }
+  ],
+  "formulasProvisorias": true,
+  "rotuloFormulas": "Fórmulas provisórias: SPI, CPI e margem ainda não foram confirmados com o engenheiro.",
+  "avisos": [],
+  "geradoEm": "2026-10-20T15:00:00+00:00"
+}
+```
+
+| Campo | Regra |
+|---|---|
+| `obra.status` | `EmAndamento`, `Concluida` ou `Pausada`. |
+| `valores.*` | Ver a tabela de fórmulas. `margemPercentual` é `null` sem medição. |
+| `indicadores.spi` / `cpi` | `null` quando o denominador é 0 (planejado = 0 / custo real = 0). A tela mostra "n/d", nunca 0. |
+| `indicadores.etapasSemDatas` | Etapas fora do avanço planejado por falta de data prevista. Se > 0, `avisos` traz um texto para exibir. |
+| `custoPorCategoria` | **Sempre as três**, nesta ordem (`MaoDeObra`, `Material`, `Equipamento`), com 0 se não houver custo. PascalCase, como no módulo Financeiro. |
+| `serieMensal` | Ordenada; um ponto por mês entre o primeiro e o último mês com dado (custo **ou** medição), **meses vazios = 0**; acumulados correm desde o primeiro mês. `competencia` = dia 1. Custo agrupa por `mes_competencia`; medido por `competencia` da medição. Intervalo maior que 240 meses (datas absurdas): só os meses com dado. Sem dado nenhum = `[]`. |
+| `etapas` | Ordenadas por `ordem`. `percentualPlanejado` (hoje, 1 casa) é `null` sem as duas datas previstas. `peso` é interno (só admin). `status`: `nao_iniciada`, `em_andamento`, `concluida`. |
+| `formulasProvisorias` / `rotuloFormulas` | `true` / texto enquanto as fórmulas não forem confirmadas. |
+| `geradoEm` | Instante UTC da geração. |
+
+**Obra sem etapas, lançamentos ou medições:** 200 com zeros, indicadores `null`, `etapas: []`, `serieMensal: []` e as três categorias zeradas
+(nunca divisão por zero, nunca 500).
+
+**Erros:** 401 sem token, 403 Client (qualquer obra, existente ou não), 404 obra inexistente (Admin/Master).
+
+### 2. Comparativo entre obras
+**GET** `/dashboard/comparativo?status=&busca=`
+
+Todas as obras visíveis ao Admin/Master. Não tem `obraId` na rota: o acesso é só pela política `AdminOrMaster`
+(`ObraAccessService.EnsureAccessAsync` hoje libera **toda** obra a Admin e Master; se um dia existir restrição por obra para
+admin, este filtro deve entrar no SQL do repositório). Não é lista paginada: devolve até 200 obras e `truncado`.
+
+| Parâmetro | Regra |
+|---|---|
+| `status` | Opcional: `em_andamento`, `concluida` ou `pausada` (snake_case, como no request das outras rotas). Outro valor = **400** `errors.status`. Filtro no SQL. |
+| `busca` | Opcional, ≤ 150 caracteres (depois do trim; mais = **400** `errors.busca`). Texto literal no nome da obra (`ILIKE ... ESCAPE '\'`; `\`, `%` e `_` valem como texto). Em branco = sem filtro. |
+
+Sem N+1: uma consulta para as obras (filtradas, `ORDER BY nome, id`, `LIMIT 201`) e uma consulta agregada por bloco para todas as
+obras da lista (etapas, lançamentos, medições), com montagem em memória.
+
+**Response (200)** (`ComparativoResponse`):
+```json
+{
+  "items": [
+    { "obraId": "770e8400-e29b-41d4-a716-446655440000", "nome": "Residencial Aurora", "status": "EmAndamento",
+      "valorContratado": 100000.00, "valorMedido": 50000.00, "custoReal": 30000.00, "margemPercentual": 40.0,
+      "avancoReal": 70.0, "avancoPlanejado": 50.0, "spi": 1.40, "cpi": 2.33, "diasRestantes": 72 }
+  ],
+  "truncado": false,
+  "limite": 200,
+  "formulasProvisorias": true,
+  "rotuloFormulas": "Fórmulas provisórias: SPI, CPI e margem ainda não foram confirmados com o engenheiro.",
+  "geradoEm": "2026-10-20T15:00:00+00:00"
+}
+```
+
+`items` ordenado por `nome`. `margemPercentual`, `spi`, `cpi` e `diasRestantes` podem ser `null` (mesmas regras do dashboard).
+`truncado: true` = havia mais de 200 obras; as 200 primeiras por nome voltam (refine por `status`/`busca`).
+
+**Erros:** 401 sem token, 403 Client (antes de validar a query), 400 `status`/`busca` inválidos.
 
 ---
 

@@ -1,3 +1,4 @@
+using KhazObras.Application.Dtos.Dashboard;
 using KhazObras.Application.Dtos.Notificacoes;
 using KhazObras.Application.Dtos.Administracao;
 using KhazObras.Application.Dtos.Auditoria;
@@ -58,6 +59,8 @@ builder.Services.AddScoped<ContratoService>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IDashboardClienteRepository, DashboardClienteRepository>();
 builder.Services.AddScoped<DashboardClienteService>();
+builder.Services.AddScoped<IDashboardAdminRepository, DashboardAdminRepository>();
+builder.Services.AddScoped<DashboardAdminService>();
 builder.Services.AddScoped<IFinanceiroLancamentoRepository, FinanceiroLancamentoRepository>();
 builder.Services.AddScoped<FinanceiroService>();
 builder.Services.AddScoped<IRelatorioFotograficoRepository, RelatorioFotograficoRepository>();
@@ -656,6 +659,74 @@ app.MapGet("/obras/{obraId:guid}/dashboard", async (Guid obraId, DashboardClient
 .RequireAuthorization()
 .WithName("GetDashboardCliente")
 .WithDescription("Dashboard da obra para o cliente: avanço físico, prazo, valores contratado/medido, avanço por etapa e medido por mês (DTO único, sem custo real nem margem)");
+
+// Dashboard ADMIN da obra: custo real, margem, SPI e CPI. Rota e DTO separados do dashboard do cliente (regra 7 do CLAUDE.md):
+// so Admin/Master (AdminOrMaster); Client = 403, sem token = 401. Ordem: obra 404 -> acesso 403 -> consultas presas a obra_id.
+app.MapGet("/obras/{obraId:guid}/dashboard-admin", async (Guid obraId, DashboardAdminService dashboardService, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var dashboard = await dashboardService.GetObraAsync(obraId, cancellationToken);
+    return dashboard is null ? Results.NotFound() : Results.Ok(dashboard);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetDashboardAdmin")
+.WithTags("Dashboard admin")
+.WithSummary("Dashboard admin da obra")
+.WithDescription("Indicadores internos da obra (custo real, margem, avanço real x planejado, SPI, CPI, prazo, custo por categoria, série mensal e etapas). FÓRMULAS PROVISÓRIAS (formulasProvisorias: true). Somente Admin/Master; cliente recebe 403. Obra inexistente = 404")
+.Produces<DashboardAdminResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+// Comparativo entre obras: sem obraId na rota, o acesso e so pela politica AdminOrMaster (ObraAccessService hoje libera
+// toda obra a Admin/Master). Filtros no SQL; teto de obras com `truncado`.
+app.MapGet("/dashboard/comparativo", async (string? status, string? busca, DashboardAdminService dashboardService, CancellationToken cancellationToken) =>
+{
+    var errors = new Dictionary<string, string[]>();
+
+    KhazObras.Domain.Enums.ObraStatus? statusFiltro = null;
+    if (!string.IsNullOrWhiteSpace(status))
+    {
+        if (DashboardAdminService.TryParseStatus(status, out var parsed))
+        {
+            statusFiltro = parsed;
+        }
+        else
+        {
+            errors["status"] = ["O status deve ser em_andamento, concluida ou pausada."];
+        }
+    }
+
+    if (busca is not null && busca.Trim().Length > DashboardAdminService.BuscaMaxima)
+    {
+        errors["busca"] = ["A busca aceita no maximo 150 caracteres."];
+    }
+
+    if (errors.Count > 0)
+    {
+        return Results.ValidationProblem(errors);
+    }
+
+    return Results.Ok(await dashboardService.GetComparativoAsync(statusFiltro, busca, cancellationToken));
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetDashboardComparativo")
+.WithTags("Dashboard admin")
+.WithSummary("Comparativo entre obras")
+.WithDescription("Uma linha por obra (valores, custo real, margem %, avanço real x planejado, SPI, CPI, dias restantes), ordenada por nome. Filtros opcionais: status (em_andamento, concluida, pausada; outro valor = 400) e busca (nome, texto literal, até 150). Até 200 obras; acima disso truncado = true. FÓRMULAS PROVISÓRIAS. Somente Admin/Master")
+.Produces<ComparativoResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem();
 
 app.MapGet("/contratos/{id:guid}", async (Guid id, ContratoService contratoService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {

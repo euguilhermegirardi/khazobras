@@ -7,6 +7,10 @@ const API = 'http://localhost:5285';
 const OBRA = 'a1';
 const BASE = `/obras/${OBRA}/prestadores`;
 
+const dashboardAdmin = JSON.parse(readFileSync(new URL('./mocks/dashboard-admin.json', import.meta.url), 'utf8')) as {
+  'GET /obras/*/dashboard-admin': unknown;
+};
+
 interface Prestador {
   id: string;
   obraId: string;
@@ -108,6 +112,10 @@ async function mockApi(page: Page) {
       if (!lista.some((p) => p.id === alvo)) return route.fulfill({ status: 404, json: {} });
       lista = lista.filter((p) => p.id !== alvo);
       return route.fulfill({ status: 204 });
+    }
+    // A página inicial da obra (admin) agora é o dashboard; o teste passa por ela antes de abrir o menu.
+    if (metodo === 'GET' && url.pathname === `/obras/${OBRA}/dashboard-admin`) {
+      return route.fulfill({ json: dashboardAdmin['GET /obras/*/dashboard-admin'] });
     }
     chamadas.semMock.push(`${metodo} ${url.pathname}`);
     return route.fulfill({ status: 501, json: { message: `sem mock: ${metodo} ${url.pathname}` } });
