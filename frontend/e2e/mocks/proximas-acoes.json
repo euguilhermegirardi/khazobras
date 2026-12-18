@@ -1,0 +1,110 @@
+{
+  "GET /obras/a1/proximas-acoes": [
+    {
+      "id": "60000000-0000-0000-0000-000000000001",
+      "obraId": "a1",
+      "descricao": "Pedir cimento para a laje do 2º andar",
+      "responsavel": "Fornecedor Silva",
+      "prazo": "2026-12-10",
+      "status": "EmAndamento",
+      "atrasada": true,
+      "createdAt": "2026-12-01T12:00:00Z",
+      "updatedAt": "2026-12-01T12:00:00Z"
+    },
+    {
+      "id": "60000000-0000-0000-0000-000000000002",
+      "obraId": "a1",
+      "descricao": "Cobrar a entrega das esquadrias de alumínio",
+      "responsavel": "Serralheria Horizonte",
+      "prazo": "2026-12-12",
+      "status": "Pendente",
+      "atrasada": true,
+      "createdAt": "2026-12-02T12:00:00Z",
+      "updatedAt": "2026-12-02T12:00:00Z"
+    },
+    {
+      "id": "60000000-0000-0000-0000-000000000003",
+      "obraId": "a1",
+      "descricao": "Agendar a concretagem da laje",
+      "responsavel": "Equipe de estrutura",
+      "prazo": "2027-01-15",
+      "status": "EmAndamento",
+      "atrasada": false,
+      "createdAt": "2026-12-03T12:00:00Z",
+      "updatedAt": "2026-12-03T12:00:00Z"
+    },
+    {
+      "id": "60000000-0000-0000-0000-000000000004",
+      "obraId": "a1",
+      "descricao": "Aprovar a medição de dezembro com o cliente",
+      "responsavel": "Engenheiro responsável",
+      "prazo": "2027-01-05",
+      "status": "Pendente",
+      "atrasada": false,
+      "createdAt": "2026-12-04T12:00:00Z",
+      "updatedAt": "2026-12-04T12:00:00Z"
+    },
+    {
+      "id": "60000000-0000-0000-0000-000000000005",
+      "obraId": "a1",
+      "descricao": "Revisar o projeto hidráulico",
+      "responsavel": null,
+      "prazo": null,
+      "status": "Pendente",
+      "atrasada": false,
+      "createdAt": "2026-12-05T12:00:00Z",
+      "updatedAt": "2026-12-05T12:00:00Z"
+    },
+    {
+      "id": "60000000-0000-0000-0000-000000000006",
+      "obraId": "a1",
+      "descricao": "Definir o acabamento do banheiro social junto com a arquiteta, comparando as três opções de revestimento e o prazo de entrega de cada fornecedor antes de fechar o pedido",
+      "responsavel": "Arquiteta Marina Albuquerque de Souza e equipe de compras",
+      "prazo": "2027-02-10",
+      "status": "Pendente",
+      "atrasada": false,
+      "createdAt": "2026-12-06T12:00:00Z",
+      "updatedAt": "2026-12-06T12:00:00Z"
+    },
+    {
+      "id": "60000000-0000-0000-0000-000000000007",
+      "obraId": "a1",
+      "descricao": "Contratar o eletricista",
+      "responsavel": "Obra",
+      "prazo": "2026-12-05",
+      "status": "Concluida",
+      "atrasada": false,
+      "createdAt": "2026-11-28T12:00:00Z",
+      "updatedAt": "2026-12-05T12:00:00Z"
+    }
+  ],
+  "POST /obras/a1/proximas-acoes": {
+    "status": 201,
+    "body": {
+      "id": "60000000-0000-0000-0000-0000000000aa",
+      "obraId": "a1",
+      "descricao": "Nova ação",
+      "responsavel": null,
+      "prazo": null,
+      "status": "Pendente",
+      "atrasada": false,
+      "createdAt": "2026-12-18T12:00:00Z",
+      "updatedAt": "2026-12-18T12:00:00Z"
+    }
+  },
+  "PUT /obras/a1/proximas-acoes/*": {
+    "id": "60000000-0000-0000-0000-000000000001",
+    "obraId": "a1",
+    "descricao": "Pedir cimento para a laje do 2º andar",
+    "responsavel": "Fornecedor Silva",
+    "prazo": "2026-12-10",
+    "status": "Concluida",
+    "atrasada": false,
+    "createdAt": "2026-12-01T12:00:00Z",
+    "updatedAt": "2026-12-18T12:00:00Z"
+  },
+  "DELETE /obras/a1/proximas-acoes/*": {
+    "status": 204,
+    "body": null
+  }
+}

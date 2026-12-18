@@ -24,6 +24,7 @@ import { ObraHubPage } from '@/modules/obras/pages/ObraHubPage';
 import { PipelinePage } from '@/modules/pipeline/pages/PipelinePage';
 import { PrestadoresPage } from '@/modules/prestadores/pages/PrestadoresPage';
 import { ProjetosPage } from '@/modules/projetos/pages/ProjetosPage';
+import { ProximasAcoesPage } from '@/modules/proximas-acoes/pages/ProximasAcoesPage';
 import { ProjetosAdminPage } from '@/modules/projetos-admin/pages/ProjetosAdminPage';
 import { RelatorioFotograficoPage } from '@/modules/relatorio-fotografico/pages/RelatorioFotograficoPage';
 import { RelatorioFotograficoDetalheAdminPage } from '@/modules/relatorio-fotografico-admin/pages/RelatorioFotograficoDetalheAdminPage';
@@ -95,6 +96,7 @@ export const AppRoutes = () => {
             }
           />
           <Route path="/admin/obras/:obraId" element={<AdminObraDashboardPage />} />
+          <Route path="/admin/obras/:obraId/proximas-acoes" element={<ProximasAcoesPage />} />
           <Route path="/admin/obras/:obraId/gantt" element={<GanttEditavelPage />} />
           <Route path="/admin/obras/:obraId/medicoes" element={<MedicoesAdminPage />} />
           <Route path="/admin/obras/:obraId/medicoes/:medicaoId" element={<MedicaoAdminDetalhePage />} />
