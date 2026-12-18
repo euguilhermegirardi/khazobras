@@ -599,6 +599,14 @@ curl -X GET "http://localhost:5285/dashboard/comparativo?status=em_andamento&bus
 
 `status`: `em_andamento`, `concluida` ou `pausada` (outro valor = 400). `busca`: texto literal no nome (até 150 caracteres).
 
+### Curva S da obra (só Admin/Master; sem parâmetros; real estimado, fórmulas provisórias)
+```bash
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/curva-s \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+Série mensal (dia 1 de cada mês + ponto de hoje, até 120 pontos). `real` é `null` depois de hoje. Obra sem etapas = 200 com `pontos: []`.
+
 ---
 
 ## 15. Notificações

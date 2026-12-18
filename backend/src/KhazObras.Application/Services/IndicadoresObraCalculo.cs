@@ -56,24 +56,32 @@ public static class IndicadoresObraCalculo
     /// <summary>Limite do desvio projetado em dias (cerca de 100 anos), para nao estourar com avanco minusculo.</summary>
     private const int LimiteDesvioDias = 36500;
 
-    private static decimal Peso(Etapa etapa) => Math.Max(etapa.PercentualPeso, 0m);
+    /// <summary>Peso valido da etapa: negativo conta 0.</summary>
+    public static decimal Peso(Etapa etapa) => Math.Max(etapa.PercentualPeso, 0m);
+
+    /// <summary>
+    /// UNICA media ponderada por peso (usada pelo avanco real, pelo planejado e pela Curva S): soma(peso x valor) / soma(peso);
+    /// se a soma dos pesos for 0 cai na media simples; sem itens = 0. O peso ja deve vir sem negativos (<see cref="Peso"/>).
+    /// </summary>
+    public static decimal MediaPonderada(IReadOnlyCollection<(decimal Peso, decimal Valor)> itens)
+    {
+        if (itens.Count == 0)
+        {
+            return 0m;
+        }
+
+        var somaPesos = itens.Sum(x => x.Peso);
+        return somaPesos > 0m
+            ? itens.Sum(x => x.Peso * x.Valor) / somaPesos
+            : itens.Sum(x => x.Valor) / itens.Count;
+    }
 
     /// <summary>
     /// PROVISORIA (mesma regra do dashboard do cliente, que delega para ca): avanco real % = soma(peso x % concluido) / soma(peso).
     /// Peso negativo conta 0; se a soma dos pesos for 0 cai na media simples; sem etapas = 0. Sem arredondar.
     /// </summary>
-    public static decimal AvancoRealBruto(IReadOnlyCollection<Etapa> etapas)
-    {
-        if (etapas.Count == 0)
-        {
-            return 0m;
-        }
-
-        var somaPesos = etapas.Sum(e => Peso(e));
-        return somaPesos > 0m
-            ? etapas.Sum(e => e.PercentualConcluido * Peso(e)) / somaPesos
-            : etapas.Sum(e => e.PercentualConcluido) / etapas.Count;
-    }
+    public static decimal AvancoRealBruto(IReadOnlyCollection<Etapa> etapas) =>
+        MediaPonderada(etapas.Select(e => (Peso(e), e.PercentualConcluido)).ToList());
 
     /// <summary>
     /// PROVISORIA: fracao planejada (0..1) da etapa hoje, linear entre inicio e fim previstos. Antes do inicio = 0;
@@ -124,12 +132,7 @@ public static class IndicadoresObraCalculo
             return (0m, semDatas);
         }
 
-        var somaPesos = comDatas.Sum(x => x.Peso);
-        var media = somaPesos > 0m
-            ? comDatas.Sum(x => x.Peso * x.Percentual) / somaPesos
-            : comDatas.Sum(x => x.Percentual) / comDatas.Count;
-
-        return (media, semDatas);
+        return (MediaPonderada(comDatas), semDatas);
     }
 
     /// <summary>PROVISORIA: SPI = avanco real / avanco planejado; null se o planejado for 0.</summary>
