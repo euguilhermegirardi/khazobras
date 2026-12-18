@@ -28,6 +28,7 @@
 12. [Módulo Fornecedores](#módulo-fornecedores)
 13. [Módulo Prestadores](#módulo-prestadores)
 14. [Módulo Estoque](#módulo-estoque)
+    - 14b. [Módulo Próximas ações](#módulo-próximas-ações)
 15. [Módulo Pipeline](#módulo-pipeline)
 16. [Módulo Notificações](#módulo-notificações)
 16b. [Módulo Administração](#módulo-administração) (empresa e equipe; troca da própria senha em [Usuários](#módulo-usuários))
@@ -1614,6 +1615,88 @@ existe?) → grava. **200** (DTO). **Erros:** 400, 401, 403, **404**. Auditoria:
 token inexistente), 403, **404** (obra, item inexistente ou de outra obra; antes do corpo), **409** (`Saldo insuficiente: a saída é
 maior que a quantidade em estoque.` ou entrada que passa do limite do saldo). Auditoria: `estoque_movimentacao_registrada` (entidade
 `estoque_movimentacao`, id da movimentação; `detalhes` só com `{ tipo, quantidade }`, sem nome do item).
+
+---
+
+## Módulo Próximas ações
+
+Lista de ações a fazer **por obra**, com responsável, prazo e status (SPEC §6 item 3; tabela Ação | Responsável | Prazo | Status do
+protótipo). Todas as rotas são aninhadas em `/obras/{obraId}/proximas-acoes`. **Uso interno:** exigem `AdminOrMaster` (sem token = 401;
+Client = 403 sem corpo); **nenhuma rota de cliente expõe próximas ações**. **Script SQL novo: `database/schema/011_proximas_acoes.sql`**
+(tabela `proximas_acoes`; aplicar com `psql -d khazobras_db -f database/schema/011_proximas_acoes.sql` antes de usar).
+
+**Ordem de checagens em todas as rotas**: obra inexistente **404** → `ObraAccessService.EnsureAccessAsync` (negado = **403**,
+`Results.Forbid()`) → parâmetros da query (**400**, só na listagem) ou ação lida/gravada com `AND obra_id = @ObraId` (ação de **outra
+obra = 404**, nada muda) → corpo (**400**, depois do 404 da ação nas rotas por id) → grava. Não há máquina de estados, então não há 409.
+
+**DTO (`ProximaAcaoResponse`):**
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "obraId": "0b1c2d3e-0000-4000-8000-000000000001",
+  "descricao": "Pedir cimento para a laje do 2º andar",
+  "responsavel": "Fornecedor Silva",
+  "prazo": "2026-12-20",
+  "status": "EmAndamento",
+  "atrasada": true,
+  "createdAt": "2026-12-16T10:00:00Z",
+  "updatedAt": "2026-12-16T10:00:00Z"
+}
+```
+`responsavel` e `prazo` podem ser `null`. `status` na resposta em PascalCase (`Pendente`, `EmAndamento`, `Concluida`); no **request**
+(corpo e filtro) em snake_case (`pendente`, `em_andamento`, `concluida`; aparado e sem diferenciar caixa).
+
+**Decisões onde o SPEC é omisso:**
+- **`atrasada`** não é coluna: é calculada no serviço a cada resposta = `prazo` anterior a **hoje em São Paulo** (UTC-3 fixo, o mesmo
+  "hoje" do dashboard do cliente) **e** status diferente de `Concluida`. Prazo igual a hoje **não** está atrasado; sem prazo nunca está
+  atrasada. Concluir uma ação vencida tira a marca.
+- **Responsável é texto livre** (até 120): pode ser prestador, fornecedor, equipe ou pessoa; sem FK para usuário ou prestador.
+- **Status** sem máquina de estados: qualquer status pode virar qualquer outro em qualquer direção (reabrir uma concluída é permitido).
+- **Remoção** definitiva (nenhuma tabela referencia ações), auditada.
+- **Sem notificação** ao cliente e **sem histórico** de mudanças de status/prazo (só a auditoria de criar, atualizar e remover).
+
+**Regras de corpo (POST e PUT):** `descricao` obrigatória, aparada, até 300 caracteres; `responsavel` opcional, até 120; `prazo`
+opcional, `yyyy-MM-dd`, entre 2000-01-01 e 2100-12-31 (**prazo no passado é aceito**, p.ex. para registrar algo já vencido); caractere
+de controle (NUL, tab, quebra de linha) em texto = 400. `responsavel` só com espaços vira `null`. 400 vem como
+`{ "title", "status", "errors": { ... } }`; JSON quebrado ou tipo errado também é 400 (nunca 500). O `obraId`, o `id`, `atrasada` e
+datas de criação no corpo são ignorados.
+
+### 1. Listar ações da obra
+**GET** `/obras/{obraId}/proximas-acoes?busca=&status=` — Admin, Master
+
+**200** array de DTO (lista simples, **sem paginação**, **teto de 500**). Ordem: **concluídas por último**; dentro de cada grupo,
+`prazo` crescente com as **sem prazo no fim**; depois `createdAt` e `id`. `busca` (opcional, até 150 caracteres, sem caractere de
+controle): texto **literal** (`%` e `_` não são curingas), sem diferenciar caixa, contido em `descricao` ou `responsavel`, no SQL
+(`ILIKE ... ESCAPE '\'`); vazio equivale a omitido. `status` (opcional): `pendente`, `em_andamento` ou `concluida`; vazio = todos;
+outro valor = 400. **Erros:** 400 (só depois do acesso), 401, 403, **404** (obra).
+
+### 2. Obter ação
+**GET** `/obras/{obraId}/proximas-acoes/{id}` — Admin, Master. **200** (DTO). **Erros:** 401, 403, **404** (obra, ação inexistente ou de
+outra obra).
+
+### 3. Cadastrar ação
+**POST** `/obras/{obraId}/proximas-acoes` — Admin, Master
+
+```json
+{ "descricao": "Pedir cimento", "responsavel": "Fornecedor Silva", "prazo": "2026-12-20", "status": "pendente" }
+```
+Só `descricao` é obrigatória; `status` ausente = `pendente`. **201** (`Location: /obras/{obraId}/proximas-acoes/{id}`, corpo = DTO).
+**Erros:** 400, 401 (sem token **ou token de usuário que não existe mais**, conferido antes de gravar), 403, **404** (obra). Auditoria:
+`proxima_acao_criada` (entidade `proxima_acao`, só o id; sem `detalhes`).
+
+### 4. Atualizar ação (substituição completa)
+**PUT** `/obras/{obraId}/proximas-acoes/{id}` — Admin, Master
+
+```json
+{ "descricao": "Pedir cimento CP-II", "responsavel": null, "prazo": "2026-12-22", "status": "concluida" }
+```
+Substitui **todos** os campos: `responsavel` e `prazo` ausentes ou nulos **limpam** o campo; `status` é **obrigatório**. Ordem: obra 404 →
+acesso 403 → ação desta obra 404 → corpo 400 → 401 (usuário do token existe?) → grava. **200** (DTO). **Erros:** 400, 401, 403, **404**.
+Auditoria: `proxima_acao_atualizada`.
+
+### 5. Remover ação
+**DELETE** `/obras/{obraId}/proximas-acoes/{id}` — Admin, Master. **204** sem corpo. **Erros:** 401, 403, **404** (inclusive ao repetir a
+chamada ou ação de outra obra). Auditoria: `proxima_acao_removida`.
 
 ---
 

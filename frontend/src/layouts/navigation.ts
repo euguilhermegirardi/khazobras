@@ -12,6 +12,7 @@ import {
   History,
   LayoutDashboard,
   LayoutGrid,
+  ListChecks,
   type LucideIcon,
   Package,
   Ruler,
@@ -68,6 +69,7 @@ export const ADMIN_NAV: NavConfig = {
   hub: { label: 'Meus projetos', to: '/admin', icon: LayoutGrid, end: true },
   obra: [
     { label: 'Dashboard', to: '/admin/obras/:obraId', icon: LayoutDashboard, end: true },
+    { label: 'Próximas ações', to: '/admin/obras/:obraId/proximas-acoes', icon: ListChecks },
     { label: 'Gantt editável', to: '/admin/obras/:obraId/gantt', icon: ChartNoAxesGantt },
     { label: 'Medições', to: '/admin/obras/:obraId/medicoes', icon: Ruler },
     { label: 'Financeiro', to: '/admin/obras/:obraId/financeiro', icon: Wallet },

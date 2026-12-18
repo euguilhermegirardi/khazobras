@@ -6,6 +6,7 @@ using KhazObras.Application.Dtos.Fornecedores;
 using KhazObras.Application.Dtos.Prestadores;
 using KhazObras.Application.Dtos.Estoque;
 using KhazObras.Application.Dtos.Pipelines;
+using KhazObras.Application.Dtos.ProximasAcoes;
 using KhazObras.Application.Dtos.ProjetosDocumentos;
 using KhazObras.Application.Dtos.RelatoriosFotograficos;
 using KhazObras.Application.Dtos.RelatoriosMensais;
@@ -74,6 +75,8 @@ builder.Services.AddScoped<IPrestadorRepository, PrestadorRepository>();
 builder.Services.AddScoped<PrestadorService>();
 builder.Services.AddScoped<IEstoqueRepository, EstoqueRepository>();
 builder.Services.AddScoped<EstoqueService>();
+builder.Services.AddScoped<IProximaAcaoRepository, ProximaAcaoRepository>();
+builder.Services.AddScoped<ProximaAcaoService>();
 builder.Services.AddScoped<IPipelineRepository, PipelineRepository>();
 builder.Services.AddScoped<PipelineService>();
 builder.Services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
@@ -2443,6 +2446,201 @@ app.MapPost("/obras/{obraId:guid}/estoque/itens/{itemId:guid}/movimentacoes", as
 .ProducesValidationProblem()
 .Produces(StatusCodes.Status404NotFound)
 .Produces(StatusCodes.Status409Conflict);
+
+// Proximas acoes: por obra (SPEC secao 6 item 3). Todas as rotas aninhadas na obra, AdminOrMaster, e na ordem:
+// obra (404) -> ObraAccessService (403) -> parametros da query (400) / acao DESTA obra (404) -> corpo (400) -> escrita.
+// Nenhuma rota de cliente. Sem maquina de estados: qualquer status pode virar outro (sem 409).
+app.MapGet("/obras/{obraId:guid}/proximas-acoes", async (Guid obraId, string? busca, string? status, ProximaAcaoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var erros = new Dictionary<string, string[]>();
+    if (busca is not null && busca.Trim().Length > ProximaAcaoStatusRegras.BuscaMaxima)
+    {
+        erros["busca"] = [$"A busca aceita no maximo {ProximaAcaoStatusRegras.BuscaMaxima} caracteres."];
+    }
+    else if (busca is not null && busca.Any(char.IsControl))
+    {
+        erros["busca"] = ["A busca contem caracteres invalidos."];
+    }
+
+    if (!ProximaAcaoService.TryParseFiltroStatus(status, out var statusFiltro))
+    {
+        erros["status"] = ["O status deve ser pendente, em_andamento ou concluida."];
+    }
+
+    if (erros.Count > 0)
+    {
+        return Results.ValidationProblem(erros);
+    }
+
+    return Results.Ok(await service.GetByObraIdAsync(obraId, busca, statusFiltro, ct));
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetProximasAcoesByObra")
+.WithTags("ProximasAcoes")
+.WithSummary("Listar próximas ações da obra")
+.WithDescription("Array simples (sem paginação, até 500). Ordem: concluídas por último, depois prazo crescente (sem prazo no fim), depois criação. Filtros opcionais busca (descrição ou responsável, texto literal) e status (pendente|em_andamento|concluida). Obra inexistente = 404; sem acesso = 403. Somente Admin/Master")
+.Produces<IReadOnlyList<ProximaAcaoResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapGet("/obras/{obraId:guid}/proximas-acoes/{id:guid}", async (Guid obraId, Guid id, ProximaAcaoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var result = await service.GetByIdAsync(obraId, id, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetProximaAcaoById")
+.WithTags("ProximasAcoes")
+.WithSummary("Detalhar próxima ação")
+.WithDescription("Retorna uma ação da obra. Obra inexistente ou ação inexistente/de outra obra = 404; sem acesso = 403")
+.Produces<ProximaAcaoResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPost("/obras/{obraId:guid}/proximas-acoes", async (Guid obraId, CreateProximaAcaoRequest request, IValidator<CreateProximaAcaoRequest> validator, ProximaAcaoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(obraId, request, actorId, ct);
+    return result.Status switch
+    {
+        ProximaAcaoStatus.AtorInexistente => Results.Unauthorized(),
+        _ => Results.Created($"/obras/{obraId}/proximas-acoes/{result.Item!.Id}", result.Item)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("CreateProximaAcao")
+.WithTags("ProximasAcoes")
+.WithSummary("Cadastrar próxima ação na obra")
+.WithDescription("Descrição obrigatória (até 300); responsável (até 120), prazo (yyyy-MM-dd, 2000 a 2100) e status (padrão pendente) opcionais. Obra inexistente = 404; sem acesso = 403. Audita proxima_acao_criada. Token de usuário inexistente = 401")
+.Produces<ProximaAcaoResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPut("/obras/{obraId:guid}/proximas-acoes/{id:guid}", async (Guid obraId, Guid id, UpdateProximaAcaoRequest request, IValidator<UpdateProximaAcaoRequest> validator, ProximaAcaoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    // Acao (desta obra) 404 antes do corpo 400.
+    if (!await service.ExisteAsync(obraId, id, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateAsync(obraId, id, request, actorId, ct);
+    return result.Status switch
+    {
+        ProximaAcaoStatus.AtorInexistente => Results.Unauthorized(),
+        ProximaAcaoStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.Ok(result.Item)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdateProximaAcao")
+.WithTags("ProximasAcoes")
+.WithSummary("Atualizar próxima ação")
+.WithDescription("Substituição completa (status obrigatório; responsável e prazo ausentes limpam o campo). Obra inexistente ou ação inexistente/de outra obra = 404 (antes do corpo); sem acesso = 403. Audita proxima_acao_atualizada")
+.Produces<ProximaAcaoResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapDelete("/obras/{obraId:guid}/proximas-acoes/{id:guid}", async (Guid obraId, Guid id, ProximaAcaoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.DeleteAsync(obraId, id, actorId, ct);
+    return result.Status switch
+    {
+        ProximaAcaoStatus.AtorInexistente => Results.Unauthorized(),
+        ProximaAcaoStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeleteProximaAcao")
+.WithTags("ProximasAcoes")
+.WithSummary("Remover próxima ação")
+.WithDescription("Exclusão definitiva (nenhuma tabela referencia ações). Obra inexistente ou ação inexistente/de outra obra = 404; sem acesso = 403. Audita proxima_acao_removida")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound);
 
 // Pipeline (CRM de oportunidades): cadastro global (sem escopo de obra, entao sem ObraAccessService). Tudo AdminOrMaster.
 // Valor estimado e probabilidade sao internos: nenhuma rota de cliente expoe o pipeline.

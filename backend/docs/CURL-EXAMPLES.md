@@ -490,6 +490,47 @@ curl -X GET http://localhost:5285/obras/<OBRA_ID>/estoque/itens/<ITEM_ID>/movime
 
 ---
 
+## 13b. Próximas ações
+
+Requer o script `database/schema/011_proximas_acoes.sql` aplicado. Status no request em snake_case (`pendente`, `em_andamento`,
+`concluida`); na resposta em PascalCase. `atrasada` é calculada pela API (prazo < hoje em São Paulo e status diferente de concluída).
+
+### Cadastrar ação (só `descricao` é obrigatória; status padrão `pendente`)
+```bash
+curl -X POST http://localhost:5285/obras/<OBRA_ID>/proximas-acoes \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "descricao": "Pedir cimento", "responsavel": "Fornecedor Silva", "prazo": "2026-12-20" }' | jq .
+```
+
+### Listar ações da obra (busca e status opcionais; concluídas por último, depois prazo crescente)
+```bash
+curl -X GET "http://localhost:5285/obras/<OBRA_ID>/proximas-acoes?busca=cimento&status=pendente" \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Obter ação
+```bash
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/proximas-acoes/<ACAO_ID> \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+### Atualizar ação (substituição completa: status obrigatório; responsável e prazo ausentes limpam o campo)
+```bash
+curl -X PUT http://localhost:5285/obras/<OBRA_ID>/proximas-acoes/<ACAO_ID> \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{ "descricao": "Pedir cimento CP-II", "responsavel": "Fornecedor Silva", "prazo": "2026-12-22", "status": "concluida" }' | jq .
+```
+
+### Remover ação (definitivo, 204)
+```bash
+curl -X DELETE http://localhost:5285/obras/<OBRA_ID>/proximas-acoes/<ACAO_ID> \
+  -H "Authorization: Bearer $TOKEN"
+```
+
+---
+
 ## 14. Pipeline
 
 Etapas: `lead`, `contato`, `proposta`, `negociacao`, `ganho`, `perdido` (request em minúsculas; resposta em PascalCase).
