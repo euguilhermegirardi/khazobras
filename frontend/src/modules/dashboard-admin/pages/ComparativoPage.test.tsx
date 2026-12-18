@@ -127,6 +127,28 @@ describe('Comparativo - linhas', () => {
     expect(ruim[7]).toHaveClass('text-danger');
   });
 
+  it('margem negativa (prejuízo) sai em vermelho e margem positiva não', async () => {
+    await abrir(
+      comparativoApi(
+        comparativo({
+          items: [
+            comparativoObra({ nome: 'Obra Lucro', margemPercentual: 12.5 }),
+            comparativoObra({
+              obraId: '770e8400-e29b-41d4-a716-446655440008',
+              nome: 'Obra Prejuizo',
+              margemPercentual: -11,
+            }),
+          ],
+        }),
+      ),
+    );
+
+    const lucro = celulas(linhaDe('Obra Lucro'))[5];
+    const prejuizo = celulas(linhaDe('Obra Prejuizo'))[5];
+    expect(prejuizo).toHaveClass('text-danger');
+    expect(lucro).not.toHaveClass('text-danger');
+  });
+
   it('badge de status em português para os três status da API (PascalCase)', async () => {
     await abrir(
       comparativoApi(

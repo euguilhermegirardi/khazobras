@@ -5,7 +5,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import type { ComparativoObra } from '@/interfaces/dashboardAdmin';
 import { formatCurrency, formatPercent } from '@/utils/format';
 import { STATUS_BADGE, STATUS_LABEL } from '../constants';
-import { formatIndice, formatPercentualOuNd, indiceTone } from '../indicadores';
+import { formatIndice, formatPercentualOuNd, indiceTone, margemTone } from '../indicadores';
 
 interface ComparativoTabelaProps {
   obras: ComparativoObra[];
@@ -61,7 +61,12 @@ export const ComparativoTabela = ({ obras }: ComparativoTabelaProps) => (
           <TableCell className="text-right tabular-nums">{formatCurrency(obra.valorContratado)}</TableCell>
           <TableCell className="text-right tabular-nums">{formatCurrency(obra.valorMedido)}</TableCell>
           <TableCell className="text-right tabular-nums">{formatCurrency(obra.custoReal)}</TableCell>
-          <TableCell className="text-right tabular-nums">{formatPercentualOuNd(obra.margemPercentual)}</TableCell>
+          {/* O item do comparativo não traz `margemReais`: o sinal do percentual decide o tom (mesma regra do KPI). */}
+          <TableCell
+            className={`text-right tabular-nums ${TONE_CLASS[margemTone(obra.margemPercentual ?? 0, obra.margemPercentual)]}`}
+          >
+            {formatPercentualOuNd(obra.margemPercentual)}
+          </TableCell>
           <TableCell className={`text-right tabular-nums ${TONE_CLASS[indiceTone(obra.spi)]}`}>
             {formatIndice(obra.spi)}
           </TableCell>
