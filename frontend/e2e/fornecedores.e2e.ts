@@ -188,8 +188,12 @@ test('Master também acessa; o menu mostra Fornecedores antes de Gestão de usu�
   await page.goto('/admin/fornecedores');
   await expect(page.getByRole('heading', { level: 1, name: 'Fornecedores' })).toBeVisible();
   const nomes = await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link').allTextContents();
-  const i = nomes.map((n) => n.trim()).indexOf('Fornecedores');
-  expect(nomes.slice(i, i + 3).map((n) => n.trim())).toEqual(['Fornecedores', 'Gestão de usuários', 'Administração']);
+  // "Pipeline" entrou depois, entre Fornecedores e Gestão de usuários: vale a ordem relativa, não a vizinhança.
+  const rotulos = nomes.map((n) => n.trim());
+  const posicao = (rotulo: string) => rotulos.indexOf(rotulo);
+  expect(posicao('Fornecedores')).toBeGreaterThanOrEqual(0);
+  expect(posicao('Fornecedores')).toBeLessThan(posicao('Gestão de usuários'));
+  expect(posicao('Gestão de usuários')).toBeLessThan(posicao('Administração'));
 });
 
 test('Cliente é barrado em /admin/fornecedores sem nenhuma chamada à API; deslogado vai ao login', async ({ page }) => {

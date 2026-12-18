@@ -10,6 +10,7 @@ export const ID_ACAO_1 = '60000000-0000-0000-0000-000000000001';
 export const ID_ACAO_2 = '60000000-0000-0000-0000-000000000002';
 export const ID_ACAO_3 = '60000000-0000-0000-0000-000000000003';
 export const ID_ACAO_4 = '60000000-0000-0000-0000-000000000004';
+export const ID_ACAO_5 = '60000000-0000-0000-0000-000000000005';
 
 const STATUS_RESPOSTA = { pendente: 'Pendente', em_andamento: 'EmAndamento', concluida: 'Concluida' } as const;
 
