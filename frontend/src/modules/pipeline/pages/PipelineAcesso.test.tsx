@@ -111,7 +111,7 @@ describe('Pipeline - acesso por perfil', () => {
 
   it('na navegação do admin o item vem logo depois de Fornecedores, sem restrição de papel', () => {
     const indice = ADMIN_NAV.empresa.findIndex((i) => i.label === 'Pipeline');
-    expect(indice).toBe(1);
+    expect(indice).toBe(2);
     expect(ADMIN_NAV.empresa[indice]?.to).toBe('/admin/pipeline');
     expect(ADMIN_NAV.empresa[indice]?.roles).toBeUndefined();
     expect(ADMIN_NAV.empresa[indice - 1]?.label).toBe('Fornecedores');

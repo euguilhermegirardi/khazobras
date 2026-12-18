@@ -1,8 +1,5 @@
 import { Link } from 'react-router-dom';
 
-// O "← Minhas obras" de volta ao hub fica no AppShell (aparece em toda tela da obra).
-export const AdminObraDashboardPage = () => <h1 className="text-xl font-semibold">Dashboard (em construção)</h1>;
-
 export const ForbiddenPage = () => (
   <div className="p-6">
     <h1 className="text-xl font-semibold">Sem permissão</h1>

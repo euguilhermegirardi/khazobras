@@ -1,0 +1,254 @@
+{
+  "GET /obras": {
+    "totalItems": 2,
+    "pageIndex": 0,
+    "pageSize": 50,
+    "items": [
+      {
+        "id": "a1",
+        "nome": "Residencial Aurora",
+        "endereco": "Rua Exemplo, 100 — Vila Aurora-SP",
+        "status": "EmAndamento",
+        "valorContratado": 552055.0,
+        "dataInicio": "2025-07-01",
+        "dataPrevisaoTermino": "2026-12-31"
+      },
+      {
+        "id": "b2",
+        "nome": "Sobrado Bela Vista",
+        "endereco": "Rua Modelo, 7",
+        "status": "Pausada",
+        "valorContratado": 320000.0,
+        "dataInicio": "2026-01-10",
+        "dataPrevisaoTermino": "2027-03-30"
+      }
+    ]
+  },
+  "GET /obras/*/dashboard-admin": {
+    "obra": {
+      "id": "a1",
+      "nome": "Residencial Aurora",
+      "dataInicio": "2025-07-01",
+      "dataPrevisaoTermino": "2026-12-31",
+      "status": "EmAndamento"
+    },
+    "valores": {
+      "valorContratado": 552055.0,
+      "valorMedido": 322300.0,
+      "valorAMedir": 229755.0,
+      "custoReal": 258000.0,
+      "valorAgregado": 323000.0,
+      "margemReais": 64300.0,
+      "margemPercentual": 19.9
+    },
+    "indicadores": {
+      "avancoReal": 58.5,
+      "avancoPlanejado": 64.2,
+      "spi": 0.91,
+      "cpi": 1.25,
+      "etapasSemDatas": 1
+    },
+    "prazo": {
+      "dataInicio": "2025-07-01",
+      "dataPrevisaoTermino": "2026-12-31",
+      "diasRestantes": 14,
+      "atrasoDias": 0,
+      "desvioProjetadoDias": 62
+    },
+    "custoPorCategoria": [
+      { "categoria": "MaoDeObra", "valor": 118000.0 },
+      { "categoria": "Material", "valor": 112000.0 },
+      { "categoria": "Equipamento", "valor": 28000.0 }
+    ],
+    "serieMensal": [
+      {
+        "competencia": "2025-07-01",
+        "custoReal": 31000.0,
+        "valorMedido": 0.0,
+        "custoRealAcumulado": 31000.0,
+        "valorMedidoAcumulado": 0.0
+      },
+      {
+        "competencia": "2025-08-01",
+        "custoReal": 27500.0,
+        "valorMedido": 45000.0,
+        "custoRealAcumulado": 58500.0,
+        "valorMedidoAcumulado": 45000.0
+      },
+      {
+        "competencia": "2025-09-01",
+        "custoReal": 18200.0,
+        "valorMedido": 0.0,
+        "custoRealAcumulado": 76700.0,
+        "valorMedidoAcumulado": 45000.0
+      },
+      {
+        "competencia": "2025-10-01",
+        "custoReal": 22400.0,
+        "valorMedido": 52000.0,
+        "custoRealAcumulado": 99100.0,
+        "valorMedidoAcumulado": 97000.0
+      },
+      {
+        "competencia": "2025-11-01",
+        "custoReal": 15800.0,
+        "valorMedido": 0.0,
+        "custoRealAcumulado": 114900.0,
+        "valorMedidoAcumulado": 97000.0
+      },
+      {
+        "competencia": "2025-12-01",
+        "custoReal": 12100.0,
+        "valorMedido": 38300.0,
+        "custoRealAcumulado": 127000.0,
+        "valorMedidoAcumulado": 135300.0
+      },
+      {
+        "competencia": "2026-01-01",
+        "custoReal": 14000.0,
+        "valorMedido": 0.0,
+        "custoRealAcumulado": 141000.0,
+        "valorMedidoAcumulado": 135300.0
+      },
+      {
+        "competencia": "2026-02-01",
+        "custoReal": 20500.0,
+        "valorMedido": 60000.0,
+        "custoRealAcumulado": 161500.0,
+        "valorMedidoAcumulado": 195300.0
+      },
+      {
+        "competencia": "2026-03-01",
+        "custoReal": 24000.0,
+        "valorMedido": 0.0,
+        "custoRealAcumulado": 185500.0,
+        "valorMedidoAcumulado": 195300.0
+      },
+      {
+        "competencia": "2026-04-01",
+        "custoReal": 19500.0,
+        "valorMedido": 42000.0,
+        "custoRealAcumulado": 205000.0,
+        "valorMedidoAcumulado": 237300.0
+      },
+      {
+        "competencia": "2026-05-01",
+        "custoReal": 21000.0,
+        "valorMedido": 35000.0,
+        "custoRealAcumulado": 226000.0,
+        "valorMedidoAcumulado": 272300.0
+      },
+      {
+        "competencia": "2026-06-01",
+        "custoReal": 32000.0,
+        "valorMedido": 50000.0,
+        "custoRealAcumulado": 258000.0,
+        "valorMedidoAcumulado": 322300.0
+      }
+    ],
+    "etapas": [
+      {
+        "etapaId": "e1",
+        "nome": "Terraplenagem e Locação",
+        "ordem": 1,
+        "peso": 5.0,
+        "status": "concluida",
+        "percentualConcluido": 100.0,
+        "percentualPlanejado": 100.0,
+        "dataInicioPrevista": "2025-07-01",
+        "dataFimPrevista": "2025-08-15",
+        "dataInicioReal": "2025-07-03",
+        "dataFimReal": "2025-08-20",
+        "atrasada": false
+      },
+      {
+        "etapaId": "e2",
+        "nome": "Fundações",
+        "ordem": 2,
+        "peso": 15.0,
+        "status": "concluida",
+        "percentualConcluido": 100.0,
+        "percentualPlanejado": 100.0,
+        "dataInicioPrevista": "2025-08-16",
+        "dataFimPrevista": "2025-10-15",
+        "dataInicioReal": "2025-08-21",
+        "dataFimReal": "2025-10-30",
+        "atrasada": false
+      },
+      {
+        "etapaId": "e3",
+        "nome": "Estrutura (Lajes e Vigas)",
+        "ordem": 3,
+        "peso": 25.0,
+        "status": "concluida",
+        "percentualConcluido": 100.0,
+        "percentualPlanejado": 100.0,
+        "dataInicioPrevista": "2025-10-16",
+        "dataFimPrevista": "2026-02-28",
+        "dataInicioReal": "2025-11-03",
+        "dataFimReal": "2026-03-10",
+        "atrasada": false
+      },
+      {
+        "etapaId": "e4",
+        "nome": "Alvenaria de Vedação",
+        "ordem": 4,
+        "peso": 15.0,
+        "status": "em_andamento",
+        "percentualConcluido": 80.0,
+        "percentualPlanejado": 100.0,
+        "dataInicioPrevista": "2026-02-01",
+        "dataFimPrevista": "2026-06-30",
+        "dataInicioReal": "2026-02-10",
+        "dataFimReal": null,
+        "atrasada": true
+      },
+      {
+        "etapaId": "e5",
+        "nome": "Revestimento Interno e Externo (Reboco, Chapisco e Massa Corrida) das Áreas Comuns e Unidades Privativas",
+        "ordem": 5,
+        "peso": 15.0,
+        "status": "em_andamento",
+        "percentualConcluido": 20.0,
+        "percentualPlanejado": 35.5,
+        "dataInicioPrevista": "2026-05-01",
+        "dataFimPrevista": "2026-11-30",
+        "dataInicioReal": "2026-06-15",
+        "dataFimReal": null,
+        "atrasada": false
+      },
+      {
+        "etapaId": "e6",
+        "nome": "Cobertura (Telhado)",
+        "ordem": 6,
+        "peso": 10.0,
+        "status": "nao_iniciada",
+        "percentualConcluido": 0.0,
+        "percentualPlanejado": 0.0,
+        "dataInicioPrevista": "2026-12-01",
+        "dataFimPrevista": "2026-12-31",
+        "dataInicioReal": null,
+        "dataFimReal": null,
+        "atrasada": false
+      },
+      {
+        "etapaId": "e7",
+        "nome": "Impermeabilização",
+        "ordem": 7,
+        "peso": 5.0,
+        "status": "nao_iniciada",
+        "percentualConcluido": 0.0,
+        "percentualPlanejado": null,
+        "dataInicioPrevista": null,
+        "dataFimPrevista": null,
+        "dataInicioReal": null,
+        "dataFimReal": null,
+        "atrasada": false
+      }
+    ],
+    "formulasProvisorias": true,
+    "rotuloFormulas": "Fórmulas provisórias: SPI, CPI e margem ainda não foram confirmados com o engenheiro.",
+    "avisos": ["1 etapa sem datas previstas ficou fora do avanço planejado; o SPI pode não refletir a realidade."],
+    "geradoEm": "2026-12-17T15:00:00+00:00"
+  }
+}
