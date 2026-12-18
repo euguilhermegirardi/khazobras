@@ -49,7 +49,9 @@ export const ComparativoCard = () => {
         </CardTitle>
       </CardHeader>
       <CardContent className="flex flex-col gap-3">
-        {data && <AvisosIndicadores formulasProvisorias={data.formulasProvisorias} />}
+        {data && (
+          <AvisosIndicadores formulasProvisorias={data.formulasProvisorias} rotuloFormulas={data.rotuloFormulas} />
+        )}
         {data?.truncado && (
           <Alert variant="warning" role="status">
             <TriangleAlert aria-hidden />

@@ -67,6 +67,7 @@ export const DashboardAdminPage = () => {
       <div className="flex flex-col gap-3.5">
         <AvisosIndicadores
           formulasProvisorias={data.formulasProvisorias}
+          rotuloFormulas={data.rotuloFormulas}
           etapasSemDatas={data.indicadores.etapasSemDatas}
           avisos={data.avisos}
         />

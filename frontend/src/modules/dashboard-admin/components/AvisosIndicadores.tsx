@@ -4,6 +4,8 @@ import { AVISO_FORMULAS, AVISO_SEM_DATAS } from '../constants';
 
 interface AvisosIndicadoresProps {
   formulasProvisorias: boolean;
+  /** Texto do backend para as fórmulas provisórias; se nulo/vazio, usa o texto padrão. */
+  rotuloFormulas?: string | null;
   /** Etapas fora do avanço planejado por falta de datas (só o dashboard da obra). */
   etapasSemDatas?: number;
   /** Textos de aviso vindos do backend; se vazio, usa o texto padrão de etapas sem datas. */
@@ -11,12 +13,17 @@ interface AvisosIndicadoresProps {
 }
 
 /** Faixas discretas acima dos KPIs: fórmulas provisórias (info) e etapas sem datas (atenção). */
-export const AvisosIndicadores = ({ formulasProvisorias, etapasSemDatas = 0, avisos = [] }: AvisosIndicadoresProps) => (
+export const AvisosIndicadores = ({
+  formulasProvisorias,
+  rotuloFormulas = null,
+  etapasSemDatas = 0,
+  avisos = [],
+}: AvisosIndicadoresProps) => (
   <>
     {formulasProvisorias && (
       <Alert variant="info" role="status">
         <Info aria-hidden />
-        <AlertDescription>{AVISO_FORMULAS}</AlertDescription>
+        <AlertDescription>{rotuloFormulas?.trim() ? rotuloFormulas : AVISO_FORMULAS}</AlertDescription>
       </Alert>
     )}
     {etapasSemDatas > 0 && (
