@@ -880,6 +880,97 @@
       ]
     },
     {
+      "name": "Próximas ações",
+      "description": "Próximas ações por obra (Admin/Master; requer o script 011). Status no request em snake_case: pendente, em_andamento, concluida",
+      "item": [
+        {
+          "name": "CreateProximaAcao — Cadastrar Ação",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Pedir cimento\",\n  \"responsavel\": \"Fornecedor Silva\",\n  \"prazo\": \"2026-12-20\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/proximas-acoes",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "proximas-acoes"]
+            }
+          }
+        },
+        {
+          "name": "GetProximasAcoesByObra — Listar Ações",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/proximas-acoes?busca=cimento&status=pendente",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "proximas-acoes"],
+              "query": [
+                {
+                  "key": "busca",
+                  "value": "cimento"
+                },
+                {
+                  "key": "status",
+                  "value": "pendente"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GetProximaAcaoById — Obter Ação",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/proximas-acoes/{{proxima_acao_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "proximas-acoes", "{{proxima_acao_id}}"]
+            }
+          }
+        },
+        {
+          "name": "UpdateProximaAcao — Atualizar Ação (substituição completa)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Pedir cimento CP-II\",\n  \"responsavel\": \"Fornecedor Silva\",\n  \"prazo\": \"2026-12-22\",\n  \"status\": \"em_andamento\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/proximas-acoes/{{proxima_acao_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "proximas-acoes", "{{proxima_acao_id}}"]
+            }
+          }
+        },
+        {
+          "name": "DeleteProximaAcao — Remover Ação",
+          "request": {
+            "method": "DELETE",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/proximas-acoes/{{proxima_acao_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "proximas-acoes", "{{proxima_acao_id}}"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Pipeline",
       "description": "CRM de oportunidades (Admin/Master). Etapas: lead, contato, proposta, negociacao, ganho, perdido",
       "item": [
@@ -1156,6 +1247,11 @@
     },
     {
       "key": "estoque_id",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "proxima_acao_id",
       "value": "",
       "type": "string"
     },
