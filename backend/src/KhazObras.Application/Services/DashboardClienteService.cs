@@ -6,9 +6,6 @@ namespace KhazObras.Application.Services;
 
 public sealed class DashboardClienteService
 {
-    // America/Sao_Paulo sem horario de verao desde 2019: o "hoje" do cliente e a data UTC menos 3h.
-    private static readonly TimeSpan OffsetSaoPaulo = TimeSpan.FromHours(-3);
-
     private readonly IDashboardClienteRepository _repository;
     private readonly TimeProvider _timeProvider;
 
@@ -59,21 +56,9 @@ public sealed class DashboardClienteService
     /// Media do % concluido ponderada pelo peso (soma(pct x peso) / soma(peso)). Se a soma dos pesos for zero
     /// (todos 0/ausentes) cai na media simples; sem etapas = 0. Uma casa decimal.
     /// </summary>
-    public static decimal CalcularAvancoFisico(IReadOnlyCollection<Etapa> etapas)
-    {
-        if (etapas.Count == 0)
-        {
-            return 0m;
-        }
+    public static decimal CalcularAvancoFisico(IReadOnlyCollection<Etapa> etapas) =>
+        // Formula unica, compartilhada com o dashboard admin (IndicadoresObraCalculo); aqui so o arredondamento da borda.
+        Math.Round(IndicadoresObraCalculo.AvancoRealBruto(etapas), 1, MidpointRounding.AwayFromZero);
 
-        var somaPesos = etapas.Sum(e => Math.Max(e.PercentualPeso, 0m));
-        var media = somaPesos > 0m
-            ? etapas.Sum(e => e.PercentualConcluido * Math.Max(e.PercentualPeso, 0m)) / somaPesos
-            : etapas.Sum(e => e.PercentualConcluido) / etapas.Count;
-
-        return Math.Round(media, 1, MidpointRounding.AwayFromZero);
-    }
-
-    private DateOnly Hoje() =>
-        DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime.Add(OffsetSaoPaulo));
+    private DateOnly Hoje() => RelogioSaoPaulo.Hoje(_timeProvider);
 }

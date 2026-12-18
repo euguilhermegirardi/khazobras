@@ -179,7 +179,7 @@ test('Admin abre Fornecedores pelo menu, busca, cria, desativa e remove', async 
   await expect(page.getByRole('row').filter({ hasText: 'Vidraçaria Cristal' })).toHaveCount(0);
 });
 
-test('Master também acessa; o menu mostra Fornecedores antes de Gestão de usuários e Administração', async ({
+test('Master também acessa; o menu mostra Fornecedores, Pipeline e Gestão de usuários nessa ordem', async ({
   page,
 }) => {
   await mockApi(page);
@@ -189,7 +189,7 @@ test('Master também acessa; o menu mostra Fornecedores antes de Gestão de usu�
   await expect(page.getByRole('heading', { level: 1, name: 'Fornecedores' })).toBeVisible();
   const nomes = await page.getByRole('navigation', { name: 'Navegação principal' }).getByRole('link').allTextContents();
   const i = nomes.map((n) => n.trim()).indexOf('Fornecedores');
-  expect(nomes.slice(i, i + 3).map((n) => n.trim())).toEqual(['Fornecedores', 'Gestão de usuários', 'Administração']);
+  expect(nomes.slice(i, i + 3).map((n) => n.trim())).toEqual(['Fornecedores', 'Pipeline', 'Gestão de usuários']);
 });
 
 test('Cliente é barrado em /admin/fornecedores sem nenhuma chamada à API; deslogado vai ao login', async ({ page }) => {

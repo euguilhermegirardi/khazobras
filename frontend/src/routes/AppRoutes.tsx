@@ -8,6 +8,8 @@ import { ContratosPage } from '@/modules/contratos/pages/ContratosPage';
 import { ContratosAdminPage } from '@/modules/contratos-admin/pages/ContratosAdminPage';
 import { CronogramaPage } from '@/modules/cronograma/pages/CronogramaPage';
 import { DashboardClientePage } from '@/modules/dashboard/pages/DashboardClientePage';
+import { ComparativoPage } from '@/modules/dashboard-admin/pages/ComparativoPage';
+import { DashboardAdminPage } from '@/modules/dashboard-admin/pages/DashboardAdminPage';
 import { EstoquePage } from '@/modules/estoque/pages/EstoquePage';
 import { FornecedoresPage } from '@/modules/fornecedores/pages/FornecedoresPage';
 import { GanttEditavelPage } from '@/modules/etapas-admin/pages/GanttEditavelPage';
@@ -34,7 +36,7 @@ import { RelatorioAdminNovoPage } from '@/modules/relatorio-mensal-admin/pages/R
 import { RelatorioMensalPage } from '@/modules/relatorio-mensal/pages/RelatorioMensalPage';
 import { UsuariosAdminPage } from '@/modules/usuarios-admin/pages/UsuariosAdminPage';
 import { AdminLayout, ClientLayout } from '@/layouts/RoleLayouts';
-import { AdminObraDashboardPage, ForbiddenPage, NotFoundPage } from './pages';
+import { ForbiddenPage, NotFoundPage } from './pages';
 import { ProtectedRoute } from './ProtectedRoute';
 
 const RootRedirect = () => {
@@ -94,7 +96,7 @@ export const AppRoutes = () => {
               />
             }
           />
-          <Route path="/admin/obras/:obraId" element={<AdminObraDashboardPage />} />
+          <Route path="/admin/obras/:obraId" element={<DashboardAdminPage />} />
           <Route path="/admin/obras/:obraId/gantt" element={<GanttEditavelPage />} />
           <Route path="/admin/obras/:obraId/medicoes" element={<MedicoesAdminPage />} />
           <Route path="/admin/obras/:obraId/medicoes/:medicaoId" element={<MedicaoAdminDetalhePage />} />
@@ -115,6 +117,9 @@ export const AppRoutes = () => {
           <Route path="/admin/obras/:obraId/notificar-cliente" element={<NotificarClientePage />} />
           <Route path="/admin/obras/:obraId/estoque" element={<EstoquePage />} />
           <Route path="/admin/obras/:obraId/prestadores" element={<PrestadoresPage />} />
+
+          {/* Empresa (SPEC §6 item 2, Comparativo entre obras): Admin e Master. O backend exige AdminOrMaster. */}
+          <Route path="/admin/comparativo" element={<ComparativoPage />} />
 
           {/* Empresa (SPEC §6 item 15): Admin e Master. O backend exige AdminOrMaster. */}
           <Route path="/admin/fornecedores" element={<FornecedoresPage />} />

@@ -145,6 +145,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
     ]);
     expect(ADMIN_NAV.obra.every((i) => i.roles === undefined)).toBe(true);
     expect(ADMIN_NAV.empresa.map((i) => [i.label, i.to, i.roles])).toEqual([
+      ['Comparativo entre obras', '/admin/comparativo', undefined],
       ['Fornecedores', '/admin/fornecedores', undefined],
       ['Pipeline', '/admin/pipeline', undefined],
       [ITEM, '/admin/usuarios', ['Master']],

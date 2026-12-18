@@ -15,6 +15,7 @@ import {
   type LucideIcon,
   Package,
   Ruler,
+  Scale,
   Settings,
   Truck,
   Users,
@@ -78,10 +79,11 @@ export const ADMIN_NAV: NavConfig = {
     { label: 'Estoque', to: '/admin/obras/:obraId/estoque', icon: Package },
     { label: 'Prestadores', to: '/admin/obras/:obraId/prestadores', icon: HardHat },
   ],
-  // Ordem do SPEC §6: Fornecedores 15, Pipeline 18, Gestão de usuários 20, Administração 21, Histórico 22
+  // Ordem do SPEC §6: Comparativo entre obras (parte do item 2, Dashboard), Fornecedores 15, Pipeline 18, Gestão de usuários 20, Administração 21, Histórico 22
   // (Estoque 16 e Prestadores 17 ficam no bloco da obra).
   // Fornecedores, Pipeline e Administração são de Admin e Master; Gestão de usuários e Histórico, só do Master.
   empresa: [
+    { label: 'Comparativo entre obras', to: '/admin/comparativo', icon: Scale },
     { label: 'Fornecedores', to: '/admin/fornecedores', icon: Truck },
     { label: 'Pipeline', to: '/admin/pipeline', icon: Funnel },
     { label: 'Gestão de usuários', to: '/admin/usuarios', icon: Users, roles: MASTER_ROLES },
