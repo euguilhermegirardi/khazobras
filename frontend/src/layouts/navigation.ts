@@ -70,6 +70,7 @@ export const ADMIN_NAV: NavConfig = {
   obra: [
     { label: 'Dashboard', to: '/admin/obras/:obraId', icon: LayoutDashboard, end: true },
     { label: 'Próximas ações', to: '/admin/obras/:obraId/proximas-acoes', icon: ListChecks },
+    { label: 'Cronograma', to: '/admin/obras/:obraId/cronograma', icon: CalendarDays },
     { label: 'Gantt editável', to: '/admin/obras/:obraId/gantt', icon: ChartNoAxesGantt },
     { label: 'Medições', to: '/admin/obras/:obraId/medicoes', icon: Ruler },
     { label: 'Financeiro', to: '/admin/obras/:obraId/financeiro', icon: Wallet },

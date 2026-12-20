@@ -99,6 +99,7 @@ export const AppRoutes = () => {
           />
           <Route path="/admin/obras/:obraId" element={<DashboardAdminPage />} />
           <Route path="/admin/obras/:obraId/proximas-acoes" element={<ProximasAcoesPage />} />
+          <Route path="/admin/obras/:obraId/cronograma" element={<CronogramaPage mostrarCurvaS />} />
           <Route path="/admin/obras/:obraId/gantt" element={<GanttEditavelPage />} />
           <Route path="/admin/obras/:obraId/medicoes" element={<MedicoesAdminPage />} />
           <Route path="/admin/obras/:obraId/medicoes/:medicaoId" element={<MedicaoAdminDetalhePage />} />
