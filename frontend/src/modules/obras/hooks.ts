@@ -12,7 +12,7 @@ export const useObras = (pageIndex: number, pageSize: number) =>
 
 /**
  * Tudo que mostra dados da obra: o hub e o seletor (`['obras', ...]`), o comparativo (`['dashboard', ...]`) e todas as
- * telas da obra (`['obra', obraId, ...]`: detalhe, dashboards, KPIs, rentabilidade, curva S...). Valor contratado e
+ * telas da obra (`['obra', obraId, ...]`: detalhe e telas de indicadores da obra). Valor contratado e
  * status entram nas contas de várias delas.
  */
 const invalidarObras = (queryClient: QueryClient, obraId?: string) =>

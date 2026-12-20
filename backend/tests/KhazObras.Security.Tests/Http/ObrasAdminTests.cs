@@ -375,9 +375,37 @@ public sealed class ObrasAdminTests : IClassFixture<ApiFactory>
     {
         var c = await CriarCenarioAsync();
 
-        Assert.Equal(HttpStatusCode.BadRequest, await EnviarAsync(c, Pedido(c, HttpMethod.Put, $"/obras/{c.ObraAId}", UserRole.Admin)));
+        var request = Pedido(c, HttpMethod.Put, $"/obras/{c.ObraAId}", UserRole.Admin);
+        request.Content = new StringContent("", Encoding.UTF8, "application/json");
+
+        Assert.Equal(HttpStatusCode.BadRequest, await EnviarAsync(c, request));
 
         AssertNadaMudou(c);
+    }
+
+    [Fact]
+    public async Task Get_obras_do_admin_tem_ordem_estavel_com_o_mesmo_created_at()
+    {
+        var c = await CriarCenarioAsync();
+        var mesmoInstante = DateTime.UtcNow.AddHours(1);
+        var idsEsperados = new List<Guid> { Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid() };
+        foreach (var id in idsEsperados)
+        {
+            await c.Obras.CreateAsync(NovaObra(id, "Gemea", 1000m, mesmoInstante));
+        }
+
+        idsEsperados.Sort();
+        var recebidos = new List<Guid>();
+        for (var pagina = 0; pagina < 3; pagina++)
+        {
+            using var response = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras?pageIndex={pagina}&pageSize=1", UserRole.Admin));
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+            var item = Assert.Single(json.RootElement.GetProperty("items").EnumerateArray());
+            recebidos.Add(item.GetProperty("id").GetGuid());
+        }
+
+        Assert.Equal(idsEsperados, recebidos);
     }
 
     [Theory]

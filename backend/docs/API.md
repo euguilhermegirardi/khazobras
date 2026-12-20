@@ -384,6 +384,8 @@ etapas, medições, financeiro e demais dados da obra continuam intactos, qualqu
 **Autorização:** Admin ou Master (`AdminOrMaster`). Client = 403 sem corpo, inclusive em obra alheia ou inexistente.
 
 **Ordem das checagens:** obra inexistente 404 → acesso 403 → corpo 400 → gravação (`UPDATE ... WHERE id = @Id`) → auditoria.
+Ressalva: JSON malformado ou corpo ausente devolve 400 **antes** do handler (model binding), então nem o 404 é
+checado nesse caso; isso só vale para Admin/Master, porque o Client é barrado pela política com 403 antes do binding.
 
 **Corpo (camelCase):** os mesmos campos do `POST` (mesmas regras) mais:
 

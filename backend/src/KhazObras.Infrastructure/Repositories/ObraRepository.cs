@@ -66,7 +66,7 @@ public sealed class ObraRepository : IObraRepository
                    data_inicio AS DataInicio, data_previsao_termino AS DataPrevisaoTermino,
                    status, created_at AS CreatedAt, updated_at AS UpdatedAt
             FROM obras
-            ORDER BY created_at DESC
+            ORDER BY created_at DESC, id
             OFFSET @Offset LIMIT @PageSize";
 
         var rows = await connection.QueryAsync<ObraRow>(pagedSql, new

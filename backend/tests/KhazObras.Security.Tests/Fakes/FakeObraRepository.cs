@@ -39,7 +39,10 @@ public sealed class FakeObraRepository : IObraRepository
     public Task<(IReadOnlyList<Obra> Items, int TotalItems)> GetPagedAsync(int pageIndex, int pageSize)
     {
         var totalItems = _obras.Count;
+        // Espelha o ORDER BY do repositorio real (created_at DESC, id): ordem estavel com created_at igual.
         var items = _obras
+            .OrderByDescending(o => o.CreatedAt)
+            .ThenBy(o => o.Id)
             .Skip(pageIndex * pageSize)
             .Take(pageSize)
             .ToList()

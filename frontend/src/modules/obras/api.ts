@@ -12,4 +12,4 @@ export const createObra = (body: ObraRequest): Promise<Obra> =>
 
 /** Admin/Master. Substituição completa (`status` obrigatório em snake_case). 200; 404 obra inexistente; 400 por campo. */
 export const updateObra = (id: string, body: ObraUpdateRequest): Promise<Obra> =>
-  apiRequest<Obra>(`/obras/${id}`, { method: 'PUT', body: { ...body } });
+  apiRequest<Obra>(`/obras/${encodeURIComponent(id)}`, { method: 'PUT', body: { ...body } });
