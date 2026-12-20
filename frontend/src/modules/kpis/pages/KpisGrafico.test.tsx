@@ -12,7 +12,10 @@ import { server } from '@/test/server';
  * ResponsiveContainer do Recharts não desenha com largura 0: aqui o ResizeObserver devolve 800x280 para o gráfico aparecer.
  */
 class ResizeObserverMedido {
-  constructor(private readonly callback: ResizeObserverCallback) {}
+  private readonly callback: ResizeObserverCallback;
+  constructor(callback: ResizeObserverCallback) {
+    this.callback = callback;
+  }
   observe(alvo: Element) {
     const entrada = { target: alvo, contentRect: { width: 800, height: 280 } } as unknown as ResizeObserverEntry;
     this.callback([entrada], this as unknown as ResizeObserver);
