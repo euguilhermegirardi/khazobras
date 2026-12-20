@@ -3,7 +3,10 @@ import type { CategoriaCustoRentabilidade } from '@/interfaces/rentabilidade';
 /** Reserva local: só usada quando o backend não manda `rotuloFormulas`. */
 export const AVISO_FORMULAS = 'Fórmulas provisórias: margem e projeção ainda não foram confirmadas com o engenheiro.';
 
-export const AVISO_TRUNCADO = 'A série mensal foi limitada aos meses mais recentes.';
+/** Reserva local: o backend já manda um aviso quando `truncado`; este só entra se `avisos` vier vazio. */
+export const AVISO_TRUNCADO = 'A série mensal foi limitada; os totais continuam completos.';
+
+export const MENSAGEM_VAZIO = 'Sem lançamentos nem medições ainda';
 
 export const CATEGORIA_LABEL: Record<CategoriaCustoRentabilidade, string> = {
   MaoDeObra: 'Mão de obra',
@@ -14,6 +17,8 @@ export const CATEGORIA_LABEL: Record<CategoriaCustoRentabilidade, string> = {
 /** Gráfico mensal: receita medida (azul) e custo real (âmbar); mesma constante na legenda e no gráfico (checklist 8d). */
 export const COR_RECEITA = 'var(--chart-1)';
 export const COR_CUSTO = 'var(--chart-3)';
+/** Margem acumulada (verde): só na aba Acumulado. */
+export const COR_MARGEM = 'var(--chart-2)';
 export const NOME_RECEITA = 'Receita medida';
 export const NOME_CUSTO = 'Custo real';
 export const NOME_MARGEM_ACUMULADA = 'Margem acumulada';

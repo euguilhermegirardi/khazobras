@@ -267,7 +267,7 @@ test('Master também acessa; Próximas ações vem logo depois do Dashboard no b
     .getByRole('link')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
   const daObra = hrefs.filter((h) => h.startsWith(`/admin/obras/${OBRA}`));
-  expect(daObra).toHaveLength(13);
+  expect(daObra).toHaveLength(14);
   expect(daObra[0]).toBe(`/admin/obras/${OBRA}`);
   expect(daObra[1]).toBe(`/admin/obras/${OBRA}/proximas-acoes`);
 });

@@ -1,0 +1,150 @@
+{
+  "GET /obras": {
+    "totalItems": 2,
+    "pageIndex": 0,
+    "pageSize": 50,
+    "items": [
+      {
+        "id": "a1",
+        "nome": "Residencial Aurora",
+        "endereco": "Rua Exemplo, 100 — Vila Aurora-SP",
+        "status": "EmAndamento",
+        "valorContratado": 552055.0,
+        "dataInicio": "2025-07-01",
+        "dataPrevisaoTermino": "2026-12-31"
+      },
+      {
+        "id": "b2",
+        "nome": "Sobrado Bela Vista",
+        "endereco": "Rua Modelo, 7",
+        "status": "Pausada",
+        "valorContratado": 320000.0,
+        "dataInicio": "2026-01-10",
+        "dataPrevisaoTermino": "2027-03-30"
+      }
+    ]
+  },
+  "GET /obras/*/rentabilidade": {
+    "obraId": "a1",
+    "hoje": "2026-04-20",
+    "receita": {
+      "valorContratado": 552055.0,
+      "valorMedido": 322300.0,
+      "valorFaturado": 280000.0,
+      "valorRecebido": 250000.0,
+      "saldoAMedir": 229755.0
+    },
+    "custo": {
+      "custoReal": 288000.0,
+      "custoPorCategoria": [
+        { "categoria": "MaoDeObra", "valor": 120000.0, "percentualDoCusto": 41.7, "percentualDaReceita": 37.2 },
+        { "categoria": "Material", "valor": 130000.0, "percentualDoCusto": 45.1, "percentualDaReceita": 40.3 },
+        { "categoria": "Equipamento", "valor": 38000.0, "percentualDoCusto": 13.2, "percentualDaReceita": 11.8 }
+      ]
+    },
+    "margem": { "margemReais": 34300.0, "margemPercentual": 10.6, "margemDeCaixaReais": -38000.0 },
+    "projecao": {
+      "avancoReal": 58.5,
+      "custoEstimadoNoTermino": 492307.69,
+      "margemProjetadaReais": 59747.31,
+      "margemProjetadaPercentual": 10.8
+    },
+    "serieMensal": [
+      {
+        "mes": "2025-07-01",
+        "receitaMedida": 40000.0,
+        "custoReal": 55000.0,
+        "margem": -15000.0,
+        "receitaMedidaAcumulada": 40000.0,
+        "custoRealAcumulado": 55000.0,
+        "margemAcumulada": -15000.0
+      },
+      {
+        "mes": "2025-08-01",
+        "receitaMedida": 35000.0,
+        "custoReal": 30000.0,
+        "margem": 5000.0,
+        "receitaMedidaAcumulada": 75000.0,
+        "custoRealAcumulado": 85000.0,
+        "margemAcumulada": -10000.0
+      },
+      {
+        "mes": "2025-09-01",
+        "receitaMedida": 50000.0,
+        "custoReal": 38000.0,
+        "margem": 12000.0,
+        "receitaMedidaAcumulada": 125000.0,
+        "custoRealAcumulado": 123000.0,
+        "margemAcumulada": 2000.0
+      },
+      {
+        "mes": "2025-10-01",
+        "receitaMedida": 60000.0,
+        "custoReal": 52000.0,
+        "margem": 8000.0,
+        "receitaMedidaAcumulada": 185000.0,
+        "custoRealAcumulado": 175000.0,
+        "margemAcumulada": 10000.0
+      },
+      {
+        "mes": "2025-11-01",
+        "receitaMedida": 0.0,
+        "custoReal": 20000.0,
+        "margem": -20000.0,
+        "receitaMedidaAcumulada": 185000.0,
+        "custoRealAcumulado": 195000.0,
+        "margemAcumulada": -10000.0
+      },
+      {
+        "mes": "2025-12-01",
+        "receitaMedida": 45000.0,
+        "custoReal": 28000.0,
+        "margem": 17000.0,
+        "receitaMedidaAcumulada": 230000.0,
+        "custoRealAcumulado": 223000.0,
+        "margemAcumulada": 7000.0
+      },
+      {
+        "mes": "2026-01-01",
+        "receitaMedida": 30000.0,
+        "custoReal": 18000.0,
+        "margem": 12000.0,
+        "receitaMedidaAcumulada": 260000.0,
+        "custoRealAcumulado": 241000.0,
+        "margemAcumulada": 19000.0
+      },
+      {
+        "mes": "2026-02-01",
+        "receitaMedida": 38000.0,
+        "custoReal": 21000.0,
+        "margem": 17000.0,
+        "receitaMedidaAcumulada": 298000.0,
+        "custoRealAcumulado": 262000.0,
+        "margemAcumulada": 36000.0
+      },
+      {
+        "mes": "2026-03-01",
+        "receitaMedida": 24300.0,
+        "custoReal": 20000.0,
+        "margem": 4300.0,
+        "receitaMedidaAcumulada": 322300.0,
+        "custoRealAcumulado": 282000.0,
+        "margemAcumulada": 40300.0
+      },
+      {
+        "mes": "2026-04-01",
+        "receitaMedida": 0.0,
+        "custoReal": 6000.0,
+        "margem": -6000.0,
+        "receitaMedidaAcumulada": 322300.0,
+        "custoRealAcumulado": 288000.0,
+        "margemAcumulada": 34300.0
+      }
+    ],
+    "truncado": false,
+    "limiteMeses": 120,
+    "avisos": ["Projeção calculada com o ritmo de custo até agora; pode mudar conforme a obra avança."],
+    "formulasProvisorias": true,
+    "rotuloFormulas": "Fórmulas provisórias: margem e projeção ainda não foram confirmadas com o engenheiro."
+  }
+}

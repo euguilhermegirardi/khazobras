@@ -289,7 +289,7 @@ test('Master também acessa; Estoque vem logo antes de Prestadores no bloco da o
     .getByRole('link')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
   const daObra = hrefs.filter((h) => h.startsWith(`/admin/obras/${OBRA}`));
-  expect(daObra).toHaveLength(13);
+  expect(daObra).toHaveLength(14);
   expect(daObra.indexOf(`/admin/obras/${OBRA}/estoque`)).toBe(daObra.indexOf(`/admin/obras/${OBRA}/prestadores`) - 1);
 });
 
