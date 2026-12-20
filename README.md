@@ -125,6 +125,9 @@ dotnet run --project src/KhazObras.Api
 Teste com `curl http://localhost:5285/healthcheck` — deve responder
 `{"status":"healthy","database":"connected","version":"1.0.0"}`.
 
+Publicar no Render: [`docs/DEPLOY-RENDER.md`](docs/DEPLOY-RENDER.md). Roteiro de aceitação no ambiente publicado:
+[`docs/ACEITACAO-1.0.0.md`](docs/ACEITACAO-1.0.0.md).
+
 ---
 
 ## Segurança
