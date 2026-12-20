@@ -22,6 +22,7 @@
    - 7c. [Módulo Dashboard do Cliente](#módulo-dashboard-do-cliente)
    - 7d. [Módulo Dashboard Admin](#módulo-dashboard-admin) (custo real e margem: só Admin/Master; comparativo entre obras)
    - 7e. [Módulo Curva S](#módulo-curva-s) (só Admin/Master; real estimado, fórmulas provisórias)
+   - 7f. [Módulo Rentabilidade](#módulo-rentabilidade) (custo real e margem por obra: só Admin/Master; fórmulas provisórias)
 8. [Módulo Financeiro](#módulo-financeiro)
 9. [Módulo Relatórios Fotográficos](#módulo-relatórios-fotográficos)
 10. [Módulo Relatórios Mensais](#módulo-relatórios-mensais)
@@ -983,6 +984,110 @@ inexistente) → `EnsureAccessAsync` (403) → leitura das etapas presas a `obra
 **Obra sem etapas** (ou sem nenhuma data): 200 com `pontos: []` (a tela mostra o estado vazio), nunca 404.
 
 **Erros:** 401 sem token, 403 Client (qualquer obra, existente ou não), 404 obra inexistente (Admin/Master).
+
+---
+
+## Módulo Rentabilidade
+
+Rentabilidade **por obra** (SPEC §6 item 10: margem real, receita × custo). **Exclusivo do admin**: `RequireAuthorization("AdminOrMaster")`
+(Client = 403, sem token = 401); o cliente **nunca** vê custo real nem margem (SPEC §5, regra 7). DTO próprio (`RentabilidadeResponse`),
+fora do grafo de tipos de qualquer DTO do cliente (teste por reflexão). Sem schema novo (sem script SQL). Leitura, sem auditoria. A
+comparação entre obras fica no [Comparativo](#módulo-dashboard-admin).
+
+> **FÓRMULAS PROVISÓRIAS.** As fórmulas de margem e de projeção ainda não foram confirmadas com o engenheiro. A resposta leva
+> `formulasProvisorias: true` e `rotuloFormulas` (a tela deve exibir). As fórmulas vivem em `RentabilidadeCalculo` e
+> `IndicadoresObraCalculo` (`backend/src/KhazObras.Application/Services/`); testes em `RentabilidadeCalculoTests` e
+> `IndicadoresObraCalculoTests`. Trocar nesses dois lugares e só neles.
+
+### Fórmulas provisórias (exatas)
+
+"Hoje" = data UTC do servidor menos 3h (America/Sao_Paulo). Cálculo em `decimal`; arredondamento só na resposta (dinheiro 2 casas,
+percentuais 1 casa, afastando de zero). Os mesmos dados do [dashboard admin](#módulo-dashboard-admin) dão os mesmos `valorMedido`,
+`custoReal`, `margemReais` e `margemPercentual` (a leitura é a mesma).
+
+| Campo | Regra | `null` quando |
+|---|---|---|
+| `receita.valorContratado` | `obras.valor_contratado` (o mesmo do dashboard; não é a soma de `contratos.valor_contratado`). | nunca |
+| `receita.valorMedido` | Soma de `medicoes.valor_total` com status `approved` + `invoice_issued`. | nunca (0 sem medição) |
+| `receita.valorFaturado` | Soma das medições só `invoice_issued` (NF emitida). | nunca |
+| `receita.valorRecebido` | Soma de `pagamentos.valor` dos contratos da obra (a tabela só guarda pagamentos já recebidos). | nenhum pagamento registrado na obra (aviso) |
+| `receita.saldoAMedir` | `valorContratado − valorMedido` (negativo se medido passou do contratado). | nunca |
+| `custo.custoReal` | Soma de **todos** os `financeiro_lancamentos` da obra (liberados ou não ao cliente). | nunca |
+| `custo.custoPorCategoria[]` | Sempre as 3 categorias (`MaoDeObra`, `Material`, `Equipamento`), mesmo com valor 0. `percentualDoCusto = valor ÷ custoReal × 100`; `percentualDaReceita = valor ÷ valorMedido × 100`. | `percentualDoCusto` se `custoReal = 0`; `percentualDaReceita` se `valorMedido = 0` |
+| `margem.margemReais` | `valorMedido − custoReal` (pode ser negativa). | nunca |
+| `margem.margemPercentual` | `margemReais ÷ valorMedido × 100`. | `valorMedido = 0` |
+| `margem.margemDeCaixaReais` | `valorRecebido − custoReal`. | `valorRecebido` é `null` |
+| `projecao.avancoReal` | Avanço real % do dashboard (média ponderada pelo peso do `percentual_concluido` das etapas; 0 sem etapas). | nunca |
+| `projecao.custoEstimadoNoTermino` | `custoReal ÷ avancoReal × 100` (ritmo de custo constante até o fim). | `avancoReal = 0` |
+| `projecao.margemProjetadaReais` | `valorContratado − custoEstimadoNoTermino`. | `custoEstimadoNoTermino` é `null` |
+| `projecao.margemProjetadaPercentual` | `margemProjetadaReais ÷ valorContratado × 100`. | projeção `null` ou `valorContratado = 0` |
+
+**Série mensal.** Um ponto por mês (dia 1), do primeiro ao último mês com dado de custo **ou** de medição, sem buracos (mês sem
+movimento = 0). A receita medida entra no mês de `medicoes.competencia` (o mesmo campo do dashboard); o custo, no de
+`financeiro_lancamentos.mes_competencia`. `margem = receitaMedida − custoReal`; os três acumulados correm desde o primeiro mês e o último
+fecha com os totais. Se o intervalo passar de 240 meses, só saem os meses com dado (regra do dashboard). **Teto de 120 meses**: acima
+disso saem os 120 primeiros, `truncado: true` e aviso (os totais seguem completos). Sem nenhum dado, `serieMensal: []`.
+
+**Avisos** (`avisos[]`, texto pronto para exibir): nenhuma medição aprovada (`valorMedido = 0`); nenhum pagamento registrado
+(`valorRecebido` `null`); avanço real 0% (projeção indisponível); avanço real abaixo de 10% (projeção instável); série truncada.
+
+### 1. Rentabilidade da obra
+**GET** `/obras/{obraId}/rentabilidade`
+
+Sem parâmetros de query (qualquer parâmetro é ignorado). Ordem: 401 → 403 (Client) → 404 (obra inexistente) → `EnsureAccessAsync` (403) →
+consultas presas a `obra_id` (obra, etapas, lançamentos, medições e, via `contratos.obra_id`, pagamentos).
+
+**Response (200)** (`RentabilidadeResponse`, cenário de teste com hoje = 2026-10-20: contratado 100.000; medido 50.000; faturado 20.000;
+recebido 20.000; custo 47.000; avanço real 70):
+```json
+{
+  "obraId": "770e8400-e29b-41d4-a716-446655440000",
+  "hoje": "2026-10-20",
+  "receita": {
+    "valorContratado": 100000.00,
+    "valorMedido": 50000.00,
+    "valorFaturado": 20000.00,
+    "valorRecebido": 20000.00,
+    "saldoAMedir": 50000.00
+  },
+  "custo": {
+    "custoReal": 47000.00,
+    "custoPorCategoria": [
+      { "categoria": "MaoDeObra", "valor": 15000.00, "percentualDoCusto": 31.9, "percentualDaReceita": 30.0 },
+      { "categoria": "Material", "valor": 22000.00, "percentualDoCusto": 46.8, "percentualDaReceita": 44.0 },
+      { "categoria": "Equipamento", "valor": 10000.00, "percentualDoCusto": 21.3, "percentualDaReceita": 20.0 }
+    ]
+  },
+  "margem": { "margemReais": 3000.00, "margemPercentual": 6.0, "margemDeCaixaReais": -27000.00 },
+  "projecao": {
+    "avancoReal": 70.0,
+    "custoEstimadoNoTermino": 67142.86,
+    "margemProjetadaReais": 32857.14,
+    "margemProjetadaPercentual": 32.9
+  },
+  "serieMensal": [
+    { "mes": "2026-06-01", "receitaMedida": 0.00, "custoReal": 15000.00, "margem": -15000.00,
+      "receitaMedidaAcumulada": 0.00, "custoRealAcumulado": 15000.00, "margemAcumulada": -15000.00 },
+    { "mes": "2026-07-01", "receitaMedida": 0.00, "custoReal": 0.00, "margem": 0.00,
+      "receitaMedidaAcumulada": 0.00, "custoRealAcumulado": 15000.00, "margemAcumulada": -15000.00 },
+    { "mes": "2026-08-01", "receitaMedida": 30000.00, "custoReal": 22000.00, "margem": 8000.00,
+      "receitaMedidaAcumulada": 30000.00, "custoRealAcumulado": 37000.00, "margemAcumulada": -7000.00 },
+    { "mes": "2026-09-01", "receitaMedida": 20000.00, "custoReal": 0.00, "margem": 20000.00,
+      "receitaMedidaAcumulada": 50000.00, "custoRealAcumulado": 37000.00, "margemAcumulada": 13000.00 },
+    { "mes": "2026-10-01", "receitaMedida": 0.00, "custoReal": 10000.00, "margem": -10000.00,
+      "receitaMedidaAcumulada": 50000.00, "custoRealAcumulado": 47000.00, "margemAcumulada": 3000.00 }
+  ],
+  "truncado": false,
+  "limiteMeses": 120,
+  "avisos": [],
+  "formulasProvisorias": true,
+  "rotuloFormulas": "Fórmulas provisórias: margem (medido − custo real, sobre o medido) e projeção no término (custo real ÷ avanço real) ainda não foram confirmadas com o engenheiro."
+}
+```
+
+**Obra sem dados:** 200 com zeros, os campos anuláveis `null`, `serieMensal: []` e avisos (nunca 404).
+
+**Erros:** 401 sem token (sem corpo), 403 Client (qualquer obra, existente ou não; sem corpo), 404 obra inexistente (Admin/Master).
 
 ---
 
