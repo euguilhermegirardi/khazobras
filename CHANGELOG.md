@@ -47,10 +47,12 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
   origem exata do front; auditoria das ações sensíveis; testes de segurança com o pipeline HTTP real
   (`backend/tests/KhazObras.Security.Tests`).
 
-### Fora da 1.0.0
+### Não entregue nesta versão
 
-- RDO (diário de obra), PDF consolidado, indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias,
-  pedidos/NFs de fornecedores, WhatsApp e e-mail para notificações, tela de troca de senha. Ficam para a 1.1 ou depois.
+- RDO (diário de obra) e PDF consolidado: não entregues nesta versão; a inclusão na 1.0.0 ainda depende do engenheiro
+  (ver `docs/PLAN-09-frontend.md`).
+- Indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias, pedidos/NFs de fornecedores, WhatsApp e
+  e-mail para notificações e tela de troca de senha do cliente (só pela API): não entregues nesta versão.
 
 ### Limitações conhecidas
 
@@ -59,11 +61,11 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 - Upload de `.txt` e de ZIP renomeado para `.docx`/`.xlsx` com checagem fraca de conteúdo.
 - Fórmulas de SPI/CPI, margem, projeção e Curva S são **provisórias**, a confirmar com o engenheiro; a Curva S "real" e a
   evolução mensal do passado são **estimadas** (não há histórico de avanço). As telas exibem esse aviso.
-- Indicadores de qualidade e RDO fora da versão (sem modelo de dados).
+- Indicadores de qualidade e RDO não entregues nesta versão (sem modelo de dados); o RDO depende de decisão do engenheiro.
 - O backend não tem teste de integração com Postgres real: os testes HTTP usam repositórios em memória, então o SQL
   (`FOR UPDATE`, `ON CONFLICT`, `RETURNING`, filtros por obra) não é coberto por teste automático.
 - Só desktop (larguras de referência 1440 e 1280); não há layout mobile.
-- O contraste de alguns tokens do tema fica abaixo de AA; mantido por decisão do dono do produto.
+- O contraste de alguns tokens do tema fica abaixo de AA; decisão pendente do dono do produto.
 
 ### Notas de instalação
 
