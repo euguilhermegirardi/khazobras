@@ -1111,7 +1111,10 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
     chama o endpoint (testes: Client sem chamada e varredura dos fontes).
   - **Testes antigos ajustados** (bloco da obra de 14 para 15 itens e índices): `EstoqueAcesso`, `PrestadoresAcesso`, `NotificarClienteAcesso`,
     `ProximasAcoesAcesso`, `UsuariosAdminAcesso` (lista completa de rótulos), `RentabilidadePage` (vizinho seguinte de Rentabilidade agora é KPIs)
-    e os e2e `estoque`, `prestadores`, `proximas-acoes` (contagem de links do bloco da obra).
+    e os e2e `estoque`, `prestadores`, `proximas-acoes` (contagem de links do bloco da obra; e2e editados, não executados pelo builder).
+  - **Testes mínimos do builder** (`modules/kpis/pages/KpisPage.test.tsx`, 12): acesso por role (Client sem chamada), KPIs, `rotuloFormulas` e
+    avisos, "n/d", reserva local, aba Tabela, gráfico acessível, vazio, erro 500, posição no menu e varredura dos fontes. O tester amplia (lista
+    cheia de 120 meses em `*Limite.test.tsx`, e2e).
 - **Curva S, front** (`feat/cronograma-curva-s`, 20/12; SPEC §6 item 4 só diz "Cronograma — com Curva S"; aparência: `cronograma.png`
   para a linha do tempo e o card "Curva S" do `referencia.html` (gráfico de linhas, planejado × real), sem o seletor de linha de base).
   Rota `/admin/obras/:obraId/cronograma` (Admin e Master; Client → `/sem-permissao` sem chamar API) e item "Cronograma" (`CalendarDays`)

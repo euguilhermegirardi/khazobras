@@ -88,12 +88,13 @@ describe('Rentabilidade - conteúdo', () => {
 });
 
 describe('Rentabilidade - menu', () => {
-  it('o item fica entre Contratos e Relatório fotográfico e o cliente não o tem', () => {
+  it('o item fica entre Contratos e KPIs (que vem antes de Relatório fotográfico) e o cliente não o tem', () => {
     const rotulos = ADMIN_NAV.obra.map((i) => i.label);
     const i = rotulos.indexOf('Rentabilidade');
 
     expect(rotulos[i - 1]).toBe('Contratos');
-    expect(rotulos[i + 1]).toBe('Relatório fotográfico');
+    expect(rotulos[i + 1]).toBe('KPIs');
+    expect(rotulos[i + 2]).toBe('Relatório fotográfico');
     expect(ADMIN_NAV.obra[i]?.to).toBe('/admin/obras/:obraId/rentabilidade');
     expect(ADMIN_NAV.obra[i]?.roles).toBeUndefined();
     expect(CLIENT_NAV.obra.some((item) => /rentabilidade/i.test(item.label + item.to))).toBe(false);

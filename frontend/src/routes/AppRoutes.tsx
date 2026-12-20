@@ -18,6 +18,7 @@ import { FechamentoPage } from '@/modules/fechamento/pages/FechamentoPage';
 import { FinanceiroAdminPage } from '@/modules/financeiro-admin/pages/FinanceiroAdminPage';
 import { FinanceiroPage } from '@/modules/financeiro/pages/FinanceiroPage';
 import { HistoricoPage } from '@/modules/historico/pages/HistoricoPage';
+import { KpisPage } from '@/modules/kpis/pages/KpisPage';
 import { MedicaoAdminDetalhePage } from '@/modules/medicoes-admin/pages/MedicaoAdminDetalhePage';
 import { MedicoesAdminPage } from '@/modules/medicoes-admin/pages/MedicoesAdminPage';
 import { NotificacoesBell } from '@/modules/notificacoes/components/NotificacoesBell';
@@ -108,6 +109,8 @@ export const AppRoutes = () => {
           <Route path="/admin/obras/:obraId/contratos" element={<ContratosAdminPage />} />
           {/* Rentabilidade (SPEC §6 item 10): Admin e Master; o backend exige AdminOrMaster. Nunca na visão cliente. */}
           <Route path="/admin/obras/:obraId/rentabilidade" element={<RentabilidadePage />} />
+          {/* KPIs (SPEC §6 item 19): Admin e Master; o backend exige AdminOrMaster. Nunca na visão cliente. */}
+          <Route path="/admin/obras/:obraId/kpis" element={<KpisPage />} />
           <Route path="/admin/obras/:obraId/relatorio-fotografico" element={<RelatoriosFotograficosAdminPage />} />
           <Route
             path="/admin/obras/:obraId/relatorio-fotografico/:relatorioId"
