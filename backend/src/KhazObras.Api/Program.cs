@@ -1,5 +1,6 @@
 using KhazObras.Application.Dtos.CurvaS;
 using KhazObras.Application.Dtos.Dashboard;
+using KhazObras.Application.Dtos.Rentabilidade;
 using KhazObras.Application.Dtos.Notificacoes;
 using KhazObras.Application.Dtos.Administracao;
 using KhazObras.Application.Dtos.Auditoria;
@@ -63,6 +64,8 @@ builder.Services.AddScoped<DashboardClienteService>();
 builder.Services.AddScoped<IDashboardAdminRepository, DashboardAdminRepository>();
 builder.Services.AddScoped<DashboardAdminService>();
 builder.Services.AddScoped<CurvaSService>();
+builder.Services.AddScoped<IRentabilidadeRepository, RentabilidadeRepository>();
+builder.Services.AddScoped<RentabilidadeService>();
 builder.Services.AddScoped<IFinanceiroLancamentoRepository, FinanceiroLancamentoRepository>();
 builder.Services.AddScoped<FinanceiroService>();
 builder.Services.AddScoped<IRelatorioFotograficoRepository, RelatorioFotograficoRepository>();
@@ -717,6 +720,35 @@ app.MapGet("/obras/{obraId:guid}/curva-s", async (Guid obraId, CurvaSService cur
 .WithSummary("Curva S da obra")
 .WithDescription("Série mensal (dia 1 de cada mês, mais o ponto de hoje) de avanço planejado x real, em %. O real do passado é uma ESTIMATIVA (não há histórico de avanço): formulasProvisorias: true. Até 120 pontos (truncado). Somente Admin/Master; cliente recebe 403. Obra inexistente = 404; obra sem etapas = 200 com pontos vazios")
 .Produces<CurvaSResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+// Rentabilidade da obra: custo real e margem, exclusivos do admin (SPEC secao 6 item 10; regra 7 do CLAUDE.md). Sem parametros de
+// query. Ordem: obra 404 -> acesso 403 -> consultas presas a obra_id. DTO proprio, sem ligacao com os DTOs do cliente.
+app.MapGet("/obras/{obraId:guid}/rentabilidade", async (Guid obraId, RentabilidadeService rentabilidadeService, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var rentabilidade = await rentabilidadeService.GetAsync(obraId, cancellationToken);
+    return rentabilidade is null ? Results.NotFound() : Results.Ok(rentabilidade);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetRentabilidade")
+.WithTags("Rentabilidade")
+.WithSummary("Rentabilidade da obra")
+.WithDescription("Receita (contratado, medido, faturado, recebido), custo real total e por categoria, margem (real e de caixa), projeção no término e série mensal receita x custo. FÓRMULAS PROVISÓRIAS (formulasProvisorias: true). Somente Admin/Master; cliente recebe 403. Obra inexistente = 404")
+.Produces<RentabilidadeResponse>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status404NotFound);
 
 // Comparativo entre obras: sem obraId na rota, o acesso e so pela politica AdminOrMaster (ObraAccessService hoje libera
