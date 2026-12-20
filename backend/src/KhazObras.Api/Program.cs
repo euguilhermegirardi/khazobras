@@ -1,6 +1,7 @@
 using KhazObras.Application.Dtos.CurvaS;
 using KhazObras.Application.Dtos.Dashboard;
 using KhazObras.Application.Dtos.Rentabilidade;
+using KhazObras.Application.Dtos.Kpis;
 using KhazObras.Application.Dtos.Notificacoes;
 using KhazObras.Application.Dtos.Administracao;
 using KhazObras.Application.Dtos.Auditoria;
@@ -66,6 +67,7 @@ builder.Services.AddScoped<DashboardAdminService>();
 builder.Services.AddScoped<CurvaSService>();
 builder.Services.AddScoped<IRentabilidadeRepository, RentabilidadeRepository>();
 builder.Services.AddScoped<RentabilidadeService>();
+builder.Services.AddScoped<KpisService>();
 builder.Services.AddScoped<IFinanceiroLancamentoRepository, FinanceiroLancamentoRepository>();
 builder.Services.AddScoped<FinanceiroService>();
 builder.Services.AddScoped<IRelatorioFotograficoRepository, RelatorioFotograficoRepository>();
@@ -749,6 +751,35 @@ app.MapGet("/obras/{obraId:guid}/rentabilidade", async (Guid obraId, Rentabilida
 .WithSummary("Rentabilidade da obra")
 .WithDescription("Receita (contratado, medido, faturado, recebido), custo real total e por categoria, margem (real e de caixa), projeção no término e série mensal receita x custo. FÓRMULAS PROVISÓRIAS (formulasProvisorias: true). Somente Admin/Master; cliente recebe 403. Obra inexistente = 404")
 .Produces<RentabilidadeResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+// KPIs da obra (SPEC secao 6 item 19: SPI/CPI): custo real, exclusivos do admin (regra 7 do CLAUDE.md). Sem parametros de query.
+// Ordem: obra 404 -> acesso 403 -> leituras presas a obra_id -> calculo puro. DTO proprio, sem ligacao com os DTOs do cliente.
+app.MapGet("/obras/{obraId:guid}/kpis", async (Guid obraId, KpisService kpisService, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var kpis = await kpisService.GetAsync(obraId, cancellationToken);
+    return kpis is null ? Results.NotFound() : Results.Ok(kpis);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetKpis")
+.WithTags("KPIs")
+.WithSummary("KPIs da obra")
+.WithDescription("Prazo (avanço planejado x real, SPI, fim projetado e desvio em dias) e custo (valor agregado, custo real, CPI, desvio) mais série mensal de até 120 pontos. A evolução do passado é ESTIMADA (sem histórico de avanço): formulasProvisorias: true. Indicadores de qualidade não existem. Somente Admin/Master; cliente recebe 403. Obra inexistente = 404")
+.Produces<KpisResponse>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status404NotFound);
 
 // Comparativo entre obras: sem obraId na rota, o acesso e so pela politica AdminOrMaster (ObraAccessService hoje libera

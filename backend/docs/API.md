@@ -23,6 +23,7 @@
    - 7d. [Módulo Dashboard Admin](#módulo-dashboard-admin) (custo real e margem: só Admin/Master; comparativo entre obras)
    - 7e. [Módulo Curva S](#módulo-curva-s) (só Admin/Master; real estimado, fórmulas provisórias)
    - 7f. [Módulo Rentabilidade](#módulo-rentabilidade) (custo real e margem por obra: só Admin/Master; fórmulas provisórias)
+   - 7g. [Módulo KPIs](#módulo-kpis) (SPI/CPI, prazo e custo por obra: só Admin/Master; fórmulas provisórias; qualidade fora do escopo)
 8. [Módulo Financeiro](#módulo-financeiro)
 9. [Módulo Relatórios Fotográficos](#módulo-relatórios-fotográficos)
 10. [Módulo Relatórios Mensais](#módulo-relatórios-mensais)
@@ -1086,6 +1087,121 @@ recebido 20.000; custo 47.000; avanço real 70):
 ```
 
 **Obra sem dados:** 200 com zeros, os campos anuláveis `null`, `serieMensal: []` e avisos (nunca 404).
+
+**Erros:** 401 sem token (sem corpo), 403 Client (qualquer obra, existente ou não; sem corpo), 404 obra inexistente (Admin/Master).
+
+---
+
+## Módulo KPIs
+
+KPIs **por obra** (SPEC §6 item 19: SPI/CPI). **Exclusivo do admin**: `RequireAuthorization("AdminOrMaster")` (Client = 403, sem token = 401);
+o cliente **nunca** vê custo real (SPEC §5, regra 7). DTO próprio (`KpisResponse`), fora do grafo de tipos de qualquer DTO do cliente
+(teste por reflexão). Sem schema novo (sem script SQL) e sem repositório novo: a leitura é a do [dashboard admin](#módulo-dashboard-admin)
+(obra, etapas e custo por mês, tudo preso a `obra_id`). Leitura, sem auditoria.
+
+> **FÓRMULAS PROVISÓRIAS.** Ainda não confirmadas com o engenheiro. A resposta leva `formulasProvisorias: true` e `rotuloFormulas` (a tela deve
+> exibir). As fórmulas vivem em `KpisCalculo`, que **reusa** `IndicadoresObraCalculo` (SPI, CPI, EV, avanço real e planejado, desvio de prazo) e
+> `CurvaSCalculo` (pontos da série); trocar nas classes de origem. Testes em `KpisCalculoTests`.
+
+> **Indicadores de qualidade ficam FORA do escopo.** O item 19 do SPEC cita "qualidade" (não conformidades, acidentes, checklists, fotos de
+> RDO), mas o sistema **não tem modelo de dados** para nenhum deles. Esta rota entrega só SPI/CPI (prazo e custo). Qualidade exige schema novo
+> (backlog 1.1).
+
+### Fórmulas provisórias (exatas)
+
+"Hoje" = data UTC do servidor menos 3h (America/Sao_Paulo). Cálculo em `decimal`; arredondamento só na resposta (percentuais 1 casa; SPI e
+CPI 2 casas; dinheiro 2 casas; afastando de zero). Os mesmos dados do dashboard admin dão os mesmos valores **de hoje**.
+
+| Campo | Regra | `null` quando |
+|---|---|---|
+| `prazo.avancoReal` | Média ponderada pelo peso do `percentual_concluido` das etapas (0 sem etapas). | nunca |
+| `prazo.avancoPlanejado` | Linear entre início e fim previstos de cada etapa, ponderado pelo peso; só etapas com as duas datas previstas (0 se nenhuma). | nunca |
+| `prazo.spi` | `avancoReal ÷ avancoPlanejado`. | `avancoPlanejado = 0` |
+| `prazo.desvioPontos` | `avancoReal − avancoPlanejado` (pontos percentuais, já arredondados). | nunca |
+| `prazo.inicioPrevisto` / `fimPrevisto` | `obras.data_inicio` / `obras.data_previsao_termino`. | a data não está cadastrada |
+| `prazo.desvioPrazoDias` | Projeção linear do ritmo: `duracaoProjetada = (hoje − inicioPrevisto) ÷ (avancoReal ÷ 100)`; `desvio = round(duracaoProjetada − (fimPrevisto − inicioPrevisto))` em dias, limitado a ±36500. Positivo = atraso. (A mesma fórmula do `desvioProjetadoDias` do dashboard.) | sem início ou fim previstos, `avancoReal = 0`, obra ainda não iniciada (`inicioPrevisto ≥ hoje`), `fimPrevisto ≤ inicioPrevisto` ou projeção fora do calendário (depois de 9999-12-31) |
+| `prazo.fimProjetado` | `fimPrevisto + desvioPrazoDias` (= `inicioPrevisto + duracaoProjetada`). | `desvioPrazoDias` é `null` |
+| `custo.valorContratado` | `obras.valor_contratado`. | nunca |
+| `custo.valorAgregado` (EV) | `avancoReal ÷ 100 × valorContratado`. | nunca |
+| `custo.custoReal` (AC) | Soma de **todos** os `financeiro_lancamentos` da obra (liberados ou não ao cliente). | nunca |
+| `custo.cpi` | `valorAgregado ÷ custoReal`. | `custoReal = 0` (ou divisão fora do alcance de `decimal`) |
+| `custo.desvioCusto` | `custoReal − valorAgregado`. Positivo = custo acima do previsto para o avanço. | nunca |
+
+**Série mensal** (`serieMensal`, até 120 pontos). Os pontos são os da [Curva S](#módulo-curva-s): dia 1 de cada mês entre o primeiro mês com
+data (prevista ou real das etapas) e o fim previsto, **mais o ponto de hoje** (quando cai dentro do intervalo), que traz a data de hoje (não dia 1)
+no campo `mes`. Por ponto:
+
+- `avancoPlanejado`: planejado da Curva S naquela data (`null` se nenhuma etapa tem as duas datas previstas).
+- `avancoReal`: real da Curva S; **ESTIMADO para o passado** (o sistema não guarda histórico de avanço; vem das datas reais e do % atual de cada
+  etapa) e `null` depois de hoje. **Só o ponto de hoje é exato e bate com o dashboard admin.**
+- `spi`: `avancoReal ÷ avancoPlanejado` do ponto (`null` se o planejado for `null` ou 0, ou o real for `null`).
+- `valorAgregado`: `avancoReal do ponto ÷ 100 × valorContratado` (`null` quando `avancoReal` é `null`).
+- `custoRealAcumulado`: soma dos lançamentos com `mes_competencia` até o mês do ponto (mês sem lançamento repete o acumulado); **do ponto de hoje
+  em diante vale o custo real total** (o mesmo do dashboard, para a série não decrescer e o ponto de hoje bater).
+- `cpi`: `valorAgregado do ponto ÷ custoRealAcumulado` (`null` se `valorAgregado` é `null` ou o acumulado é 0).
+
+Obra sem etapas ou sem nenhuma data: `serieMensal: []` (200). `truncado: true` quando a série passaria de 120 pontos (o fim é cortado; os
+totais de `prazo` e `custo` seguem completos).
+
+**Avisos** (`avisos[]`, texto pronto para exibir): obra sem etapas; etapas sem data prevista (ficam fora do planejado); etapas com avanço mas
+sem data de início; nenhuma etapa com datas; obra sem início ou fim previstos; prazo não projetável; avanço real 0%; nenhum custo real
+lançado (CPI indisponível); série cortada em 120 pontos. O `rotuloFormulas` avisa em texto fixo que a evolução do passado é estimada.
+
+**Robustez:** divisão que estoura o `decimal` vira `null`; soma e diferença de dinheiro saturam em `decimal.MaxValue`/`MinValue`; datas de
+0001 a 9999 não geram 500.
+
+### 1. KPIs da obra
+**GET** `/obras/{obraId}/kpis`
+
+Sem parâmetros de query (qualquer parâmetro é ignorado). Ordem: 401 → 403 (Client) → 404 (obra inexistente) → `EnsureAccessAsync` (403) →
+leitura presa a `obra_id` (obra, etapas e lançamentos) → cálculo puro.
+
+**Response (200)** (`KpisResponse`, cenário de teste com hoje = 2026-10-20: contratado 100.000; início 2026-08-01, fim previsto 2026-12-01;
+uma etapa a 50%; custo 60.000 = ago 20.000 + set 30.000 + out 10.000):
+```json
+{
+  "obraId": "770e8400-e29b-41d4-a716-446655440000",
+  "hoje": "2026-10-20",
+  "prazo": {
+    "avancoPlanejado": 65.6,
+    "avancoReal": 50.0,
+    "spi": 0.76,
+    "desvioPontos": -15.6,
+    "inicioPrevisto": "2026-08-01",
+    "fimPrevisto": "2026-12-01",
+    "fimProjetado": "2027-01-08",
+    "desvioPrazoDias": 38
+  },
+  "custo": {
+    "valorContratado": 100000.00,
+    "valorAgregado": 50000.00,
+    "custoReal": 60000.00,
+    "cpi": 0.83,
+    "desvioCusto": 10000.00
+  },
+  "serieMensal": [
+    { "mes": "2026-08-01", "avancoPlanejado": 0.0, "avancoReal": 0.0, "spi": null,
+      "custoRealAcumulado": 20000.00, "valorAgregado": 0.00, "cpi": 0.00 },
+    { "mes": "2026-09-01", "avancoPlanejado": 25.4, "avancoReal": 19.4, "spi": 0.76,
+      "custoRealAcumulado": 50000.00, "valorAgregado": 19375.00, "cpi": 0.39 },
+    { "mes": "2026-10-01", "avancoPlanejado": 50.0, "avancoReal": 38.1, "spi": 0.76,
+      "custoRealAcumulado": 60000.00, "valorAgregado": 38125.00, "cpi": 0.64 },
+    { "mes": "2026-10-20", "avancoPlanejado": 65.6, "avancoReal": 50.0, "spi": 0.76,
+      "custoRealAcumulado": 60000.00, "valorAgregado": 50000.00, "cpi": 0.83 },
+    { "mes": "2026-11-01", "avancoPlanejado": 75.4, "avancoReal": null, "spi": null,
+      "custoRealAcumulado": 60000.00, "valorAgregado": null, "cpi": null },
+    { "mes": "2026-12-01", "avancoPlanejado": 100.0, "avancoReal": null, "spi": null,
+      "custoRealAcumulado": 60000.00, "valorAgregado": null, "cpi": null }
+  ],
+  "truncado": false,
+  "limiteMeses": 120,
+  "avisos": [],
+  "formulasProvisorias": true,
+  "rotuloFormulas": "Fórmulas provisórias, ainda não confirmadas com o engenheiro: SPI = avanço real ÷ planejado; CPI = valor agregado (avanço real × contratado) ÷ custo real. O sistema não guarda o histórico de avanço: a evolução mensal do passado (avanço real, valor agregado, SPI e CPI) é uma ESTIMATIVA; só o ponto de hoje é exato e bate com o dashboard. Indicadores de qualidade (não conformidades, acidentes, checklists) ainda não existem no sistema."
+}
+```
+
+**Obra sem dados:** 200 com `avancoReal`/`avancoPlanejado` 0, `spi`/`cpi`/`fimProjetado`/`desvioPrazoDias` `null`, `serieMensal: []` e avisos (nunca 404).
 
 **Erros:** 401 sem token (sem corpo), 403 Client (qualquer obra, existente ou não; sem corpo), 404 obra inexistente (Admin/Master).
 

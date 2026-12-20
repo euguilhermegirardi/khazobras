@@ -1242,6 +1242,24 @@
       ]
     },
     {
+      "name": "KPIs",
+      "description": "KPIs por obra: prazo (avanço planejado x real, SPI, fim projetado, desvio em dias) e custo (valor agregado, custo real, CPI, desvio) com série mensal. Somente Admin/Master (Client recebe 403; o cliente nunca vê custo). formulasProvisorias: true. Indicadores de qualidade não existem.",
+      "item": [
+        {
+          "name": "GetKpis — KPIs da obra",
+          "request": {
+            "method": "GET",
+            "description": "Prazo e custo da obra e série mensal de até 120 pontos (truncado). A evolução do passado é ESTIMADA (sem histórico de avanço); só o ponto de hoje é exato. Campos null = n/d. Sem parâmetros de query. Obra inexistente = 404.",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/kpis",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "kpis"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Health Check",
       "description": "Verificação de saúde da API",
       "item": [

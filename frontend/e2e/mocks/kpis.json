@@ -1,0 +1,163 @@
+{
+  "GET /obras": {
+    "totalItems": 2,
+    "pageIndex": 0,
+    "pageSize": 50,
+    "items": [
+      {
+        "id": "a1",
+        "nome": "Residencial Aurora",
+        "endereco": "Rua Exemplo, 100 — Vila Aurora-SP",
+        "status": "EmAndamento",
+        "valorContratado": 552055.0,
+        "dataInicio": "2025-07-01",
+        "dataPrevisaoTermino": "2026-12-31"
+      },
+      {
+        "id": "b2",
+        "nome": "Sobrado Bela Vista",
+        "endereco": "Rua Modelo, 7",
+        "status": "Pausada",
+        "valorContratado": 320000.0,
+        "dataInicio": "2026-01-10",
+        "dataPrevisaoTermino": "2027-03-30"
+      }
+    ]
+  },
+  "GET /obras/*/kpis": {
+    "obraId": "a1",
+    "hoje": "2026-04-20",
+    "prazo": {
+      "avancoPlanejado": 68.0,
+      "avancoReal": 54.0,
+      "spi": 0.79,
+      "desvioPontos": -14.0,
+      "inicioPrevisto": "2025-07-01",
+      "fimPrevisto": "2026-12-31",
+      "fimProjetado": "2027-05-26",
+      "desvioPrazoDias": 146
+    },
+    "custo": {
+      "valorContratado": 552055.0,
+      "valorAgregado": 298109.7,
+      "custoReal": 288000.0,
+      "cpi": 1.04,
+      "desvioCusto": -10109.7
+    },
+    "serieMensal": [
+      {
+        "mes": "2025-07-01",
+        "avancoPlanejado": 3.0,
+        "avancoReal": 3.2,
+        "spi": 1.07,
+        "custoRealAcumulado": 16500.0,
+        "valorAgregado": 17665.76,
+        "cpi": 1.07
+      },
+      {
+        "mes": "2025-08-01",
+        "avancoPlanejado": 8.0,
+        "avancoReal": 8.4,
+        "spi": 1.05,
+        "custoRealAcumulado": 42000.0,
+        "valorAgregado": 46372.62,
+        "cpi": 1.1
+      },
+      {
+        "mes": "2025-09-01",
+        "avancoPlanejado": 15.0,
+        "avancoReal": 15.0,
+        "spi": 1.0,
+        "custoRealAcumulado": 80000.0,
+        "valorAgregado": 82808.25,
+        "cpi": 1.04
+      },
+      {
+        "mes": "2025-10-01",
+        "avancoPlanejado": 23.0,
+        "avancoReal": 21.0,
+        "spi": 0.91,
+        "custoRealAcumulado": 118000.0,
+        "valorAgregado": 115931.55,
+        "cpi": 0.98
+      },
+      {
+        "mes": "2025-11-01",
+        "avancoPlanejado": 32.0,
+        "avancoReal": 28.0,
+        "spi": 0.88,
+        "custoRealAcumulado": 150000.0,
+        "valorAgregado": 154575.4,
+        "cpi": 1.03
+      },
+      {
+        "mes": "2025-12-01",
+        "avancoPlanejado": 41.0,
+        "avancoReal": 34.0,
+        "spi": 0.83,
+        "custoRealAcumulado": 196000.0,
+        "valorAgregado": 187698.7,
+        "cpi": 0.96
+      },
+      {
+        "mes": "2026-01-01",
+        "avancoPlanejado": 49.0,
+        "avancoReal": 40.0,
+        "spi": null,
+        "custoRealAcumulado": 218000.0,
+        "valorAgregado": 220822.0,
+        "cpi": 1.01
+      },
+      {
+        "mes": "2026-02-01",
+        "avancoPlanejado": 56.0,
+        "avancoReal": 45.0,
+        "spi": 0.8,
+        "custoRealAcumulado": 262000.0,
+        "valorAgregado": 248424.75,
+        "cpi": 0.95
+      },
+      {
+        "mes": "2026-03-01",
+        "avancoPlanejado": 62.0,
+        "avancoReal": 50.0,
+        "spi": 0.81,
+        "custoRealAcumulado": 275000.0,
+        "valorAgregado": 276027.5,
+        "cpi": 1.0
+      },
+      {
+        "mes": "2026-04-01",
+        "avancoPlanejado": 66.0,
+        "avancoReal": 53.0,
+        "spi": 0.8,
+        "custoRealAcumulado": 281000.0,
+        "valorAgregado": 292589.15,
+        "cpi": 1.04
+      },
+      {
+        "mes": "2026-04-20",
+        "avancoPlanejado": 68.0,
+        "avancoReal": 54.0,
+        "spi": 0.79,
+        "custoRealAcumulado": 288000.0,
+        "valorAgregado": 298109.7,
+        "cpi": 1.04
+      },
+      {
+        "mes": "2026-05-01",
+        "avancoPlanejado": null,
+        "avancoReal": null,
+        "spi": null,
+        "custoRealAcumulado": 288000.0,
+        "valorAgregado": null,
+        "cpi": null
+      }
+    ],
+    "truncado": false,
+    "limiteMeses": 120,
+    "avisos": ["Etapas sem data real de início foram tratadas como não iniciadas."],
+    "formulasProvisorias": true,
+    "rotuloFormulas": "Fórmulas provisórias: SPI = avanço real ÷ planejado; CPI = valor agregado ÷ custo real. Os cortes de cor ainda não foram confirmados com o engenheiro."
+  }
+}

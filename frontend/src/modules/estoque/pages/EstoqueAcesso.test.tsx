@@ -32,7 +32,7 @@ describe('Estoque - acesso por perfil', () => {
       expect(link).toHaveAttribute('aria-current', 'page');
 
       const nomes = linksDaObra();
-      expect(nomes).toHaveLength(14);
+      expect(nomes).toHaveLength(15);
       expect(nomes.indexOf('Estoque')).toBe(nomes.indexOf('Prestadores') - 1);
       expect(nomes[nomes.length - 1]).toBe('Prestadores');
       expect(await screen.findByRole('table')).toBeInTheDocument();
@@ -92,12 +92,12 @@ describe('Estoque - acesso por perfil', () => {
     expect([CLIENT_NAV.hub.label, ...CLIENT_NAV.obra.map((i) => i.label)]).not.toContain('Estoque');
   });
 
-  it('o item é o 13º do bloco da obra do admin, logo antes de Prestadores, sem restrição de papel', () => {
+  it('o item é o 14º do bloco da obra do admin, logo antes de Prestadores, sem restrição de papel', () => {
     const indice = ADMIN_NAV.obra.findIndex((i) => i.label === 'Estoque');
-    expect(indice).toBe(12);
+    expect(indice).toBe(13);
     expect(ADMIN_NAV.obra[indice]?.to).toBe('/admin/obras/:obraId/estoque');
     expect(ADMIN_NAV.obra[indice]?.roles).toBeUndefined();
     expect(ADMIN_NAV.obra[indice + 1]?.label).toBe('Prestadores');
-    expect(ADMIN_NAV.obra).toHaveLength(14);
+    expect(ADMIN_NAV.obra).toHaveLength(15);
   });
 });
