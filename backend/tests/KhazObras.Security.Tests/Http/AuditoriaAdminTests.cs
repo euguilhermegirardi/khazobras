@@ -588,10 +588,26 @@ public sealed class AuditoriaAdminTests : IClassFixture<ApiFactory>
         var obraId = Guid.NewGuid();
         await obras.CreateAsync(new Obra { Id = obraId, Nome = "Obra A", CreatedAt = DateTime.UtcNow, UpdatedAt = DateTime.UtcNow });
 
+        // O ator do token precisa existir: POST/PUT /obras recusam (401) usuario inexistente antes de gravar.
+        var atorId = Guid.NewGuid();
+        var usuarios = new FakeUserRepository();
+        await usuarios.CreateAsync(new User
+        {
+            Id = atorId,
+            Name = "Ator",
+            Email = "ator@example.com",
+            PasswordHash = "x",
+            Role = UserRole.Admin,
+            IsActive = true,
+            CreatedAt = DateTime.UtcNow,
+            UpdatedAt = DateTime.UtcNow
+        });
+
         var client = _factory
             .WithWebHostBuilder(builder => builder.ConfigureTestServices(services =>
             {
                 services.AddSingleton<ILogAuditoriaRepository>(logs);
+                services.AddSingleton<IUserRepository>(usuarios);
                 services.AddSingleton<IObraRepository>(obras);
                 services.AddSingleton<IEtapaRepository>(etapas);
                 services.AddSingleton<IUserObraRepository>(new FakeUserObraRepository());
@@ -601,7 +617,7 @@ public sealed class AuditoriaAdminTests : IClassFixture<ApiFactory>
             }))
             .CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false });
 
-        return new Plug(client, logs, obras, etapas, obraId, Guid.NewGuid());
+        return new Plug(client, logs, obras, etapas, obraId, atorId);
     }
 
     private static async Task<HttpResponseMessage> EnviarAsync(Plug p, HttpMethod metodo, string url, UserRole? role, object? corpo = null)

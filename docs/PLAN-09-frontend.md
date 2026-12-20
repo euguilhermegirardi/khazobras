@@ -118,7 +118,7 @@ sempre "Não iniciada").
 
 | # | Tela | Backend pronto? | Status | Branch / observação |
 |---|---|---|---|---|
-| A1 | Hub admin ("Meus projetos", SPEC §6 item 1) | ✅ `GET /obras` (admin/master: todas, paginado) | ✅ | `feat/etapas-admin`. Mesma `ObraHubPage` do cliente (props `title`/`description`/`emptyMessage`/`obraPath`), em `/admin`; clicar abre `/admin/obras/:obraId`. Paginação (50 por página) só se `totalItems > pageSize`. Falta: criar/editar obra, avanço % no card (SPEC). (Dashboard da obra entregue em `feat/dashboard-admin`.) Relatório: `docs/relatorios/2026-10-19-etapas-admin.md` |
+| A1 | Hub admin ("Meus projetos", SPEC §6 item 1) | ✅ `GET /obras` (admin/master: todas, paginado) | ✅ | `feat/etapas-admin`. Mesma `ObraHubPage` do cliente (props `title`/`description`/`emptyMessage`/`obraPath`), em `/admin`; clicar abre `/admin/obras/:obraId`. Paginação (50 por página) só se `totalItems > pageSize`. Falta: criar/editar obra (**backend pronto em `feat/obras-admin`, sem script SQL; tela ainda `[ ]`**: `POST /obras` `{ nome, endereco?, valorContratado, dataInicio?, dataPrevisaoTermino? }` → 201 + `Location`; `PUT /obras/{id}` com os mesmos campos + `status` obrigatório snake_case `em_andamento|concluida|pausada` → 200; resposta `{ id, nome, endereco, valorContratado, dataInicio, dataPrevisaoTermino, status (PascalCase), createdAt }`; 400 por campo, 401, 403 Client, 404 só no PUT/GET; só Admin/Master; sem exclusão; valor reduzido abaixo do medido é permitido, a tela avisa; contrato completo em Decisões, "Obras admin, backend"), avanço % no card (SPEC). (Dashboard da obra entregue em `feat/dashboard-admin`.) Relatório: `docs/relatorios/2026-10-19-etapas-admin.md` |
 | A2 | Gantt editável (SPEC §6 item 5) | ✅ `GET /obras/{id}/etapas`, `POST /etapas`, `PUT /etapas/{id}` (script 008) | ✅ | `feat/etapas-admin`, `modules/etapas-admin`, rota `/admin/obras/:obraId/gantt`. Tabela + Dialog de edição/criação (RHF + zod). Sem excluir etapa, sem "Orçado R$"/"Observação" (não existem no modelo), sem "Imprimir Gantt". 112 testes + 8 e2e; design e segurança sem bloqueio. **Aplicar o script 008 no Mac; backend não compilado na nuvem.** Relatório: `docs/relatorios/2026-10-19-etapas-admin.md` |
 | A3 | Medições (SPEC §6 item 7: criar, acompanhar status, emitir NF) | ✅ `POST /medicoes`, `GET /obras/{id}/medicoes/resumo` (paginado), `GET /medicoes/{id}`, `POST /medicoes/{id}/issue-invoice` (branch `feat/medicoes-admin`; sem script SQL) | ✅ | `feat/medicoes-admin`, `modules/medicoes-admin`, rotas `/admin/obras/:obraId/medicoes` (lista) e `.../medicoes/:medicaoId` (detalhe + emitir NF). Falta: testes da tela (tester), design e segurança. **Backend não compilado na nuvem: `dotnet build` + `dotnet test` no Mac.** Contrato em "Decisões" (Medições, backend e front) |
 | A4 | Contratos (SPEC §6 item 9: criar contrato, registrar pagamento) | ✅ `POST /contratos`, `GET /obras/{id}/contratos`, `GET /contratos/{id}`, `POST /contratos/{id}/pagamentos` + `GET /obras/{id}/medicoes/resumo?status=invoice_issued` (seletor) | ✅ | `feat/contratos`, `modules/contratos-admin`, rota `/admin/obras/:obraId/contratos`. Lista de cards + "+ Novo contrato" + "Registrar pagamento" (RHF + zod). Sem editar/excluir (backend não tem). Falta: testes (tester), design e segurança. Contrato em "Decisões" (Contratos, front) |
@@ -141,10 +141,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   (integração com Postgres); `GET /obras/{id}/contratos` devolve array puro, sem paginação.
   Decisão em aberto: o KPI "Saldo a pagar" da obra soma os saldos com sinal (um contrato pago a mais abate o saldo de outro);
   confirmar com o engenheiro se o esperado é esse ou somar só os saldos positivos.
-- Obras (security-reviewer 19/10, baixas): `GET /obras` sem limite de `pageIndex`/`pageSize` (negativo → 500); lista do cliente
-  com N+1 e sem paginação (trocar por um JOIN com `user_obra`); front sem validar `obraId` como GUID antes de montar a URL da API.
+- Obras (security-reviewer 19/10, baixas): front sem validar `obraId` como GUID antes de montar a URL da API. (O limite de
+  `pageIndex`/`pageSize` e o JOIN com `user_obra` na lista do cliente saíram da lista em `feat/obras-admin`; ver Decisões, "Obras admin, backend".)
+  Sem exclusão de obra na 1.0.0 (cascata em tudo). Backend de criar/editar obra pronto; falta só a tela (A1).
 - Auditoria: medições, contratos/pagamentos, financeiro (criar, editar, excluir, visibilidade, remover anexo), relatório fotográfico (criar, editar,
-  excluir, editar/remover/reordenar foto), projetos, relatório mensal (criar, editar, excluir, publicar), obras (criar) e etapas (criar, editar) gravam `log_auditoria`.
+  excluir, editar/remover/reordenar foto), projetos, relatório mensal (criar, editar, excluir, publicar), obras (criar, editar) e etapas (criar, editar) gravam `log_auditoria`.
   Ainda sem auditoria (backlog do Histórico/Log, ver Decisões): `POST /auth/login`, upload de anexo do financeiro, upload de foto do relatório fotográfico e `POST /notificacoes/{id}/marcar-lida`.
 - Dashboard do ADMIN: **KPIs internos (custo real, margem, SPI/CPI) e comparativo entre obras: backend pronto em
   `feat/dashboard-admin` (fórmulas provisórias; ver Decisões, "Dashboard admin, backend"); esta lacuna saiu da lista.**
@@ -493,6 +494,36 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     aninhado/com `"***"`, nome e e-mail muito longos, datas variadas; filtros ignorados). Capturar com `--role Master`, rota `/admin/historico`.
   - **Teste existente ajustado:** `UsuariosAdminAcesso.test.tsx` (lista de `ADMIN_NAV.empresa` ganhou o "Histórico", só Master).
   - **Backlog:** filtro por autor (`userId`), exportação, paginação por cursor se o log crescer muito (ver backlog do backend sobre o índice em `created_at`).
+- **Obras admin, backend (20/12, `feat/obras-admin`, sem script SQL, backend NÃO compilado: `dotnet build` + `dotnet test` no Mac):** `PUT /obras/{id}` novo; `POST /obras`,
+  `GET /obras` e `GET /obras/{id}` revisados. Campos reais da tabela `obras` (schema 002): `nome` (150), `endereco` (255, opcional), `valor_contratado` (`NUMERIC(14,2)`),
+  `data_inicio` e `data_previsao_termino` (opcionais) e `status` (`obra_status`: `em_andamento`, `concluida`, `pausada`). **Não existe campo de cliente/dono da obra**: o vínculo
+  com o cliente é `user_obra` (tela Usuários); se o engenheiro quiser "cliente" no formulário, é coluna nova (script `0NN`), fora desta entrega. Todos os 5 campos acima são editáveis.
+  - **`POST /obras`** (`AdminOrMaster`). Corpo: `{ nome, endereco?, valorContratado, dataInicio?, dataPrevisaoTermino? }` (camelCase; datas `yyyy-MM-dd`). A obra nasce
+    `EmAndamento` (não há `status` no corpo). **201** + header `Location: /obras/{id}` + corpo da obra. Erros: **400** `{ errors: { campo: [...] } }`, **401** (sem token ou usuário
+    do token inexistente; nada gravado), **403** (Client, sem corpo).
+  - **`PUT /obras/{id}`** (`AdminOrMaster`). Corpo (substituição completa; opcional omitido = `null`): `{ nome, endereco?, valorContratado, dataInicio?, dataPrevisaoTermino?, status }`
+    com **`status` obrigatório em snake_case** (`em_andamento` | `concluida` | `pausada`; PascalCase ou outro texto = 400 no campo `status`). **200** + obra atualizada. Ordem:
+    obra inexistente **404** (antes do corpo) → sem acesso **403** (Client, inclusive obra alheia/inexistente, sem corpo) → **400** → grava → auditoria. **401** sem token ou ator inexistente.
+  - **Resposta (POST, PUT, GET `/obras/{id}` e itens de `GET /obras`):** `{ id, nome, endereco, valorContratado, dataInicio, dataPrevisaoTermino, status, createdAt }`, com `status` em
+    **PascalCase** (`EmAndamento` | `Concluida` | `Pausada`): o formulário deve mapear PascalCase (leitura) ↔ snake_case (escrita). Sem `updatedAt` na resposta.
+  - **Validação (espelhar no Zod):** `nome` obrigatório 1..150; `endereco` até 255; `valorContratado` > 0, até 12 inteiros e 2 decimais (máx. 999.999.999.999,99); `dataPrevisaoTermino` >= `dataInicio`
+    quando as duas existem (igual é aceito); `nome` e `endereco` sem caracteres de controle; `status` obrigatório só no PUT.
+  - **Decisões onde o SPEC foi omisso:** (1) **reduzir `valorContratado` abaixo do já medido NÃO é bloqueado** (sem 409): `valorRestante` do dashboard do cliente já documenta que pode ser
+    negativo, e margem/SPI/CPI recalculam; a tela deve **avisar** ("o valor é menor que o já medido") antes de salvar. Os contratos (`contratos.valor_contratado`) são outra tabela e não mudam.
+    (2) Qualquer transição de status é aceita (inclusive reabrir uma obra `concluida`); mudar o status **não apaga nem altera nada** nos módulos da obra. (3) **Sem exclusão de obra**
+    (`DELETE /obras/{id}` não existe; apagaria em cascata etapas, medições, financeiro, arquivos): fora da 1.0.0; para encerrar, `concluida`/`pausada`. (4) Auditoria `obra_atualizada`
+    grava só os NOMES dos campos alterados (`{"campos":["nome","status"]}`), nunca os valores. (5) Usuário do token inexistente = 401 antes de gravar (a FK de `log_auditoria.user_id`
+    quebraria depois do `INSERT`/`UPDATE`).
+  - **Achados preexistentes corrigidos junto (varredura do módulo):** `GET /obras` aceitava `pageIndex` negativo/`pageSize` 0 ou enorme (500 no Postgres): agora **400** `{ message }` para todos os perfis
+    (`pageSize` 1..100; o front já usa 50 e 100); a lista do **Client** fazia N+1 e ignorava `pageIndex`/`pageSize` (`{ pageIndex: 0, pageSize: <qtd> }`): agora é um JOIN com `user_obra`
+    no SQL, paginado como a do admin, mais nova primeiro; `POST /obras` sem limite de `endereco` (255) nem de `valorContratado` (acima de `NUMERIC(14,2)` = 500 no Postgres) e sem recusar
+    caractere de controle (NUL = 500); `POST /obras` com usuário do token inexistente gravava a obra e quebrava na auditoria (500): agora 401 antes de gravar. `GET /obras/{id}` e a
+    leitura do cliente já seguiam o padrão (acesso antes da leitura; Client em obra alheia/inexistente = 403 igual, sem vazar).
+  - **Testes:** `Http/ObrasAdminTests.cs` (401, 403 do Client em obra própria/alheia/inexistente sem vazar nome, 404 antes do corpo, 200 Admin e Master, 19 corpos inválidos, isolamento A × B,
+    auditoria só com nomes de campos, ator inexistente, GET do cliente filtrado no SQL, paginação 400, reflexão: `ObraResponse` sem custo/margem), `ObraValidatorTests.cs`, rotas nas duas listas de
+    `WriteEndpointsAuthorizationTests`. `AuditoriaAdminTests` agora semeia o ator (o POST confere que o usuário existe). Contrato completo em `backend/docs/API.md` (Módulo Obras).
+  - **Para a tela (A1, ainda `[ ]`):** botão "Nova obra" (formulário sem status) e "Editar obra" (formulário com status e aviso do valor reduzido) no hub admin; invalidar `['obras', ...]` e
+    `obrasSeletorKey` após salvar; 400 do servidor vai para o campo; 403/404 em alerta. Lista da obra: `useObras` já envia `pageIndex`/`pageSize` (<= 100).
 
 ### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
 Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁRIO antes de mexer** (afetam todas as telas). Nada disso foi alterado.

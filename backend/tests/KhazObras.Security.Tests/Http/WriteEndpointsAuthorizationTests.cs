@@ -52,6 +52,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     public static TheoryData<string, string> RotasAdminOuMaster => new()
     {
         { "POST", "/obras" },
+        { "PUT", $"/obras/{Id}" },
         { "POST", "/etapas" },
         { "POST", "/medicoes" },
         { "POST", $"/medicoes/{Id}/issue-invoice" },
@@ -177,6 +178,8 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
 
     [Theory]
     [InlineData("GET", "/obras")]
+    [InlineData("POST", "/obras")]
+    [InlineData("PUT", "/obras/11111111-1111-1111-1111-111111111111")]
     [InlineData("POST", "/etapas")]
     [InlineData("GET", "/users")]
     [InlineData("GET", "/pipeline")]
