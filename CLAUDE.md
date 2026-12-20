@@ -63,6 +63,9 @@ Os gatilhos estão em `.trellis/living-doc.json`; a formatação (Prettier) é c
 **Autor dos commits é o usuário.** Antes do primeiro commit da sessão, confira `git config user.name` e `user.email`;
 devem ser `Guilherme Girardi` e `48716406+euguilhermegirardi@users.noreply.github.com` (config local do repo, nunca
 global). Nunca commitar como "Claude". O trailer `Co-Authored-By` pode continuar.
+O motivo é o gráfico de contribuições do GitHub, que só conta o e-mail de autor vinculado à conta; commits como "Claude" não
+aparecem lá. Trava: `.githooks/pre-commit.d/05-autor` bloqueia o commit se o autor for outro. Bloqueou: rode os dois
+`git config` que a mensagem mostra (local) e commite de novo. Troca de ambiente zera a config: confira antes de commitar.
 
 **Sem assinaturas no PR.** O título e a descrição do PR não levam rodapé de autoria nem de ferramenta (por exemplo
 "Generated with Claude Code", links de sessão ou `Co-Authored-By`). A descrição traz só o conteúdo: o que muda,
