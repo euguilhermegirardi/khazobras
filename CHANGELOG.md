@@ -79,3 +79,5 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
    `R2__Endpoint`, `R2__BucketName` e `Cors__AllowedOrigins__0` (origem exata do front). Nenhum segredo vai para o
    repositório. Detalhes de execução local no [`README.md`](README.md).
 4. Front: `VITE_API_URL` apontando para a API (veja `frontend/.env.example`); Node 22.
+5. Publicação no Render: [`docs/DEPLOY-RENDER.md`](docs/DEPLOY-RENDER.md) (guia passo a passo; `backend/Dockerfile` da API);
+   validação no ambiente publicado: [`docs/ACEITACAO-1.0.0.md`](docs/ACEITACAO-1.0.0.md) (roteiro manual).

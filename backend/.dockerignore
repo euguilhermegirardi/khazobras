@@ -1,0 +1,18 @@
+# Fora do contexto de build da imagem da API.
+**/bin/
+**/obj/
+.vs/
+.idea/
+
+# Segredos e configuracao local: nunca entram na imagem.
+**/appsettings.Development.json
+**/appsettings.*.local.json
+**/.env
+**/.env.*
+
+# Nao fazem parte da imagem de producao.
+tests/
+tools/
+docs/
+Dockerfile
+.dockerignore
