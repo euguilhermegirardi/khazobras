@@ -38,7 +38,7 @@ export const AppShell = ({ nav, obraRoute, topbarActions }: AppShellProps) => {
   // Return
   return (
     <div className="flex min-h-screen">
-      <aside className="sticky top-0 hidden h-screen w-[210px] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar sm:block">
+      <aside className="sticky top-0 hidden h-screen w-[210px] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar sm:flex sm:flex-col">
         <div className="mb-1.5 border-b border-sidebar-border px-4 pt-[18px] pb-3.5">
           <p className="flex items-center gap-2 text-[15px] font-semibold text-foreground">
             <Building2 aria-hidden className="size-[18px] text-primary" />
@@ -71,6 +71,8 @@ export const AppShell = ({ nav, obraRoute, topbarActions }: AppShellProps) => {
             </>
           )}
         </nav>
+
+        <p className="mt-auto px-4 pt-3 pb-3.5 text-[11px] text-muted-foreground">v{__APP_VERSION__}</p>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

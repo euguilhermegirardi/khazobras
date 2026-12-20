@@ -91,8 +91,8 @@ Ritmo estimado: 2 unidades por dia (uma de dia, na sessão principal; uma à noi
 - [ ] Roteiro de aceite do fluxo central (SPEC §8): medição criada, aprovada pelo cliente, NF emitida, pagamento registrado; cliente de uma obra não vê outra obra nem custo real.
 - [ ] Backup do Postgres e do R2, com teste de restauração.
 - [ ] Limite de tentativas em `/auth/login` (lacuna aceita no V1; expõe o sistema na internet).
-- [ ] Mostrar a versão no app e em `/healthcheck`; alinhar `package.json` e a versão do projeto .NET.
-- [ ] `CHANGELOG.md`, tag `v1.0.0` e GitHub Release.
+- [ ] Mostrar a versão no app e em `/healthcheck`; alinhar `package.json` e a versão do projeto .NET. (Feito em `feat/versao-1-0-0`, aguardando merge; marcar `[x]` ao mesclar.)
+- [ ] `CHANGELOG.md`, tag `v1.0.0` e GitHub Release. (`CHANGELOG.md` escrito em `feat/versao-1-0-0`; faltam tag e Release.)
 
 ## Telas do cliente (SPEC §5) — ordem sugerida
 
@@ -234,6 +234,12 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Decisões
 
+- **Versão 1.0.0 (preparação, `feat/versao-1-0-0`; backend não compilado na nuvem, sem `dotnet`):** `KhazObras.Api.csproj` ganha
+  `<Version>1.0.0</Version>`; `GET /healthcheck` (anônimo, igual) passa a devolver `{ status, database, version }`, com a versão lida de
+  `AssemblyInformationalVersionAttribute` sem o sufixo `+commit` (reserva "desconhecida"); nada além da versão é exposto (teste em
+  `Security.Tests/Http/HealthcheckVersaoTests.cs`, com conexão de banco falsa). Front: `package.json` em 1.0.0, constante de build
+  `__APP_VERSION__` (vite `define`) mostrada como "v1.0.0" no rodapé da sidebar. `CHANGELOG.md` na raiz. Sem SQL e sem mudança de regra
+  de acesso. Tag e Release ficam para depois do merge e do deploy.
 - **Próximas ações, backend (`feat/proximas-acoes`, SPEC §6 item 3; o SPEC diz só "página própria; era section do dashboard no protótipo"; backend não compilado na nuvem, sem `dotnet`):**
   - **Tabela nova `proximas_acoes` (script `database/schema/011_proximas_acoes.sql`, idempotente, sem seed):** `id` (UUID, `uuid_generate_v4()` como os scripts 001 a 010), `obra_id` (FK `ON DELETE CASCADE`), `descricao TEXT NOT NULL`, `responsavel TEXT`, `prazo DATE`, `status TEXT NOT NULL DEFAULT 'pendente'` com `CHECK (status IN ('pendente','em_andamento','concluida'))`, `created_at`/`updated_at`; índice `(obra_id, status, prazo)`. `status` é TEXT com CHECK (não enum do Postgres), então **não há cast** nos parâmetros. O tamanho das colunas de texto (300 e 120) é regra da API (validator), não do banco.
   - **Pedido do usuário citava `gen_random_uuid()` e "siga o estilo dos scripts 005–010"; os scripts usam `uuid_generate_v4()` (extensão `uuid-ossp` do 001): segui o estilo.** Os dois funcionam no Postgres 16.
@@ -1654,6 +1660,7 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 
 ## Registro
 
+- 2026-12-20 — `feat/versao-1-0-0`: feat(versao): versao 1.0.0 da API e em GET /healthcheck, com teste e docs; feat(versao): mostrar v1.0.0 no rodape da sidebar (package.json, define __APP_VERSION__); docs: CHANGELOG da 1.0.0 e README com versao e scripts 007 a 011; docs: registro; docs: CHANGELOG honesto sobre contraste, RDO e PDF consolidado. Files: other (5), backend (2), testes backend (1), front (4), front/rotas-layouts (2).
 - 2026-12-20 — `feat/kpis`: feat(kpis): GET /obras/{id}/kpis com SPI/CPI, prazo, custo e serie mensal (formulas provisorias); docs(kpis): API.md, exemplos curl e colecao Postman do modulo KPIs; docs: registro; feat(kpis): tipos, api, hooks, helpers e fixtures do front; feat(kpis): tela de KPIs, rota, item de menu, mock de captura e testes minimos; docs: registro; test: kpis - indicadores, gráfico em casos de borda, estados, lista cheia e isolamento do cliente; test: kpis - e2e (Admin, Master, 500, Client barrado, deslogado); test: kpis - contrato do front com KpisResponse.cs; test: kpis - ResizeObserver do gráfico sem parameter property (erasableSyntaxOnly). Files: other (3), backend (4), testes backend (3), front (8), front/rotas-layouts (2), modules/estoque (1), modules/kpis (18), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/rentabilidade (1), modules/usuarios-admin (1).
 - 2026-12-20 — `feat/rentabilidade`: feat(rentabilidade): GET /obras/{id}/rentabilidade com receita, custo, margem, projecao e serie mensal (formulas provisorias); docs(rentabilidade): modulo Rentabilidade na API.md, exemplo curl, colecao Postman e registro do plano vivo; feat(rentabilidade): tipos, api, hooks, helpers e fixtures do front; feat(rentabilidade): tela, rota, item de menu, mock de captura e testes minimos; test: rentabilidade da obra - conteudo, cliente sem custo, lista cheia e e2e; test: medicao admin detalhe - checagem de custo/margem so no conteudo, nao no menu com Rentabilidade. Files: other (3), backend (7), testes backend (4), front (7), front/rotas-layouts (2), modules/estoque (1), modules/medicoes-admin (1), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/rentabilidade (17), modules/usuarios-admin (1).
 - 2026-12-20 — `feat/cronograma-curva-s`: feat(curva-s): GET /obras/{id}/curva-s com planejado x real mensal (real estimado, formulas provisorias); feat(cronograma): Cronograma do admin com Curva S (planejado x real estimado); test: Curva S do cronograma admin (KPIs, avisos, vazio, erros, acesso por role, serie de 120 pontos); test: e2e do Cronograma admin com Curva S (admin, master, 500, client barrado, cliente sem curva, deslogado); test: e2e do menu da obra do admin com 13 itens (Cronograma entrou no bloco); fix(cronograma): evita cortar o último rótulo do eixo X da Curva S. Files: other (3), backend (5), testes backend (3), front (7), front/rotas-layouts (2), modules/cronograma (14), modules/estoque (1), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/usuarios-admin (1).

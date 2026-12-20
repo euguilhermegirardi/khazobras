@@ -22,6 +22,7 @@ using FluentValidation;
 using KhazObras.Application.Dtos.Obras;
 using KhazObras.Infrastructure.Repositories;
 using KhazObras.Application.Validators;
+using System.Reflection;
 using System.Security.Claims;
 using System.Text;
 using Dapper;
@@ -161,13 +162,19 @@ app.UseCors("Frontend");
 app.UseAuthentication();
 app.UseAuthorization();
 
+// Versao publica da API (ex.: "1.0.0"). Corta o sufixo "+commit" que o SDK acrescenta; nada alem da versao e exposto.
+var appVersion = typeof(Program).Assembly
+    .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion?
+    .Split('+')[0] ?? "desconhecida";
+if (string.IsNullOrWhiteSpace(appVersion)) appVersion = "desconhecida";
+
 app.MapGet("/healthcheck", async (IDbConnectionFactory dbFactory, ILogger<Program> logger) =>
 {
     try
     {
         using var connection = dbFactory.CreateConnection();
         await connection.ExecuteScalarAsync<int>("SELECT 1");
-        return Results.Ok(new { status = "healthy", database = "connected" });
+        return Results.Ok(new { status = "healthy", database = "connected", version = appVersion });
     }
     catch (Exception ex)
     {

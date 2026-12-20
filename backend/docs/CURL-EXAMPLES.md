@@ -52,7 +52,8 @@ curl -X GET http://localhost:5285/healthcheck | jq .
 ```json
 {
   "status": "healthy",
-  "database": "connected"
+  "database": "connected",
+  "version": "1.0.0"
 }
 ```
 

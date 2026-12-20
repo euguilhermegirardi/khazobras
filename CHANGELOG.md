@@ -1,0 +1,81 @@
+# Changelog
+
+Todas as mudanças relevantes do KhazObras. Formato inspirado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/);
+versionamento [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`: PATCH = correção, MINOR = recurso novo
+compatível, MAJOR = quebra de contrato da API).
+
+## [1.0.0] - 2026-12-20
+
+Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra lateral e em `GET /healthcheck`
+(`{ status, database, version }`).
+
+### Visão do cliente (SPEC §5, somente leitura)
+
+- Hub de obras (seleção da obra).
+- Dashboard em linguagem simples: avanço físico, prazo restante, custo acumulado (previsto/contratado), valor restante,
+  avanço por etapa e gráfico de custo acumulado.
+- Cronograma em linha do tempo (sem Curva S).
+- Fechamento: medições item a item, com **aprovação da medição da própria obra** (única escrita do cliente além de marcar
+  notificação como lida).
+- Financeiro com valores previstos/contratados: só os lançamentos que o admin liberou, com download autenticado de
+  comprovantes.
+- Contratos e pagamentos (versão reduzida, sem custo real nem margem).
+- Relatório fotográfico (abas Mensal e Etapa) e relatório mensal publicado.
+- Projetos: visualizar ou baixar os documentos técnicos por etapa.
+- Notificações no sino do topo (marcar como lida).
+- Troca da própria senha: **somente pela API** (`POST /users/me/senha`); não há tela para isso na 1.0.0.
+
+### Visão admin/master (SPEC §6)
+
+- Gestão de usuários e vínculo com obras (somente Master) e Administração (dados da empresa, equipe, troca de senha).
+- Fornecedores, Prestadores (por obra), Estoque (itens e movimentações, por obra) e Pipeline (CRM de oportunidades).
+- Histórico/Log: listagem geral de auditoria (somente Master), com filtros e dados sensíveis mascarados.
+- Hub "Meus projetos"; dashboard admin da obra e Comparativo entre obras.
+- Próximas ações (por obra).
+- Cronograma com Curva S (planejado x real estimado) e Gantt editável.
+- Rentabilidade (receita, custo, margem e projeção) e KPIs (SPI/CPI, prazo e custo, evolução mensal).
+- Medições (criar, acompanhar status, emitir NF) e Contratos (criar contrato, registrar pagamento).
+- Financeiro completo: lançamentos, liberação ao cliente (`visivel_cliente`), anexos e ações em lote.
+- Relatório fotográfico (upload e gestão de fotos), Projetos (upload e gestão de documentos) e Relatório ao cliente
+  (rascunho, publicação e histórico).
+- Notificar cliente (módulos atualizados, notificação no app).
+
+### Segurança
+
+- Perfis Master, Admin e Client; isolamento por obra e por dono no SQL; cliente nunca recebe custo real nem margem (DTO
+  separado); uploads validados (tamanho, extensão, MIME e magic bytes) e downloads só pela API autenticada; CORS restrito à
+  origem exata do front; auditoria das ações sensíveis; testes de segurança com o pipeline HTTP real
+  (`backend/tests/KhazObras.Security.Tests`).
+
+### Não entregue nesta versão
+
+- RDO (diário de obra) e PDF consolidado: não entregues nesta versão; a inclusão na 1.0.0 ainda depende do engenheiro
+  (ver `docs/PLAN-09-frontend.md`).
+- Indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias, pedidos/NFs de fornecedores, WhatsApp e
+  e-mail para notificações e tela de troca de senha do cliente (só pela API): não entregues nesta versão.
+
+### Limitações conhecidas
+
+- Sem limite de tentativas (rate limit) em `/auth/login` e em `POST /users/me/senha`.
+- JWT de 8 horas, sem refresh e sem revogação (trocar a senha não derruba tokens já emitidos).
+- Upload de `.txt` e de ZIP renomeado para `.docx`/`.xlsx` com checagem fraca de conteúdo.
+- Fórmulas de SPI/CPI, margem, projeção e Curva S são **provisórias**, a confirmar com o engenheiro; a Curva S "real" e a
+  evolução mensal do passado são **estimadas** (não há histórico de avanço). As telas exibem esse aviso.
+- Indicadores de qualidade e RDO não entregues nesta versão (sem modelo de dados); o RDO depende de decisão do engenheiro.
+- O backend não tem teste de integração com Postgres real: os testes HTTP usam repositórios em memória, então o SQL
+  (`FOR UPDATE`, `ON CONFLICT`, `RETURNING`, filtros por obra) não é coberto por teste automático.
+- Só desktop (larguras de referência 1440 e 1280); não há layout mobile.
+- O contraste de alguns tokens do tema fica abaixo de AA; decisão pendente do dono do produto.
+
+### Notas de instalação
+
+1. Banco: PostgreSQL 16 com o banco `khazobras_db`. Aplique os scripts **001 a 011, na ordem**:
+   `psql -d khazobras_db -f database/schema/00N_*.sql` (use o nome completo de cada arquivo em `database/schema/`).
+   Nunca edite um script já aplicado.
+2. Primeiro Master: criado **fora do git**, com `backend/tools/ResetMasterPassword` (`dotnet run --project
+   backend/tools/ResetMasterPassword`); troque a senha no primeiro acesso. Nenhum hash de senha é versionado.
+3. Variáveis de ambiente do backend (ou `backend/src/KhazObras.Api/appsettings.Development.json`, não versionado):
+   `ConnectionStrings__Postgres`, `Jwt__Secret`, `Jwt__Issuer`, `Jwt__Audience`, `R2__AccessKey`, `R2__SecretKey`,
+   `R2__Endpoint`, `R2__BucketName` e `Cors__AllowedOrigins__0` (origem exata do front). Nenhum segredo vai para o
+   repositório. Detalhes de execução local no [`README.md`](README.md).
+4. Front: `VITE_API_URL` apontando para a API (veja `frontend/.env.example`); Node 22.

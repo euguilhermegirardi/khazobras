@@ -8,6 +8,8 @@ cliente final.
 > Reconstrução completa (backend real, banco de dados, storage de arquivos) de um
 > protótipo funcional em HTML/JS, feito em parceria com um engenheiro civil.
 > 
+> **Versão atual: 1.0.0.** Histórico de mudanças, limitações conhecidas e notas de instalação em [`CHANGELOG.md`](CHANGELOG.md).
+>
 > **Status:** Backend completo (fases 1–8 + review de segurança). Frontend em React + Vite será a próxima fase.
 
 ---
@@ -95,6 +97,11 @@ psql -d khazobras_db -f database/schema/003_create_medicoes_financeiro.sql
 psql -d khazobras_db -f database/schema/004_create_contratos_pagamentos.sql
 psql -d khazobras_db -f database/schema/005_create_relatorios_documentos.sql
 psql -d khazobras_db -f database/schema/006_create_operacao_sistema.sql
+psql -d khazobras_db -f database/schema/007_financeiro_visivel_cliente.sql
+psql -d khazobras_db -f database/schema/008_etapas_percentual_concluido.sql
+psql -d khazobras_db -f database/schema/009_empresa_equipe.sql
+psql -d khazobras_db -f database/schema/010_fornecedores_categoria_ativo.sql
+psql -d khazobras_db -f database/schema/011_proximas_acoes.sql
 ```
 
 **2. Backend**
@@ -116,7 +123,7 @@ dotnet run --project src/KhazObras.Api
 ```
 
 Teste com `curl http://localhost:5285/healthcheck` — deve responder
-`{"status":"healthy","database":"connected"}`.
+`{"status":"healthy","database":"connected","version":"1.0.0"}`.
 
 ---
 
