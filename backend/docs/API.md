@@ -21,6 +21,7 @@
    - 7b. [Módulo Contratos e Pagamentos](#módulo-contratos-e-pagamentos)
    - 7c. [Módulo Dashboard do Cliente](#módulo-dashboard-do-cliente)
    - 7d. [Módulo Dashboard Admin](#módulo-dashboard-admin) (custo real e margem: só Admin/Master; comparativo entre obras)
+   - 7e. [Módulo Curva S](#módulo-curva-s) (só Admin/Master; real estimado, fórmulas provisórias)
 8. [Módulo Financeiro](#módulo-financeiro)
 9. [Módulo Relatórios Fotográficos](#módulo-relatórios-fotográficos)
 10. [Módulo Relatórios Mensais](#módulo-relatórios-mensais)
@@ -906,6 +907,82 @@ obras da lista (etapas, lançamentos, medições), com montagem em memória.
 `truncado: true` = havia mais de 200 obras; as 200 primeiras por nome voltam (refine por `status`/`busca`).
 
 **Erros:** 401 sem token, 403 Client (antes de validar a query), 400 `status`/`busca` inválidos.
+
+---
+
+## Módulo Curva S
+
+Cronograma com Curva S da obra (SPEC §6 item 4). **Exclusivo do admin**: `RequireAuthorization("AdminOrMaster")` (Client = 403,
+sem token = 401); o cliente **não** vê Curva S (SPEC §5). DTO próprio (`CurvaSResponse`), separado dos do cliente. Sem schema novo:
+lê só `etapas` (`WHERE obra_id = @ObraId`). Só percentuais e datas: sem custo, margem nem R$. Leitura, sem auditoria.
+
+> **FÓRMULAS PROVISÓRIAS.** O sistema **não guarda histórico de avanço** (não há snapshot do % ao longo do tempo), então a curva
+> **real** do passado não pode ser reconstruída: é uma **estimativa** a partir das datas reais e do % atual. A resposta leva
+> `formulasProvisorias: true` e `rotuloFormulas`. As fórmulas vivem em `CurvaSCalculo` (`backend/src/KhazObras.Application/Services/`),
+> que reusa `IndicadoresObraCalculo` (planejado, média ponderada e peso); testes em `CurvaSCalculoTests`.
+
+### Fórmulas provisórias (exatas)
+
+"Hoje" = data UTC do servidor menos 3h (America/Sao_Paulo). Cálculo em `decimal`; arredondamento só na resposta (1 casa, afastando de zero).
+Pesos como no dashboard: negativo = 0; `Σ(peso) = 0` = média simples.
+
+| Item | Regra |
+|---|---|
+| Planejado(d) | Igual ao avanço planejado do dashboard avaliado na data `d`: por etapa, linear entre `data_inicio_prevista` e `data_fim_prevista` (antes do início = 0; a partir do fim = 1), ponderado pelo peso; etapa sem as duas datas previstas fica **fora**. `null` se nenhuma etapa tem as duas datas. |
+| Real(d), `d ≤ hoje` | Por etapa, com `P = percentual_concluido` **atual** (`P = 0` vale 0): `início = data_inicio_real`, senão `data_inicio_prevista`, senão hoje; `fim = data_fim_real`, senão `data_fim_prevista` se `P ≥ 100`, senão hoje; `início` e `fim` são limitados a hoje. Valor = `P × fração linear de d entre início e fim` (0 antes do início, 1 a partir do fim; `fim ≤ início` vira degrau no início). Real(d) = média ponderada pelo peso de **todas** as etapas. |
+| Real(d), `d > hoje` | `null`. |
+| Garantia do ponto de hoje | Como `fim ≤ hoje`, cada etapa vale exatamente `P` em hoje: `real` de hoje = `avancoReal` do dashboard admin e `planejado` de hoje = `avancoPlanejado` (por construção, para qualquer dado, e por teste). |
+| Etapa concluída | Dado consistente (fim real com 100%): vai de 0 a 100% entre início real e fim real. Com fim real e `P < 100` (dado inconsistente) o alvo é `P`, para a soma bater com o dashboard. |
+| Etapa com avanço e sem nenhuma data de início | Não dá para situá-la no tempo: vale 0 antes de hoje e `P` em hoje (degrau em hoje). Conta em `etapasSemDatas`. |
+| Desvio | `desvioPontos = avancoReal − avancoPlanejado`, dos valores já arredondados (1 casa); `null` se um dos dois for `null`. |
+
+**Pontos.** Dia 1 de cada mês, do mês da **menor** data (prevista ou real, qualquer etapa) até o dia 1 **igual ou posterior** à
+**maior data prevista** (a própria data se já for dia 1; senão, o dia 1 do mês seguinte: assim o planejado fecha em 100). Sem nenhuma data
+prevista, o fim vem da maior data real. Mais um ponto exatamente em **hoje** quando hoje cai dentro desse intervalo (sem duplicar o dia 1).
+Ordenados por data. **Teto de 120 pontos**: acima disso o fim é cortado e `truncado: true` (com aviso). Sem datas em nenhuma etapa, `pontos: []`.
+`avancoPlanejado`, `avancoReal` e `desvioPontos` de topo são sempre os de **hoje**, mesmo quando hoje cai fora do intervalo (sem ponto de hoje).
+
+### 1. Curva S da obra
+**GET** `/obras/{obraId}/curva-s`
+
+Sem parâmetros de query na 1.0.0 (qualquer parâmetro é ignorado; não há `granularidade`). Ordem: 401 → 403 (Client) → 404 (obra
+inexistente) → `EnsureAccessAsync` (403) → leitura das etapas presas a `obra_id`.
+
+**Response (200)** (`CurvaSResponse`, cenário de teste com hoje = 2026-10-20):
+```json
+{
+  "obraId": "770e8400-e29b-41d4-a716-446655440000",
+  "hoje": "2026-10-20",
+  "avancoPlanejado": 50.0,
+  "avancoReal": 70.0,
+  "desvioPontos": 20.0,
+  "etapasSemDatas": 0,
+  "avisos": [],
+  "formulasProvisorias": true,
+  "rotuloFormulas": "Fórmulas provisórias: o sistema não guarda o histórico de avanço, então o realizado ao longo do tempo é uma estimativa feita a partir das datas reais e do percentual atual de cada etapa. O planejado é linear entre o início e o fim previstos de cada etapa, ponderado pelo peso. Ainda não confirmado com o engenheiro.",
+  "truncado": false,
+  "pontos": [
+    { "data": "2026-02-01", "planejado": 0.0, "real": 0.0 },
+    { "data": "2026-03-01", "planejado": 26.7, "real": 23.1 },
+    { "data": "2026-10-01", "planejado": 40.0, "real": 40.0 },
+    { "data": "2026-10-20", "planejado": 50.0, "real": 70.0 },
+    { "data": "2026-11-01", "planejado": 100.0, "real": null }
+  ]
+}
+```
+
+| Campo | Regra |
+|---|---|
+| `avancoPlanejado` / `avancoReal` | % de hoje (0–100, 1 casa). `avancoReal` = `null` sem etapas; `avancoPlanejado` = `null` se nenhuma etapa tem as duas datas previstas. |
+| `etapasSemDatas` | Etapas fora do planejado (sem as duas datas previstas) **ou** com avanço e sem data de início. Se > 0, `avisos` explica. |
+| `avisos` | Textos para exibir (obra sem etapas, etapas sem datas, nenhum peso positivo, truncamento). |
+| `pontos[].planejado` | `null` se nenhuma etapa tem as duas datas previstas. |
+| `pontos[].real` | `null` depois de hoje (a tela para a linha do real em hoje). |
+| `truncado` | `true` se havia mais de 120 pontos (o fim foi cortado). |
+
+**Obra sem etapas** (ou sem nenhuma data): 200 com `pontos: []` (a tela mostra o estado vazio), nunca 404.
+
+**Erros:** 401 sem token, 403 Client (qualquer obra, existente ou não), 404 obra inexistente (Admin/Master).
 
 ---
 

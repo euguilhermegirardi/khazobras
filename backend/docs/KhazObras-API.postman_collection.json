@@ -1206,6 +1206,24 @@
       ]
     },
     {
+      "name": "Curva S",
+      "description": "Cronograma com Curva S da obra. Somente Admin/Master (Client recebe 403; o cliente não vê Curva S). O real do passado é uma ESTIMATIVA (formulasProvisorias: true)",
+      "item": [
+        {
+          "name": "GetCurvaS — Curva S da obra",
+          "request": {
+            "method": "GET",
+            "description": "Série mensal (dia 1 de cada mês, mais o ponto de hoje) de avanço planejado x real em %, até 120 pontos (truncado). real = null depois de hoje. Sem parâmetros de query. Obra sem etapas = 200 com pontos vazios. Obra inexistente = 404.",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/curva-s",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "curva-s"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Health Check",
       "description": "Verificação de saúde da API",
       "item": [

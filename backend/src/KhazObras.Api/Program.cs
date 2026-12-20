@@ -1,3 +1,4 @@
+using KhazObras.Application.Dtos.CurvaS;
 using KhazObras.Application.Dtos.Dashboard;
 using KhazObras.Application.Dtos.Notificacoes;
 using KhazObras.Application.Dtos.Administracao;
@@ -61,6 +62,7 @@ builder.Services.AddScoped<IDashboardClienteRepository, DashboardClienteReposito
 builder.Services.AddScoped<DashboardClienteService>();
 builder.Services.AddScoped<IDashboardAdminRepository, DashboardAdminRepository>();
 builder.Services.AddScoped<DashboardAdminService>();
+builder.Services.AddScoped<CurvaSService>();
 builder.Services.AddScoped<IFinanceiroLancamentoRepository, FinanceiroLancamentoRepository>();
 builder.Services.AddScoped<FinanceiroService>();
 builder.Services.AddScoped<IRelatorioFotograficoRepository, RelatorioFotograficoRepository>();
@@ -687,6 +689,34 @@ app.MapGet("/obras/{obraId:guid}/dashboard-admin", async (Guid obraId, Dashboard
 .WithSummary("Dashboard admin da obra")
 .WithDescription("Indicadores internos da obra (custo real, margem, avanço real x planejado, SPI, CPI, prazo, custo por categoria, série mensal e etapas). FÓRMULAS PROVISÓRIAS (formulasProvisorias: true). Somente Admin/Master; cliente recebe 403. Obra inexistente = 404")
 .Produces<DashboardAdminResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+// Curva S da obra: exclusiva do admin (SPEC secao 6; o cliente nao ve Curva S). Sem parametros de query na 1.0.0.
+// Ordem: obra 404 -> acesso 403 -> leitura das etapas presa a obra_id. Sem etapas = 200 com pontos vazios.
+app.MapGet("/obras/{obraId:guid}/curva-s", async (Guid obraId, CurvaSService curvaSService, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken cancellationToken) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    return Results.Ok(await curvaSService.GetAsync(obraId, cancellationToken));
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetCurvaS")
+.WithTags("Curva S")
+.WithSummary("Curva S da obra")
+.WithDescription("Série mensal (dia 1 de cada mês, mais o ponto de hoje) de avanço planejado x real, em %. O real do passado é uma ESTIMATIVA (não há histórico de avanço): formulasProvisorias: true. Até 120 pontos (truncado). Somente Admin/Master; cliente recebe 403. Obra inexistente = 404; obra sem etapas = 200 com pontos vazios")
+.Produces<CurvaSResponse>(StatusCodes.Status200OK)
 .Produces(StatusCodes.Status404NotFound);
 
 // Comparativo entre obras: sem obraId na rota, o acesso e so pela politica AdminOrMaster (ObraAccessService hoje libera

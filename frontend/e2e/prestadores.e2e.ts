@@ -213,7 +213,7 @@ test('Master também acessa; Prestadores é o último item do bloco da obra', as
     .getByRole('link')
     .evaluateAll((links) => links.map((a) => a.getAttribute('href') ?? ''));
   const daObra = hrefs.filter((h) => h.startsWith(`/admin/obras/${OBRA}`));
-  expect(daObra).toHaveLength(12);
+  expect(daObra).toHaveLength(13);
   expect(daObra[daObra.length - 1]).toBe(`/admin/obras/${OBRA}/prestadores`);
 });
 

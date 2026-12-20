@@ -102,6 +102,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "DELETE", $"/obras/{Id}/estoque/itens/{Id}" },
         { "GET", $"/obras/{Id}/estoque/itens/{Id}/movimentacoes" },
         { "POST", $"/obras/{Id}/estoque/itens/{Id}/movimentacoes" },
+        { "GET", $"/obras/{Id}/curva-s" },
         { "GET", $"/obras/{Id}/proximas-acoes" },
         { "GET", $"/obras/{Id}/proximas-acoes/{Id}" },
         { "POST", $"/obras/{Id}/proximas-acoes" },
@@ -200,6 +201,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("DELETE", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
     [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
+    [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/curva-s")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/proximas-acoes")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/proximas-acoes/11111111-1111-1111-1111-111111111111")]
     [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/proximas-acoes")]

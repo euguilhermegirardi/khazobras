@@ -60,7 +60,7 @@ Bloco B: operação interna (backend com POST e GET; faltam PUT, PATCH e DELETE)
 
 Bloco C: analítico (lacuna de backend declarada em "Lacunas": KPIs internos, Curva S, rentabilidade, comparativo)
 - [x] 2. Dashboard admin, com Comparativo entre obras. **Entregue em `feat/dashboard-admin` (tester, design e segurança GREEN; design em 3 rodadas; relatório `docs/relatorios/2026-12-18-dashboard-admin.md`): `modules/dashboard-admin`; dashboard da obra em `/admin/obras/:obraId` (substitui o placeholder `AdminObraDashboardPage`, removido) e comparativo em `/admin/comparativo` (Admin e Master; Client cai em `/sem-permissao`), item "Comparativo entre obras" no INÍCIO de `ADMIN_NAV.empresa` (parte do item 2 do SPEC, antes de Fornecedores). Decisões em "Decisões" (Dashboard admin, front).** **Backend pronto em `feat/dashboard-admin` (gap-filler), NÃO compilado nem rodado (sem `dotnet` no ambiente): rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar. SEM script SQL.** Desbloqueado: a tela do dashboard da obra (rota `/admin/obras/:obraId`) e a tela de comparativo. Contrato em `backend/docs/API.md` > Módulo Dashboard Admin (ambas AdminOrMaster; Client 403, sem token 401): `GET /obras/{obraId}/dashboard-admin` (200; 404 obra inexistente) e `GET /dashboard/comparativo?status=&busca=` (200 `{ items, truncado, limite, formulasProvisorias, rotuloFormulas, geradoEm }`; 400 `status`/`busca` inválidos; até 200 obras). **Fórmulas de SPI/CPI/margem PROVISÓRIAS** (resposta com `formulasProvisorias: true` + `rotuloFormulas`: a tela deve exibir o aviso); detalhes e decisões em "Decisões" (Dashboard admin, backend).
-- [ ] 4. Cronograma com Curva S
+- [x] 4. Cronograma com Curva S (SPEC §6 item 4, **exclusiva do admin**; §5: o cliente NÃO vê Curva S). **Entregue em `feat/cronograma-curva-s` (tester, design e segurança GREEN; 1 rodada de correção de design; relatório `docs/relatorios/2026-12-20-cronograma-curva-s.md`). Backend NÃO compilado nem rodado (sem `dotnet` no ambiente): rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar. SEM script SQL. Tela em `/admin/obras/:obraId/cronograma` (ver Decisões "Curva S, front").** Contrato (completo em `backend/docs/API.md` > Módulo Curva S; AdminOrMaster: sem token 401, Client 403 sem corpo, obra inexistente 404): `GET /obras/{obraId}/curva-s` (sem parâmetros de query; 200 `{ obraId, hoje, avancoPlanejado, avancoReal, desvioPontos, etapasSemDatas, avisos[], formulasProvisorias, rotuloFormulas, truncado, pontos: [{ data (yyyy-MM-dd), planejado, real }] }`). Percentuais 0–100 com 1 casa; `real` é `null` depois de hoje (a linha do real para em hoje); `planejado` é `null` em todos os pontos se nenhuma etapa tem as duas datas previstas; `avancoPlanejado`, `avancoReal` e `desvioPontos` são os de HOJE e batem com `indicadores.avancoPlanejado/avancoReal` do dashboard admin (podem ser `null`: sem etapas, ou sem etapa com datas previstas no planejado; mostrar "n/d"); obra sem etapas ou sem datas = 200 com `pontos: []` (a tela mostra o vazio, não é 404); no máximo 120 pontos (`truncado: true` = fim cortado). **A tela deve exibir `rotuloFormulas` e os `avisos`: o realizado do passado é uma ESTIMATIVA (sem histórico de avanço).** Decisões em "Decisões" (Curva S, backend).
 - [ ] 10. Rentabilidade (margem real, nunca visível ao cliente)
 - [ ] 19. KPIs (SPI/CPI, qualidade)
 - [x] 3. Próximas ações (SPEC §6 item 3: "página própria; era section do dashboard no protótipo"; tabela Ação | Responsável | Prazo | Status). **Entregue em `feat/proximas-acoes` (tester, design e segurança GREEN, sem rodada de correção; relatório `docs/relatorios/2026-12-18-proximas-acoes.md`). Backend pronto (gap-filler). Tela: `modules/proximas-acoes`, rota `/admin/obras/:obraId/proximas-acoes`, item "Próximas ações" logo depois de "Dashboard" no bloco da obra de `ADMIN_NAV`; decisões em "Decisões", Próximas ações, front. Backend NÃO compilado nem rodado: o ambiente não tem `dotnet`; rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar.** **Aplicar o script 011 no Mac antes de usar a tela: `psql -d khazobras_db -f database/schema/011_proximas_acoes.sql`; backend não compilado.** Contrato (completo em `backend/docs/API.md` > Módulo Próximas ações; todas aninhadas na obra, AdminOrMaster: sem token 401, Client 403 sem corpo, obra inexistente 404, ação de outra obra 404; **sem rota de cliente**): `GET /obras/{obraId}/proximas-acoes?busca=&status=` (array simples, teto 500; ordem: concluídas por último, depois `prazo` crescente com os sem prazo no fim, depois criação; `busca` literal em descrição/responsável até 150; `status` em snake_case `pendente|em_andamento|concluida`, inválido = 400), `GET .../{id}` (200; 404), `POST` (201 + Location; só `descricao` obrigatória; `status` padrão `pendente`), `PUT .../{id}` (**substituição completa**: `status` obrigatório; `responsavel`/`prazo` ausentes limpam; 404 antes do corpo), `DELETE .../{id}` (204; definitivo). Request: `{ descricao (obrigatória, até 300), responsavel (até 120), prazo (yyyy-MM-dd, 2000 a 2100), status }`. DTO de resposta `{ id, obraId, descricao, responsavel, prazo, status (Pendente|EmAndamento|Concluida), atrasada, createdAt, updatedAt }`; `responsavel` e `prazo` podem ser `null`. **`atrasada` vem pronta da API** (prazo < hoje em São Paulo e status ≠ Concluida; a tela não recalcula). Qualquer status pode virar outro (sem 409). Auditoria `proxima_acao_criada/atualizada/removida` (só o id). Decisões em "Decisões" (Próximas ações, backend).
@@ -148,8 +148,8 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   Ainda sem auditoria (backlog do Histórico/Log, ver Decisões): `POST /auth/login`, upload de anexo do financeiro, upload de foto do relatório fotográfico e `POST /notificacoes/{id}/marcar-lida`.
 - Dashboard do ADMIN: **KPIs internos (custo real, margem, SPI/CPI) e comparativo entre obras: backend pronto em
   `feat/dashboard-admin` (fórmulas provisórias; ver Decisões, "Dashboard admin, backend"); esta lacuna saiu da lista.**
-  Seguem como lacuna: Curva S (item 4, só o planejado x real mensal em % ainda não existe; a série mensal em R$ do dashboard admin
-  não é a Curva S), Rentabilidade (10) e KPIs de qualidade (19), todos dependentes das fórmulas do engenheiro.
+  **Curva S (item 4): backend pronto em `feat/cronograma-curva-s` (estimativa provisória do real; ver Decisões, "Curva S, backend");
+  esta lacuna saiu da lista.** Seguem como lacuna: Rentabilidade (10) e KPIs de qualidade (19), dependentes das fórmulas do engenheiro.
   O dashboard do CLIENTE está pronto (ver Decisões).
   Backlog do dashboard do cliente: sem integração com Postgres nos testes (os HTTP usam repositório falso, então o SQL de
   `DashboardClienteRepository` não é coberto por teste automático); `diasRestantes` usa fuso fixo UTC-3 (sem tabela de fusos).
@@ -558,6 +558,15 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 - (d) Fora da 1.0.0: vincular o responsável a prestador ou usuário, histórico de mudanças de status, notificar o cliente, reordenar manualmente. Diálogos e estados vazio/erro/carregando só foram conferidos no código pelo design-reviewer (o script de captura só gera a tela com dados).
 - (e) O branch nasceu da `main` antiga e precisou de merge com o Dashboard admin (conflitos em `AppRoutes.tsx`, `fornecedores.e2e.ts` e no Registro). Antes de criar a branch de uma unidade: `git pull` na `main`.
 
+### Backlog de segurança/design da Curva S (20/12, tester, security-reviewer e design-reviewer, todos baixos)
+Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da Administração); a tela também sofre, nada foi alterado.
+- (a) `CurvaSService` só chama `ThrowIfCancellationRequested()` no início: `IEtapaRepository.GetByObraIdAsync` não aceita `CancellationToken`. Repassar o token quando o repositório de etapas for alterado.
+- (b) A curva REAL é uma estimativa (sem histórico de avanço). Uma curva real de verdade exige tabela de snapshots do % por etapa a cada `PUT /etapas/{id}` (script 012, que também seria o do índice de `log_auditoria` proposto no Histórico/Log: renumerar) e só valeria daqui para frente. Confirmar com o engenheiro se a Curva S deve ponderar por peso ou por valor previsto, e se precisa de granularidade semanal.
+- (c) `GET /obras/{id}/etapas`, que o cliente também chama no Cronograma, devolve `percentualPeso` (já existia antes; peso não é custo nem margem). Decidir com o engenheiro se o peso é dado interno.
+- (d) O design-reviewer só viu a aba Gráfico com dados: a aba Tabela, os estados vazio/erro/carregando e o tooltip foram conferidos só no código e nos testes. O script de captura ainda não gera esses estados.
+- (e) O Gantt editável (outro módulo) não invalida `['obra', id, 'curva-s']`; a curva é refeita ao reentrar na tela.
+- (f) `etapasSemDatas` da Curva S também conta etapas com avanço e sem data de início; o do dashboard admin conta só as sem datas previstas. Os números podem divergir.
+
 - **Gestão de usuários, front (`feat/usuarios-admin`, SPEC §6 item 20; o SPEC é omisso nos detalhes abaixo):**
   - **Acesso:** só Master. Rota `/admin/usuarios` atrás de `ProtectedRoute allow={MASTER_ROLES}` (novo em `auth/roles.ts`) dentro do
     `AdminLayout`; Admin que digita a URL vai para `/sem-permissao`. O backend (`MasterOnly`) é quem decide; a guarda só reflete.
@@ -959,6 +968,61 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
     `diasRestantes` podem ser `null` (mostrar "n/d", nunca 0); `margemReais` e `valorAMedir` podem ser negativos; `avisos` é texto
     pronto; `geradoEm` em UTC; a série para o gráfico já vem ordenada, completa e com acumulados; `etapas[].peso` é interno
     (só nesta tela); no comparativo `truncado: true` pede para refinar por status/busca.
+- **Curva S, backend** (`feat/cronograma-curva-s`, 18/12; sem script SQL; **não compilado nem rodado**: ambiente sem `dotnet`).
+  `GET /obras/{obraId}/curva-s`, `RequireAuthorization("AdminOrMaster")` (Client 403, sem token 401). Ordem: obra 404 →
+  `EnsureAccessAsync` (403) → `IEtapaRepository.GetByObraIdAsync` (já preso a `obra_id` no SQL; sem repositório novo) → `CurvaSCalculo`.
+  DTO próprio `CurvaSResponse` (só percentuais e datas; sem custo, margem nem R$). Contrato em `backend/docs/API.md` > Módulo Curva S.
+  - **Sem histórico de avanço** (não há snapshot do % ao longo do tempo): o real do passado é uma **estimativa provisória**
+    (`formulasProvisorias: true` + `rotuloFormulas`), por etapa: rampa linear de 0 até o `percentual_concluido` ATUAL entre o início
+    (real, senão previsto, senão hoje) e o fim (real; senão previsto se 100%; senão hoje), ambos limitados a hoje. Ponderado pelo peso de
+    TODAS as etapas, como o avanço real do dashboard.
+  - **Ponto de hoje = dashboard por construção:** `CurvaSCalculo` reusa `IndicadoresObraCalculo` (`AvancoPlanejadoBruto`, `FracaoPlanejada`,
+    `Peso` e a nova `MediaPonderada`, que o avanço real e o planejado também passaram a usar; refactor sem mudança de resultado). Como o fim da rampa
+    é limitado a hoje, cada etapa vale exatamente seu % atual em hoje. Isso exigiu desvios do enunciado, todos documentados: (a) etapa com
+    avanço e sem nenhuma data de início (nem real nem prevista) não pode ser datada: vale 0 antes de hoje e o % atual em hoje (degrau), e
+    conta em `etapasSemDatas` (que aqui = sem as duas datas previstas OU com avanço sem data de início; o do dashboard conta só as
+    sem datas previstas); (b) o real usa o denominador de TODAS as etapas (inclusive as sem datas), senão não bateria com o dashboard;
+    (c) etapa com fim real e % < 100 (dado inconsistente) usa o % atual como alvo; (d) o 100% sem fim real usa o fim previsto, mas nunca
+    depois de hoje.
+  - **Pontos (SPEC omisso):** dia 1 de cada mês do mês da menor data (prevista ou real) até o dia 1 igual ou posterior à maior data
+    PREVISTA (a borda de fechamento: se a maior data prevista é 30/12, o último ponto é 01/01 e o planejado fecha em 100; o enunciado
+    dizia "mês da maior data prevista", que cortaria o planejado antes dos 100%). Sem datas previstas, o fim vem da maior data real.
+    Ponto extra em hoje quando hoje está dentro do intervalo (sem duplicar o dia 1). Teto de 120 pontos: corta o fim, `truncado: true`
+    e aviso. `avancoPlanejado/avancoReal/desvioPontos` de topo são sempre os de hoje, mesmo se hoje cair fora do intervalo.
+    `desvioPontos` = real − planejado dos valores já arredondados. Sem etapas: 200 com `pontos: []`, não 404.
+  - **Planejado `null`** (campo e pontos) quando nenhuma etapa tem as duas datas previstas, em vez de 0 como no dashboard (0 desenharia uma
+    linha falsa); o dashboard segue devolvendo 0.
+  - **Varredura do módulo Etapas:** `POST /etapas`, `GET/PUT /etapas/{id}` e `GET /obras/{obraId}/etapas` já seguem o padrão (acesso antes da
+    validação; detalhe com `obra_id` no SQL); nenhuma correção necessária.
+  - **Testes:** `CurvaSCalculoTests.cs` (cálculo, 14 casos à mão, incluindo dados inconsistentes e teto), `Http/CurvaSTests.cs` (401, 403
+    sem vazar nome, 404, 200, valores, "hoje" igual ao dashboard admin, obra sem etapas, query ignorada, sem custo/margem/R$, rota só
+    `AdminOrMaster`, DTO fora do grafo do cliente) e a rota nas listas de `WriteEndpointsAuthorizationTests` (403 Client e 401).
+  - **Backlog / a confirmar com o engenheiro:** uma curva REAL de verdade exige histórico de avanço (tabela de snapshots do % por etapa,
+    gravada a cada `PUT /etapas/{id}`: script 012, não criado nesta unidade); sem granularidade semanal (a 1.0.0 não aceita nenhum parâmetro);
+    confirmar se a Curva S deve ser ponderada por peso ou por valor/custo previsto; a estimativa linear não mostra pausas nem retrabalho.
+- **Curva S, front** (`feat/cronograma-curva-s`, 20/12; SPEC §6 item 4 só diz "Cronograma — com Curva S"; aparência: `cronograma.png`
+  para a linha do tempo e o card "Curva S" do `referencia.html` (gráfico de linhas, planejado × real), sem o seletor de linha de base).
+  Rota `/admin/obras/:obraId/cronograma` (Admin e Master; Client → `/sem-permissao` sem chamar API) e item "Cronograma" (`CalendarDays`)
+  em `ADMIN_NAV.obra` entre "Próximas ações" e "Gantt editável" (bloco da obra passa a 13 itens; menu do cliente não muda).
+  - **Mesmo módulo, uma página:** `CronogramaPage` ganhou a prop `mostrarCurvaS` (padrão `ObraHubPage obraPath`); a rota do admin passa a
+    prop, a do cliente não. O cliente nunca monta `CurvaSCard`, então nunca chama `/curva-s` nem mostra "Curva S" (teste prova). O admin usa os
+    mesmos KPIs e linha do tempo do cliente: `GET /obras/{id}/etapas` não filtra por visibilidade e a linha do tempo não mostra peso.
+  - **Composição (SPEC omisso):** KPIs de etapas → card "Curva S" → linha do tempo. O card tem seus avisos (faixa info com `rotuloFormulas`
+    enquanto `formulasProvisorias`; faixa de atenção com `avisos`, `etapasSemDatas` e `truncado`, com texto local só se `avisos` vier vazio),
+    3 KPIs de hoje (Planejado hoje, Real hoje (estimado), Desvio em p.p.: negativo `danger`, ≥ 0 `success`, nulo "n/d") e abas Gráfico/Tabela.
+    Obra sem etapas: a página mostra o vazio do cronograma e não monta o card.
+  - **Gráfico (Recharts, padrão copiado de `SerieMensalGrafico`, sem importar de outro módulo):** eixo X mensal ("Mar/26") só nos dias 1
+    (o ponto de hoje não leva rótulo; passo fixo acima de 12 meses), eixo Y 0–100%, Planejado `--chart-1` cheia, Real estimado `--chart-3`
+    tracejada (indica estimativa), linha vertical "Hoje" em `--danger` quando o ponto de hoje está na série (a mesma cor do "Hoje" da linha do
+    tempo). O real `null` depois de hoje faz a linha parar. Legenda à mão com as mesmas constantes (`constants.ts`).
+  - **Estados do card:** carregando (Skeleton), erro (`ErrorState` com código do suporte e "Tentar novamente", sem derrubar a página),
+    vazio ("Sem etapas com datas para montar a curva"; os KPIs mostram "n/d" quando o backend manda `null`). Query `['obra', obraId, 'curva-s']`;
+    o Gantt editável (outro módulo) não a invalida, mas ela é refeita ao reentrar na tela (staleTime 0).
+  - **Testes antigos ajustados** (bloco da obra do admin 12 → 13 itens, índices deslocados): `ProximasAcoesAcesso`, `PrestadoresAcesso`,
+    `EstoqueAcesso`, `NotificarClienteAcesso`, `UsuariosAdminAcesso`. Novo: `CronogramaAdmin.test.tsx`. Mock de captura:
+    `frontend/e2e/mocks/cronograma-admin.json`.
+  - **Rodada 1 de design (20/12):** o último rótulo do eixo X ("Mar/27") saía cortado ("Mar/2") porque a margem direita do `ComposedChart`
+    era 16px; passou a 28px (`CurvaSGrafico`). Medido nas capturas 1440 e 1280: rótulo inteiro e sem rolagem horizontal.
 - **Dashboard admin, front** (`feat/dashboard-admin`, 18/12; SPEC §6 item 2 diz só "Dashboard — inclui Comparativo entre obras", sem
   detalhes; referência visual `dashboard.png`, que mostra o comparativo como card do dashboard; aqui virou tela própria). `modules/dashboard-admin`,
   tipos em `interfaces/dashboardAdmin.ts` (só admin: custo real, margem, SPI, CPI, valor agregado e peso; nada disso entra em
@@ -1467,6 +1531,7 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 
 ## Registro
 
+- 2026-12-20 — `feat/cronograma-curva-s`: feat(curva-s): GET /obras/{id}/curva-s com planejado x real mensal (real estimado, formulas provisorias); feat(cronograma): Cronograma do admin com Curva S (planejado x real estimado); test: Curva S do cronograma admin (KPIs, avisos, vazio, erros, acesso por role, serie de 120 pontos); test: e2e do Cronograma admin com Curva S (admin, master, 500, client barrado, cliente sem curva, deslogado); test: e2e do menu da obra do admin com 13 itens (Cronograma entrou no bloco); fix(cronograma): evita cortar o último rótulo do eixo X da Curva S. Files: other (3), backend (5), testes backend (3), front (7), front/rotas-layouts (2), modules/cronograma (14), modules/estoque (1), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/usuarios-admin (1).
 - 2026-12-18 — `feat/proximas-acoes`: Adicionar backend de Próximas ações por obra (script 011 e CRUD); Adicionar tela Próximas ações (SPEC §6 item 3); test: Próximas ações (acesso, lista, filtros, formulário, status, exclusão, lista cheia, contrato e e2e); test: Próximas ações, e2e com handler do dashboard admin (tela inicial da obra após o merge). Files: other (3), backend (11), testes backend (3), banco (1), front (7), front/rotas-layouts (2), modules/estoque (1), modules/historico (2), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (17), modules/usuarios-admin (1).
 - 2026-12-18 — `feat/dashboard-admin`: feat(dashboard-admin): GET /obras/{id}/dashboard-admin e GET /dashboard/comparativo com indicadores provisorios; docs: registro do plano vivo (dashboard admin, backend); feat(dashboard-admin): dashboard da obra e comparativo entre obras (SPEC 6 item 2); test: dashboard-admin - acesso, KPIs, avisos, série mensal, etapas, comparativo, filtros, limite, menu e e2e; fix: exibir rotuloFormulas do backend nos avisos do dashboard admin e do comparativo; test: dashboard-admin - ajustar e2e de estoque, prestadores e fornecedores (mock do dashboard da obra e ordem do menu); fix: margem negativa em vermelho na tabela do comparativo; fix(dashboard-admin): devolver largura a coluna Obra do comparativo em 1280px. Files: other (3), backend (10), testes backend (3), front (9), front/rotas-layouts (3), modules/dashboard-admin (23), modules/dashboard (1), modules/pipeline (1), modules/usuarios-admin (1).
 - 2026-12-17 — `feat/historico-log`: Histórico/Log: listagem geral de auditoria (Master), opções, máscara de detalhes e auditoria plugada em obra, etapa, lançamento e relatório fotográfico; docs: registro; feat(historico): tela Histórico/Log (auditoria, somente Master); docs: registro; test: historico - acesso, lista, paginação, filtros, detalhes, limites, dicionário vs backend e e2e; fix(historico): altura de linha uniforme na tabela e valores alinhados na arvore de detalhes; test: historico - coluna de rotulos por nivel (9rem, -17px por nivel, piso 4rem) e altura uniforme das linhas; fix(historico): rótulo longo sem espaço quebra dentro da coluna; mock de captura com registros profundo e de texto longo; test: historico - rótulos <dt> com min-w-0/break-words e mock de captura (15 registros, total 47, detalhe profundo e chave longa). Files: other (3), backend (12), testes backend (7), front (4), front/rotas-layouts (2), modules/historico (23), modules/usuarios-admin (1).
