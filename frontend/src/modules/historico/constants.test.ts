@@ -50,6 +50,7 @@ const ACOES_DO_BACKEND = [
   'medicao_criada',
   'medicao_nf_emitida',
   'notificacao_enviada',
+  'obra_atualizada',
   'obra_criada',
   'pagamento_registrado',
   'pipeline_atualizado',
