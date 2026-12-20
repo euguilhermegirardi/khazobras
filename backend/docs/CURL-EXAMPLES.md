@@ -616,6 +616,16 @@ curl -X GET http://localhost:5285/obras/<OBRA_ID>/rentabilidade \
 Receita (contratado, medido, faturado, recebido), custo por categoria, margem (real e de caixa), projeção no término e série mensal
 (até 120 meses). Campos `null` = sem dado (ex.: `valorRecebido` sem pagamentos; projeção com avanço 0). Client recebe 403.
 
+### KPIs da obra (só Admin/Master; sem parâmetros; SPI/CPI, prazo e custo, fórmulas provisórias)
+```bash
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/kpis \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+`prazo` (avanço planejado x real, SPI, fim projetado e desvio em dias; positivo = atraso), `custo` (valor agregado, custo real, CPI, desvio) e
+`serieMensal` (dia 1 de cada mês + ponto de hoje, até 120 pontos). A evolução do passado é **estimada** (sem histórico de avanço); só o ponto
+de hoje é exato. Campos `null` = n/d. Indicadores de qualidade (NCFs, acidentes, checklists) não existem. Client recebe 403.
+
 ---
 
 ## 15. Notificações
