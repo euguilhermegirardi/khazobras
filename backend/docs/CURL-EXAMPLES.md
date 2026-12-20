@@ -102,12 +102,26 @@ curl -X POST http://localhost:5285/obras \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Residência João Silva",
+    "nome": "Residência João Silva",
     "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "valorContratado": 500000.00,
     "dataInicio": "2026-10-15",
-    "previsaoConclusao": "2027-06-30",
-    "valorTotal": 500000.00,
-    "descricao": "Construção de residência unifamiliar"
+    "dataPrevisaoTermino": "2027-06-30"
+  }' | jq .
+```
+
+### Editar obra (Admin/Master; substituição completa; status em snake_case: em_andamento, concluida, pausada)
+```bash
+curl -X PUT http://localhost:5285/obras/<OBRA_ID> \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nome": "Residência João Silva",
+    "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "valorContratado": 520000.00,
+    "dataInicio": "2026-10-15",
+    "dataPrevisaoTermino": "2027-08-31",
+    "status": "pausada"
   }' | jq .
 ```
 
@@ -128,7 +142,7 @@ curl -X GET http://localhost:5285/obras/<OBRA_ID> \
 OBRA_ID=$(curl -X POST http://localhost:5285/obras \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"name":"Test","endereco":"Test","dataInicio":"2026-10-15","previsaoConclusao":"2027-06-30","valorTotal":100000}' | jq -r '.id')
+  -d '{"nome":"Test","endereco":"Test","dataInicio":"2026-10-15","dataPrevisaoTermino":"2027-06-30","valorContratado":100000}' | jq -r '.id')
 
 echo "Obra criada: $OBRA_ID"
 ```
@@ -721,12 +735,11 @@ OBRA_RESPONSE=$(curl -s -X POST $BASE_URL/obras \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Residência Automática",
+    "nome": "Residência Automática",
     "endereco": "Rua Teste, 123",
+    "valorContratado": 500000.00,
     "dataInicio": "2026-10-15",
-    "previsaoConclusao": "2027-06-30",
-    "valorTotal": 500000.00,
-    "descricao": "Test"
+    "dataPrevisaoTermino": "2027-06-30"
   }')
 
 OBRA_ID=$(echo $OBRA_RESPONSE | jq -r '.id')

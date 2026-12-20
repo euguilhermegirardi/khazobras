@@ -130,12 +130,33 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"dataInicio\": \"2026-10-15\",\n  \"previsaoConclusao\": \"2027-06-30\",\n  \"valorTotal\": 500000.00,\n  \"descricao\": \"Construção de residência unifamiliar\"\n}"
+              "raw": "{\n  \"nome\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"valorContratado\": 500000.00,\n  \"dataInicio\": \"2026-10-15\",\n  \"dataPrevisaoTermino\": \"2027-06-30\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/obras",
               "host": ["{{base_url}}"],
               "path": ["obras"]
+            }
+          }
+        },
+        {
+          "name": "UpdateObra — Editar Obra (Admin/Master; status: em_andamento, concluida, pausada)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"valorContratado\": 520000.00,\n  \"dataInicio\": \"2026-10-15\",\n  \"dataPrevisaoTermino\": \"2027-08-31\",\n  \"status\": \"pausada\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}"]
             }
           }
         },

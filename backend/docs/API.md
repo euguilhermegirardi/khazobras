@@ -330,9 +330,19 @@ Efeitos: grava só `users.password_hash` (mesmo hasher do login) e `updated_at`.
 ### 1. Criar Obra
 **POST** `/obras`
 
-Cria nova obra. Cliente vê apenas obras vinculadas ao seu login.
+Cria uma obra nova, sempre em andamento (`status = EmAndamento`). Para mudar o status depois, use o `PUT`.
 
-**Autorização:** Qualquer usuário autenticado
+**Autorização:** Admin ou Master (política `AdminOrMaster`). Client = 403.
+
+**Corpo (camelCase):**
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `nome` | string | obrigatório, 1 a 150 caracteres, sem caracteres de controle |
+| `endereco` | string? | opcional, até 255 caracteres, sem caracteres de controle |
+| `valorContratado` | decimal | obrigatório, > 0, até 12 dígitos inteiros e 2 casas decimais (`NUMERIC(14,2)`) |
+| `dataInicio` | `yyyy-MM-dd`? | opcional |
+| `dataPrevisaoTermino` | `yyyy-MM-dd`? | opcional; se as duas datas existem, não pode ser anterior a `dataInicio` |
 
 **Request:**
 ```bash
@@ -340,36 +350,87 @@ curl -X POST http://localhost:5285/obras \
   -H "Authorization: Bearer <token>" \
   -H "Content-Type: application/json" \
   -d '{
-    "name": "Residência João Silva",
+    "nome": "Residência João Silva",
     "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "valorContratado": 500000.00,
     "dataInicio": "2026-10-15",
-    "previsaoConclusao": "2027-06-30",
-    "valorTotal": 500000.00,
-    "descricao": "Construção de residência unifamiliar"
+    "dataPrevisaoTermino": "2027-06-30"
   }'
 ```
 
-**Response (201 Created):**
+**Response (201 Created)**, com o header `Location: /obras/{id}`:
 ```json
 {
   "id": "770e8400-e29b-41d4-a716-446655440000",
-  "name": "Residência João Silva",
+  "nome": "Residência João Silva",
   "endereco": "Rua das Flores, 123, São Paulo, SP",
+  "valorContratado": 500000.00,
   "dataInicio": "2026-10-15",
-  "previsaoConclusao": "2027-06-30",
-  "valorTotal": 500000.00,
-  "descricao": "Construção de residência unifamiliar",
-  "status": "Em Progresso",
+  "dataPrevisaoTermino": "2027-06-30",
+  "status": "EmAndamento",
   "createdAt": "2026-10-12T10:00:00Z"
 }
 ```
 
-### 2. Listar Obras
+**Erros:** 400 (validação, `{ errors: { campo: [...] } }`), 401 (sem token, ou usuário do token não existe mais; nada é gravado), 403 (Client).
+**Auditoria:** `obra_criada` (ator = id do token, entidade `obra`, sem detalhes).
+
+### 2. Editar Obra
+**PUT** `/obras/{id}`
+
+Substitui os campos editáveis da obra (substituição completa: campo opcional omitido vira `null`). Não apaga nada:
+etapas, medições, financeiro e demais dados da obra continuam intactos, qualquer que seja o novo status.
+
+**Autorização:** Admin ou Master (`AdminOrMaster`). Client = 403 sem corpo, inclusive em obra alheia ou inexistente.
+
+**Ordem das checagens:** obra inexistente 404 → acesso 403 → corpo 400 → gravação (`UPDATE ... WHERE id = @Id`) → auditoria.
+
+**Corpo (camelCase):** os mesmos campos do `POST` (mesmas regras) mais:
+
+| Campo | Tipo | Regra |
+|---|---|---|
+| `status` | string | **obrigatório**, em snake_case: `em_andamento`, `concluida` ou `pausada` (qualquer outro texto, ou PascalCase, = 400) |
+
+**Request:**
+```bash
+curl -X PUT http://localhost:5285/obras/770e8400-e29b-41d4-a716-446655440000 \
+  -H "Authorization: Bearer <token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "nome": "Residência João Silva",
+    "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "valorContratado": 520000.00,
+    "dataInicio": "2026-10-15",
+    "dataPrevisaoTermino": "2027-08-31",
+    "status": "pausada"
+  }'
+```
+
+**Response (200 OK):** a obra atualizada, no mesmo formato do `POST` (`status` em PascalCase: `EmAndamento`, `Concluida`, `Pausada`).
+
+**Erros:** 400 (validação), 401 (sem token, ou usuário do token não existe mais), 403 (Client), 404 (obra inexistente).
+**Auditoria:** `obra_atualizada` (entidade `obra`), com `detalhes = {"campos":["nome","status",...]}`: só os NOMES dos campos que mudaram, nunca os valores.
+
+**Regras de negócio (decisões):**
+- **Reduzir `valorContratado` abaixo do já medido não é bloqueado** (sem 409): os dashboards já tratam saldo negativo
+  (`valorRestante = valorContratado - valorMedidoAcumulado` pode ser negativo; margem e SPI/CPI recalculam com o novo valor).
+  A tela deve avisar o usuário antes de salvar. O histórico de medições e contratos (`contratos.valor_contratado`, outra tabela) não é alterado.
+- **Mudar o status não apaga nada** e qualquer transição entre `em_andamento`, `concluida` e `pausada` é aceita (inclusive reabrir uma obra concluída);
+  não há máquina de estados para a obra.
+- **Exclusão de obra não existe** (nem `DELETE /obras/{id}`): apagaria em cascata etapas, medições, financeiro, arquivos e vínculos.
+  Fora da versão 1.0.0; para encerrar uma obra, use `status = concluida` (ou `pausada`).
+- A resposta de obra é a mesma para todos os perfis e só tem valores contratados/previstos: não existe campo de custo real nem margem
+  (coberto por teste de reflexão em `ObrasAdminTests`).
+
+### 3. Listar Obras
 **GET** `/obras?pageIndex=0&pageSize=10`
 
-Lista todas as obras (paginado). Clientes veem apenas suas obras.
+Lista as obras (paginado, mais nova primeiro). Admin/Master veem todas; **Client vê só as vinculadas ao seu login** (filtro por `user_obra` no SQL,
+com a mesma paginação).
 
 **Autorização:** Qualquer usuário autenticado
+
+**Parâmetros:** `pageIndex` (>= 0, padrão 0) e `pageSize` (1 a 100, padrão 20). Fora disso = 400 `{ message }` (para todos os perfis).
 
 **Request:**
 ```bash
@@ -386,25 +447,24 @@ curl -X GET "http://localhost:5285/obras?pageIndex=0&pageSize=10" \
   "items": [
     {
       "id": "770e8400-e29b-41d4-a716-446655440000",
-      "name": "Residência João Silva",
+      "nome": "Residência João Silva",
       "endereco": "Rua das Flores, 123, São Paulo, SP",
+      "valorContratado": 500000.00,
       "dataInicio": "2026-10-15",
-      "previsaoConclusao": "2027-06-30",
-      "valorTotal": 500000.00,
-      "descricao": "Construção de residência unifamiliar",
-      "status": "Em Progresso",
+      "dataPrevisaoTermino": "2027-06-30",
+      "status": "EmAndamento",
       "createdAt": "2026-10-12T10:00:00Z"
     }
   ]
 }
 ```
 
-### 3. Obter Obra por ID
+### 4. Obter Obra por ID
 **GET** `/obras/{id}`
 
-Retorna detalhes de uma obra específica (acesso restrito por obra).
+Retorna uma obra (acesso restrito por obra).
 
-**Autorização:** Qualquer usuário (acesso validado por ObraAccessService)
+**Autorização:** Qualquer usuário autenticado; Admin/Master em qualquer obra, Client só nas vinculadas.
 
 **Request:**
 ```bash
@@ -412,9 +472,9 @@ curl -X GET http://localhost:5285/obras/770e8400-e29b-41d4-a716-446655440000 \
   -H "Authorization: Bearer <token>"
 ```
 
-**Response (200 OK):** Detalhes completos da obra (ver CreateObra para estrutura)
+**Response (200 OK):** mesmo formato do `POST`.
 
-**Response (403 Forbidden):** Usuário sem acesso à obra
+**Erros:** 401, 403 (Client sem vínculo; também para obra inexistente, para não revelar quais ids existem), 404 (Admin/Master, obra inexistente).
 
 ---
 
