@@ -52,7 +52,7 @@ export const CurvaSGrafico = ({ pontos, hoje, resumo }: CurvaSGraficoProps) => (
       height={ALTURA_GRAFICO}
       initialDimension={{ width: LARGURA_INICIAL_GRAFICO, height: ALTURA_GRAFICO }}
     >
-      <ComposedChart data={pontos} margin={{ top: 8, right: 16, bottom: 0, left: 0 }} accessibilityLayer={false}>
+      <ComposedChart data={pontos} margin={{ top: 8, right: 28, bottom: 0, left: 0 }} accessibilityLayer={false}>
         <CartesianGrid vertical={false} stroke="var(--border)" strokeDasharray="3 3" />
         <XAxis
           dataKey="data"
