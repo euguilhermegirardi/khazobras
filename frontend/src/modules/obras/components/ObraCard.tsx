@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { Obra } from '@/interfaces/obra';
 import { formatDateOnly } from '@/utils/dates';
@@ -9,10 +10,12 @@ import { OBRA_STATUS_BADGE, OBRA_STATUS_LABEL } from '../constants';
 interface ObraCardProps {
   obra: Obra;
   to: string;
+  /** Ações da visão admin (ex.: "Editar"), abaixo do card. O cliente não passa nada. */
+  actions?: ReactNode;
 }
 
 /** Card de obra no Hub (protótipo: docs/design/capturas/hub.png). */
-export const ObraCard = ({ obra, to }: ObraCardProps) => {
+export const ObraCard = ({ obra, to, actions }: ObraCardProps) => {
   const dataInicio = obra.dataInicio ? formatDateOnly(obra.dataInicio) : '—';
   const dataPrevisaoTermino = obra.dataPrevisaoTermino ? formatDateOnly(obra.dataPrevisaoTermino) : '—';
 
@@ -47,6 +50,8 @@ export const ObraCard = ({ obra, to }: ObraCardProps) => {
           </CardContent>
         </Card>
       </Link>
+      {/* Fora do Link: botão dentro de link é HTML inválido e o clique navegaria. */}
+      {actions && <div className="mt-1.5 flex justify-end">{actions}</div>}
     </li>
   );
 };

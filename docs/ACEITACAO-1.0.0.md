@@ -94,7 +94,7 @@ Janela normal, logado como **Master** (depois repita o essencial como **Admin**,
 
 | # | Passo | Resultado esperado | OK |
 |---|---|---|---|
-| 5.1 | **Criar obra.** Atenção: **não existe tela de criar obra na 1.0.0** (pendente no PLAN-09, "A1"); o backend tem `POST /obras` (Admin/Master). Crie as obras A e B pela API com o token do Master (nome, endereço, `valorContratado`, `dataInicio`, `dataPrevisaoTermino`), sem colar token em chat. Se preferir esperar uma tela, **registre como pendência** | Obras A e B aparecem em `Meus projetos`; log de auditoria `obra_criada` | [ ] |
+| 5.1 | **Criar obra.** Em `Meus projetos`, clique em **Nova obra** e crie as obras A e B pela tela (nome, endereço, valor contratado, início e previsão de término). Depois confira **Editar** (mudar a situação e reduzir o valor mostra o aviso). O vínculo com o cliente é feito em Gestão de usuários, não no formulário da obra | Obras A e B aparecem em `Meus projetos` com o aviso "Obra criada."; log de auditoria `obra_criada` (e `obra_atualizada` na edição) | [ ] |
 | 5.2 | **Gantt editável** da obra A: criar 3 etapas com datas previstas e % concluído; editar uma | Etapas aparecem no Gantt e (para o cliente) no Cronograma | [ ] |
 | 5.3 | **Medições** > criar medição com itens (mão de obra, material) | Nasce `pending_approval` | [ ] |
 | 5.4 | Tentar emitir NF **antes** da aprovação | Recusado (409), mensagem clara | [ ] |
