@@ -104,6 +104,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
         { "POST", $"/obras/{Id}/estoque/itens/{Id}/movimentacoes" },
         { "GET", $"/obras/{Id}/curva-s" },
         { "GET", $"/obras/{Id}/rentabilidade" },
+        { "GET", $"/obras/{Id}/kpis" },
         { "GET", $"/obras/{Id}/proximas-acoes" },
         { "GET", $"/obras/{Id}/proximas-acoes/{Id}" },
         { "POST", $"/obras/{Id}/proximas-acoes" },
@@ -204,6 +205,7 @@ public sealed class WriteEndpointsAuthorizationTests : IClassFixture<ApiFactory>
     [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/estoque/itens/11111111-1111-1111-1111-111111111111/movimentacoes")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/curva-s")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/rentabilidade")]
+    [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/kpis")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/proximas-acoes")]
     [InlineData("GET", "/obras/11111111-1111-1111-1111-111111111111/proximas-acoes/11111111-1111-1111-1111-111111111111")]
     [InlineData("POST", "/obras/11111111-1111-1111-1111-111111111111/proximas-acoes")]
