@@ -21,7 +21,7 @@ function apiContada() {
 
 describe('Próximas ações - acesso por perfil', () => {
   it.each(['Admin', 'Master'] as const)(
-    '%s entra, vê o título e o item "Próximas ações" ativo, logo depois do Dashboard (13 itens)',
+    '%s entra, vê o título e o item "Próximas ações" ativo, logo depois do Dashboard (14 itens)',
     async (role) => {
       apiContada();
       renderApp(ROTA, role);
@@ -32,7 +32,7 @@ describe('Próximas ações - acesso por perfil', () => {
       expect(link).toHaveAttribute('aria-current', 'page');
 
       const nomes = linksDaObra();
-      expect(nomes).toHaveLength(13);
+      expect(nomes).toHaveLength(14);
       expect(nomes.indexOf('Próximas ações')).toBe(nomes.indexOf('Dashboard') + 1);
       expect(await screen.findByRole('table')).toBeInTheDocument();
     },
@@ -108,7 +108,7 @@ describe('Próximas ações - menus', () => {
     expect(item?.label).toBe('Próximas ações');
     expect(item?.to).toBe('/admin/obras/:obraId/proximas-acoes');
     expect(item?.roles).toBeUndefined();
-    expect(ADMIN_NAV.obra).toHaveLength(13);
+    expect(ADMIN_NAV.obra).toHaveLength(14);
   });
 
   it('Estoque e Prestadores continuam no fim do bloco da obra', () => {

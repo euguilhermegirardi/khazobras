@@ -129,7 +129,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
     expect(CLIENT_NAV.obra.every((i) => i.roles === undefined)).toBe(true);
   });
 
-  it('o bloco da obra do admin tem os 13 itens do SPEC §6 (Próximas ações após o Dashboard, depois Cronograma; Estoque e Prestadores no fim), sem restrição de papel; só "Gestão de usuários" é de Master', () => {
+  it('o bloco da obra do admin tem os 14 itens do SPEC §6 (Próximas ações após o Dashboard, depois Cronograma; Rentabilidade entre Contratos e Relatório fotográfico; Estoque e Prestadores no fim), sem restrição de papel; só "Gestão de usuários" é de Master', () => {
     expect(ADMIN_NAV.obra.map((i) => i.label)).toEqual([
       'Dashboard',
       'Próximas ações',
@@ -138,6 +138,7 @@ describe('Gestão de usuários - menus não mudaram para os outros blocos e perf
       'Medições',
       'Financeiro',
       'Contratos',
+      'Rentabilidade',
       'Relatório fotográfico',
       'Projetos',
       'Relatório ao cliente',

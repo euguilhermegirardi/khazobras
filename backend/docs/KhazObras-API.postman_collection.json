@@ -1224,6 +1224,24 @@
       ]
     },
     {
+      "name": "Rentabilidade",
+      "description": "Rentabilidade por obra: receita, custo real, margem, projeção e série mensal. Somente Admin/Master (Client recebe 403; o cliente nunca vê custo nem margem). formulasProvisorias: true",
+      "item": [
+        {
+          "name": "GetRentabilidade — Rentabilidade da obra",
+          "request": {
+            "method": "GET",
+            "description": "Receita (contratado, medido, faturado, recebido), custo real total e por categoria, margem real e de caixa, projeção no término e série mensal receita x custo (até 120 meses; truncado). Campos null = sem dado. Sem parâmetros de query. Obra inexistente = 404.",
+            "url": {
+              "raw": "{{base_url}}/obras/{{obra_id}}/rentabilidade",
+              "host": ["{{base_url}}"],
+              "path": ["obras", "{{obra_id}}", "rentabilidade"]
+            }
+          }
+        }
+      ]
+    },
+    {
       "name": "Health Check",
       "description": "Verificação de saúde da API",
       "item": [

@@ -173,7 +173,8 @@ describe('Medição (admin) - detalhe', () => {
   it('não exibe custo real nem margem', async () => {
     abrir(aprovada);
     await screen.findByRole('heading', { name: 'Medição 2' });
-    expect(screen.queryByText(/custo real|margem|rentabilidade/i)).not.toBeInTheDocument();
+    // Só o conteúdo da tela: o item "Rentabilidade" do menu da obra (SPEC §6 item 10) existe em todas as telas do admin.
+    expect(within(screen.getByRole('main')).queryByText(/custo real|margem|rentabilidade/i)).not.toBeInTheDocument();
   });
 
   describe('ação por status', () => {

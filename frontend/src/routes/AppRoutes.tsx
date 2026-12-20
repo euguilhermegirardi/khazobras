@@ -28,6 +28,7 @@ import { PrestadoresPage } from '@/modules/prestadores/pages/PrestadoresPage';
 import { ProjetosPage } from '@/modules/projetos/pages/ProjetosPage';
 import { ProximasAcoesPage } from '@/modules/proximas-acoes/pages/ProximasAcoesPage';
 import { ProjetosAdminPage } from '@/modules/projetos-admin/pages/ProjetosAdminPage';
+import { RentabilidadePage } from '@/modules/rentabilidade/pages/RentabilidadePage';
 import { RelatorioFotograficoPage } from '@/modules/relatorio-fotografico/pages/RelatorioFotograficoPage';
 import { RelatorioFotograficoDetalheAdminPage } from '@/modules/relatorio-fotografico-admin/pages/RelatorioFotograficoDetalheAdminPage';
 import { RelatoriosFotograficosAdminPage } from '@/modules/relatorio-fotografico-admin/pages/RelatoriosFotograficosAdminPage';
@@ -105,6 +106,8 @@ export const AppRoutes = () => {
           <Route path="/admin/obras/:obraId/medicoes/:medicaoId" element={<MedicaoAdminDetalhePage />} />
           <Route path="/admin/obras/:obraId/financeiro" element={<FinanceiroAdminPage />} />
           <Route path="/admin/obras/:obraId/contratos" element={<ContratosAdminPage />} />
+          {/* Rentabilidade (SPEC §6 item 10): Admin e Master; o backend exige AdminOrMaster. Nunca na visão cliente. */}
+          <Route path="/admin/obras/:obraId/rentabilidade" element={<RentabilidadePage />} />
           <Route path="/admin/obras/:obraId/relatorio-fotografico" element={<RelatoriosFotograficosAdminPage />} />
           <Route
             path="/admin/obras/:obraId/relatorio-fotografico/:relatorioId"

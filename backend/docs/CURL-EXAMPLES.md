@@ -607,6 +607,15 @@ curl -X GET http://localhost:5285/obras/<OBRA_ID>/curva-s \
 
 Série mensal (dia 1 de cada mês + ponto de hoje, até 120 pontos). `real` é `null` depois de hoje. Obra sem etapas = 200 com `pontos: []`.
 
+### Rentabilidade da obra (só Admin/Master; sem parâmetros; custo real e margem, fórmulas provisórias)
+```bash
+curl -X GET http://localhost:5285/obras/<OBRA_ID>/rentabilidade \
+  -H "Authorization: Bearer $TOKEN" | jq .
+```
+
+Receita (contratado, medido, faturado, recebido), custo por categoria, margem (real e de caixa), projeção no término e série mensal
+(até 120 meses). Campos `null` = sem dado (ex.: `valorRecebido` sem pagamentos; projeção com avanço 0). Client recebe 403.
+
 ---
 
 ## 15. Notificações

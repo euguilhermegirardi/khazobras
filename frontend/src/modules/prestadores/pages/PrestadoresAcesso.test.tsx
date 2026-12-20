@@ -32,7 +32,7 @@ describe('Prestadores - acesso por perfil', () => {
       expect(link).toHaveAttribute('aria-current', 'page');
 
       const nomes = linksDaObra();
-      expect(nomes).toHaveLength(13);
+      expect(nomes).toHaveLength(14);
       expect(nomes[nomes.length - 1]).toBe('Prestadores');
       expect(nomes[nomes.length - 2]).toBe('Estoque');
       expect(await screen.findByRole('table')).toBeInTheDocument();
@@ -92,9 +92,9 @@ describe('Prestadores - acesso por perfil', () => {
     expect(CLIENT_NAV.obra).toHaveLength(8);
   });
 
-  it('o item é o 13º do bloco da obra do admin, sem restrição de papel e com o caminho da obra', () => {
-    const item = ADMIN_NAV.obra[12];
-    expect(ADMIN_NAV.obra).toHaveLength(13);
+  it('o item é o 14º do bloco da obra do admin, sem restrição de papel e com o caminho da obra', () => {
+    const item = ADMIN_NAV.obra[13];
+    expect(ADMIN_NAV.obra).toHaveLength(14);
     expect(item?.label).toBe('Prestadores');
     expect(item?.to).toBe('/admin/obras/:obraId/prestadores');
     expect(item?.roles).toBeUndefined();
