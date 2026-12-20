@@ -1265,6 +1265,7 @@
       "item": [
         {
           "name": "HealthCheck — Status da API",
+          "description": "Anônimo. Resposta 200: { status, database, version } (version no formato 1.0.0).",
           "request": {
             "method": "GET",
             "url": {

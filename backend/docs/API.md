@@ -2456,7 +2456,8 @@ escrita e fora da transação, como no resto do projeto): `obra_criada` (entidad
 ### Verificar Saúde da API
 **GET** `/healthcheck`
 
-Verifica a saúde da API e conectividade com o banco de dados.
+Verifica a saúde da API e conectividade com o banco de dados. Anônimo. Informa também a versão da API
+(`version`, formato `MAJOR.MINOR.PATCH`); nenhuma outra informação do ambiente é exposta.
 
 **Request:**
 ```bash
@@ -2467,17 +2468,12 @@ curl -X GET http://localhost:5285/healthcheck
 ```json
 {
   "status": "healthy",
-  "database": "connected"
+  "database": "connected",
+  "version": "1.0.0"
 }
 ```
 
-**Response (500 Service Unavailable):**
-```json
-{
-  "status": "unhealthy",
-  "database": "disconnected"
-}
-```
+**Response (500 Service Unavailable):** problem details (`title: "Servico indisponivel"`), sem `version`.
 
 ---
 
