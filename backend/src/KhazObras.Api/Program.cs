@@ -10,6 +10,8 @@ using KhazObras.Application.Dtos.Prestadores;
 using KhazObras.Application.Dtos.Estoque;
 using KhazObras.Application.Dtos.Pipelines;
 using KhazObras.Application.Dtos.ProximasAcoes;
+using KhazObras.Application.Dtos.Rdo;
+using KhazObras.Application.Dtos.Common;
 using KhazObras.Application.Dtos.ProjetosDocumentos;
 using KhazObras.Application.Dtos.RelatoriosFotograficos;
 using KhazObras.Application.Dtos.RelatoriosMensais;
@@ -85,6 +87,8 @@ builder.Services.AddScoped<IEstoqueRepository, EstoqueRepository>();
 builder.Services.AddScoped<EstoqueService>();
 builder.Services.AddScoped<IProximaAcaoRepository, ProximaAcaoRepository>();
 builder.Services.AddScoped<ProximaAcaoService>();
+builder.Services.AddScoped<IRdoRepository, RdoRepository>();
+builder.Services.AddScoped<RdoService>();
 builder.Services.AddScoped<IPipelineRepository, PipelineRepository>();
 builder.Services.AddScoped<PipelineService>();
 builder.Services.AddScoped<INotificacaoRepository, NotificacaoRepository>();
@@ -2783,6 +2787,191 @@ app.MapDelete("/obras/{obraId:guid}/proximas-acoes/{id:guid}", async (Guid obraI
 .WithTags("ProximasAcoes")
 .WithSummary("Remover próxima ação")
 .WithDescription("Exclusão definitiva (nenhuma tabela referencia ações). Obra inexistente ou ação inexistente/de outra obra = 404; sem acesso = 403. Audita proxima_acao_removida")
+.Produces(StatusCodes.Status204NoContent)
+.Produces(StatusCodes.Status404NotFound);
+
+// RDO (diario de obra; SPEC secao 6 item 6): por obra, um registro por dia. Todas as rotas aninhadas na obra, AdminOrMaster, e na ordem:
+// obra (404) -> ObraAccessService (403) -> parametros da query (400) / RDO DESTA obra (404) -> corpo (400) -> duplicata (409) -> escrita.
+// O cliente NAO ve o RDO (nenhuma rota de cliente, nenhum DTO de cliente alcanca estes tipos).
+app.MapGet("/obras/{obraId:guid}/rdo", async (Guid obraId, RdoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct, string? pageIndex = null, string? pageSize = null, string? dataInicio = null, string? dataFim = null) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    // Paginacao e datas chegam como texto para que o 400 so aconteca depois do acesso.
+    if (!RdoService.TryParseConsulta(pageIndex, pageSize, dataInicio, dataFim, out var consulta, out var erros))
+    {
+        return Results.ValidationProblem(erros);
+    }
+
+    return Results.Ok(await service.GetPagedAsync(obraId, consulta, ct));
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetRdoByObra")
+.WithTags("Rdo")
+.WithSummary("Listar RDOs da obra")
+.WithDescription("Paginado ({ totalItems, pageIndex, pageSize, items }; pageIndex base 0, pageSize 1..100, padrão 20), data mais nova primeiro. Filtro opcional dataInicio/dataFim (yyyy-MM-dd, inclusivos; fim >= início). Item resumo com servicosExecutados truncado em 200 caracteres no total (termina em reticências). Obra inexistente = 404; sem acesso = 403; parâmetros inválidos = 400. Somente Admin/Master")
+.Produces<PagedResult<RdoResumoResponse>>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapGet("/obras/{obraId:guid}/rdo/{id:guid}", async (Guid obraId, Guid id, RdoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var result = await service.GetByIdAsync(obraId, id, ct);
+    return result is null ? Results.NotFound() : Results.Ok(result);
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetRdoById")
+.WithTags("Rdo")
+.WithSummary("Detalhar RDO")
+.WithDescription("Retorna o RDO completo (equipe, totalPessoas, textos, criadoPor). Obra inexistente ou RDO inexistente/de outra obra = 404; sem acesso = 403")
+.Produces<RdoResponse>(StatusCodes.Status200OK)
+.Produces(StatusCodes.Status404NotFound);
+
+app.MapPost("/obras/{obraId:guid}/rdo", async (Guid obraId, CreateRdoRequest request, IValidator<CreateRdoRequest> validator, RdoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.CreateAsync(obraId, request, actorId, ct);
+    return result.Status switch
+    {
+        RdoResultadoStatus.AtorInexistente => Results.Unauthorized(),
+        RdoResultadoStatus.DataDuplicada => Results.Conflict(new { message = "Ja existe um RDO desta obra nesta data." }),
+        _ => Results.Created($"/obras/{obraId}/rdo/{result.Item!.Id}", result.Item)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("CreateRdo")
+.WithTags("Rdo")
+.WithSummary("Registrar RDO da obra")
+.WithDescription("data (yyyy-MM-dd, 2000-01-01 até hoje em São Paulo), climaManha/climaTarde (sol|nublado|chuva|chuva_forte), condicaoTrabalho (normal|parcial|paralisado) e servicosExecutados (1 a 4000) obrigatórios; equipe (0 a 30 itens { funcao 1..80, quantidade 1..999 }, funções distintas), ocorrencias (até 4000) e observacoes (até 2000) opcionais. Um RDO por obra e data: duplicata = 409. Obra inexistente = 404; sem acesso = 403. Audita rdo_criado. Token de usuário inexistente = 401")
+.Produces<RdoResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound)
+.Produces(StatusCodes.Status409Conflict);
+
+app.MapPut("/obras/{obraId:guid}/rdo/{id:guid}", async (Guid obraId, Guid id, UpdateRdoRequest request, IValidator<UpdateRdoRequest> validator, RdoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    // RDO (desta obra) 404 antes do corpo 400.
+    if (!await service.ExisteAsync(obraId, id, ct))
+    {
+        return Results.NotFound();
+    }
+
+    var validation = await validator.ValidateAsync(request, ct);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.UpdateAsync(obraId, id, request, actorId, ct);
+    return result.Status switch
+    {
+        RdoResultadoStatus.AtorInexistente => Results.Unauthorized(),
+        RdoResultadoStatus.NaoEncontrado => Results.NotFound(),
+        RdoResultadoStatus.DataDuplicada => Results.Conflict(new { message = "Ja existe um RDO desta obra nesta data." }),
+        _ => Results.Ok(result.Item)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdateRdo")
+.WithTags("Rdo")
+.WithSummary("Atualizar RDO")
+.WithDescription("Substituição completa (mesmos campos e regras do POST; equipe, ocorrencias e observacoes ausentes limpam o campo). Mudar a data para a de outro RDO da obra = 409. Obra inexistente ou RDO inexistente/de outra obra = 404 (antes do corpo); sem acesso = 403. Audita rdo_atualizado (nomes dos campos alterados)")
+.Produces<RdoResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound)
+.Produces(StatusCodes.Status409Conflict);
+
+app.MapDelete("/obras/{obraId:guid}/rdo/{id:guid}", async (Guid obraId, Guid id, RdoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.DeleteAsync(obraId, id, actorId, ct);
+    return result.Status switch
+    {
+        RdoResultadoStatus.AtorInexistente => Results.Unauthorized(),
+        RdoResultadoStatus.NaoEncontrado => Results.NotFound(),
+        _ => Results.NoContent()
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("DeleteRdo")
+.WithTags("Rdo")
+.WithSummary("Remover RDO")
+.WithDescription("Exclusão definitiva. Obra inexistente ou RDO inexistente/de outra obra = 404; sem acesso = 403. Audita rdo_removido")
 .Produces(StatusCodes.Status204NoContent)
 .Produces(StatusCodes.Status404NotFound);
 

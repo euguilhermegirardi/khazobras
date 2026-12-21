@@ -30,6 +30,7 @@ import { PrestadoresPage } from '@/modules/prestadores/pages/PrestadoresPage';
 import { ProjetosPage } from '@/modules/projetos/pages/ProjetosPage';
 import { ProximasAcoesPage } from '@/modules/proximas-acoes/pages/ProximasAcoesPage';
 import { ProjetosAdminPage } from '@/modules/projetos-admin/pages/ProjetosAdminPage';
+import { RdoAdminPage } from '@/modules/rdo/pages/RdoAdminPage';
 import { RentabilidadePage } from '@/modules/rentabilidade/pages/RentabilidadePage';
 import { RelatorioFotograficoPage } from '@/modules/relatorio-fotografico/pages/RelatorioFotograficoPage';
 import { RelatorioFotograficoDetalheAdminPage } from '@/modules/relatorio-fotografico-admin/pages/RelatorioFotograficoDetalheAdminPage';
@@ -104,6 +105,8 @@ export const AppRoutes = () => {
           <Route path="/admin/obras/:obraId/proximas-acoes" element={<ProximasAcoesPage />} />
           <Route path="/admin/obras/:obraId/cronograma" element={<CronogramaPage mostrarCurvaS />} />
           <Route path="/admin/obras/:obraId/gantt" element={<GanttEditavelPage />} />
+          {/* RDO (SPEC §6 item 6): Admin e Master; o backend exige AdminOrMaster. Nunca na visão cliente. */}
+          <Route path="/admin/obras/:obraId/rdo" element={<RdoAdminPage />} />
           <Route path="/admin/obras/:obraId/medicoes" element={<MedicoesAdminPage />} />
           <Route path="/admin/obras/:obraId/medicoes/:medicaoId" element={<MedicaoAdminDetalhePage />} />
           <Route path="/admin/obras/:obraId/financeiro" element={<FinanceiroAdminPage />} />

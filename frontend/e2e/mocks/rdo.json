@@ -1,0 +1,146 @@
+{
+  "GET /obras": {
+    "totalItems": 2,
+    "pageIndex": 0,
+    "pageSize": 50,
+    "items": [
+      {
+        "id": "a1",
+        "nome": "Residencial Aurora",
+        "endereco": "Rua Exemplo, 100 — Vila Aurora-SP",
+        "status": "EmAndamento",
+        "valorContratado": 552055.0,
+        "dataInicio": "2025-07-01",
+        "dataPrevisaoTermino": "2026-12-31"
+      },
+      {
+        "id": "b2",
+        "nome": "Sobrado Bela Vista",
+        "endereco": "Rua Modelo, 7",
+        "status": "Pausada",
+        "valorContratado": 320000.0,
+        "dataInicio": "2026-01-10",
+        "dataPrevisaoTermino": "2027-03-30"
+      }
+    ]
+  },
+  "GET /obras/a1/rdo": {
+    "totalItems": 5,
+    "pageIndex": 0,
+    "pageSize": 20,
+    "items": [
+      {
+        "id": "60000000-0000-0000-0000-000000000001",
+        "data": "2026-12-18",
+        "climaManha": "Sol",
+        "climaTarde": "ChuvaForte",
+        "condicaoTrabalho": "Parcial",
+        "totalPessoas": 14,
+        "servicosExecutados": "Concretagem da laje do 2º pavimento (eixos A a D). Armação dos pilares do 3º pavimento. Instalação elétrica embutida na alvenaria do térreo.",
+        "temOcorrencias": true
+      },
+      {
+        "id": "60000000-0000-0000-0000-000000000002",
+        "data": "2026-12-17",
+        "climaManha": "Nublado",
+        "climaTarde": "Nublado",
+        "condicaoTrabalho": "Normal",
+        "totalPessoas": 16,
+        "servicosExecutados": "Armação dos pilares e conferência das formas da laje do 2º pavimento.",
+        "temOcorrencias": false
+      },
+      {
+        "id": "60000000-0000-0000-0000-000000000003",
+        "data": "2026-12-16",
+        "climaManha": "Chuva",
+        "climaTarde": "Chuva",
+        "condicaoTrabalho": "Paralisado",
+        "totalPessoas": 1,
+        "servicosExecutados": "Nenhum serviço executado por causa da chuva. Vigia na obra.",
+        "temOcorrencias": true
+      },
+      {
+        "id": "60000000-0000-0000-0000-000000000004",
+        "data": "2026-12-15",
+        "climaManha": "Sol",
+        "climaTarde": "Sol",
+        "condicaoTrabalho": "Normal",
+        "totalPessoas": 18,
+        "servicosExecutados": "Alvenaria do bloco B e chapisco das paredes externas do bloco A.",
+        "temOcorrencias": false
+      },
+      {
+        "id": "60000000-0000-0000-0000-000000000005",
+        "data": "2026-12-14",
+        "climaManha": "Sol",
+        "climaTarde": "Nublado",
+        "condicaoTrabalho": "Parcial",
+        "totalPessoas": 11,
+        "servicosExecutados": "Fôrmas da laje do 2º pavimento. Equipe de elétrica reduzida por falta de material (eletrodutos de 3/4).",
+        "temOcorrencias": true
+      }
+    ]
+  },
+  "GET /obras/a1/rdo/*": {
+    "id": "60000000-0000-0000-0000-000000000001",
+    "obraId": "a1",
+    "data": "2026-12-18",
+    "climaManha": "Sol",
+    "climaTarde": "ChuvaForte",
+    "condicaoTrabalho": "Parcial",
+    "equipe": [
+      { "funcao": "Pedreiro", "quantidade": 4 },
+      { "funcao": "Servente", "quantidade": 3 },
+      { "funcao": "Armador", "quantidade": 2 },
+      { "funcao": "Carpinteiro", "quantidade": 2 },
+      { "funcao": "Eletricista", "quantidade": 2 },
+      { "funcao": "Mestre de obras", "quantidade": 1 }
+    ],
+    "totalPessoas": 14,
+    "servicosExecutados": "Concretagem da laje do 2º pavimento (eixos A a D).\nArmação dos pilares do 3º pavimento.\nInstalação elétrica embutida na alvenaria do térreo.",
+    "ocorrencias": "Chuva forte às 15h; serviço externo parado por 2 horas.\nConcreteira atrasou 40 minutos.",
+    "observacoes": "Conferir o nível da laje na segunda-feira antes de liberar as fôrmas.",
+    "criadoPor": "Eng. Responsável",
+    "createdAt": "2026-12-18T21:00:00Z",
+    "updatedAt": "2026-12-19T11:30:00Z"
+  },
+  "POST /obras/a1/rdo": {
+    "status": 201,
+    "body": {
+      "id": "60000000-0000-0000-0000-0000000000aa",
+      "obraId": "a1",
+      "data": "2026-12-19",
+      "climaManha": "Sol",
+      "climaTarde": "Sol",
+      "condicaoTrabalho": "Normal",
+      "equipe": [{ "funcao": "Pedreiro", "quantidade": 4 }],
+      "totalPessoas": 4,
+      "servicosExecutados": "Alvenaria do bloco B.",
+      "ocorrencias": null,
+      "observacoes": null,
+      "criadoPor": "Eng. Responsável",
+      "createdAt": "2026-12-19T21:00:00Z",
+      "updatedAt": "2026-12-19T21:00:00Z"
+    }
+  },
+  "PUT /obras/a1/rdo/*": {
+    "id": "60000000-0000-0000-0000-000000000001",
+    "obraId": "a1",
+    "data": "2026-12-18",
+    "climaManha": "Sol",
+    "climaTarde": "ChuvaForte",
+    "condicaoTrabalho": "Parcial",
+    "equipe": [{ "funcao": "Pedreiro", "quantidade": 4 }],
+    "totalPessoas": 4,
+    "servicosExecutados": "Concretagem da laje do 2º pavimento (eixos A a D).",
+    "ocorrencias": null,
+    "observacoes": null,
+    "criadoPor": "Eng. Responsável",
+    "createdAt": "2026-12-18T21:00:00Z",
+    "updatedAt": "2026-12-20T11:30:00Z"
+  },
+  "DELETE /obras/a1/rdo/*": {
+    "status": 204,
+    "body": null
+  }
+}

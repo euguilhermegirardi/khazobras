@@ -33,6 +33,7 @@ produção a rota responde 404. Não há Swagger UI nem Scalar, só o documento 
 13. [Módulo Prestadores](#módulo-prestadores)
 14. [Módulo Estoque](#módulo-estoque)
     - 14b. [Módulo Próximas ações](#módulo-próximas-ações)
+    - 14c. [Módulo RDO](#módulo-rdo) (diário de obra: só Admin/Master; o cliente não vê)
 15. [Módulo Pipeline](#módulo-pipeline)
 16. [Módulo Notificações](#módulo-notificações)
 16b. [Módulo Administração](#módulo-administração) (empresa e equipe; troca da própria senha em [Usuários](#módulo-usuários))
@@ -2058,6 +2059,109 @@ Auditoria: `proxima_acao_atualizada`.
 ### 5. Remover ação
 **DELETE** `/obras/{obraId}/proximas-acoes/{id}` — Admin, Master. **204** sem corpo. **Erros:** 401, 403, **404** (inclusive ao repetir a
 chamada ou ação de outra obra). Auditoria: `proxima_acao_removida`.
+
+---
+
+## Módulo RDO
+
+RDO, o diário de obra (SPEC §6 item 6, que só cita o nome; o escopo abaixo é decisão do dono): **um registro por obra e por dia**, feito
+pelo engenheiro. Todas as rotas são aninhadas em `/obras/{obraId}/rdo`. **Uso interno:** exigem `AdminOrMaster` (sem token = 401; Client
+= 403 sem corpo, **com ou sem corpo na requisição**); **o cliente não vê o RDO** (nenhuma rota de cliente, nenhum DTO de cliente alcança estes
+tipos; há teste de reflexão). **Script SQL novo: `database/schema/012_rdo.sql`** (tabela `rdo`; aplicar com
+`psql -d khazobras_db -f database/schema/012_rdo.sql` antes de usar).
+
+**Ordem de checagens em todas as rotas**: obra inexistente **404** → `ObraAccessService.EnsureAccessAsync` (negado = **403**,
+`Results.Forbid()`) → parâmetros da query (**400**, só na listagem) ou RDO lido/gravado com `AND obra_id = @ObraId` (RDO de **outra obra =
+404**, nada muda; PUT e DELETE também) → corpo (**400**, depois do 404 do RDO no PUT) → data repetida na obra (**409**) → grava. Token de
+usuário que não existe mais = **401** antes de gravar. (JSON quebrado ou de tipo errado é recusado pelo binder com 400 antes do handler,
+como nos demais módulos.)
+
+**DTO de detalhe (`RdoResponse`):**
+```json
+{
+  "id": "550e8400-e29b-41d4-a716-446655440000",
+  "obraId": "0b1c2d3e-0000-4000-8000-000000000001",
+  "data": "2026-12-18",
+  "climaManha": "Sol",
+  "climaTarde": "ChuvaForte",
+  "condicaoTrabalho": "Parcial",
+  "equipe": [ { "funcao": "Pedreiro", "quantidade": 4 }, { "funcao": "Servente", "quantidade": 2 } ],
+  "totalPessoas": 6,
+  "servicosExecutados": "Concretagem da laje do 2º pavimento.",
+  "ocorrencias": "Chuva forte às 15h; serviço externo parado.",
+  "observacoes": null,
+  "criadoPor": "Nome do engenheiro",
+  "createdAt": "2026-12-18T21:00:00Z",
+  "updatedAt": "2026-12-18T21:00:00Z"
+}
+```
+`ocorrencias`, `observacoes` e `criadoPor` podem ser `null`. `totalPessoas` (soma das quantidades) é calculado pela API.
+
+**DTO de resumo da listagem (`RdoResumoResponse`):** `{ id, data, climaManha, climaTarde, condicaoTrabalho, totalPessoas,
+servicosExecutados, temOcorrencias }`; sem `equipe`, `ocorrencias`, `observacoes`, `obraId`, `criadoPor`. `servicosExecutados` vem
+**truncado em 200 caracteres no total** (corta e termina em `…`, que conta no limite); o detalhe traz o texto inteiro.
+`temOcorrencias` = há texto de ocorrências.
+
+**Vocabulário.** No **response**, PascalCase: clima `Sol`, `Nublado`, `Chuva`, `ChuvaForte`; condição `Normal`, `Parcial`, `Paralisado`. No
+**request**, snake_case (aparado, sem diferenciar caixa): clima `sol`, `nublado`, `chuva`, `chuva_forte`; condição `normal`, `parcial`,
+`paralisado`. Datas `yyyy-MM-dd`.
+
+**Regras de corpo (POST e PUT, iguais):**
+- `data`: obrigatória; **não futura** (pelo "hoje" de São Paulo, UTC-3) e não anterior a 2000-01-01.
+- `climaManha`, `climaTarde`, `condicaoTrabalho`: obrigatórios, dentro do vocabulário acima.
+- `equipe`: opcional (ausente ou `null` = lista vazia); 0 a 30 itens `{ funcao, quantidade }`; `funcao` 1 a 80 (aparada, **sem caractere de
+  controle**), **distinta** na lista sem diferenciar maiúsculas; `quantidade` inteira de 1 a 999 (obrigatória em cada item).
+- `servicosExecutados`: obrigatório, 1 a 4000 (aparado). `ocorrencias`: opcional, até 4000. `observacoes`: opcional, até 2000. Vazio ou só
+  espaços em opcional vira `null`.
+- Texto longo aceita quebra de linha e tabulação (é texto de diário), mas **recusa os outros caracteres de controle** (NUL derrubaria o
+  Postgres) e os de direção do texto, como o relatório ao cliente. `funcao` é de uma linha: recusa qualquer controle.
+- `obraId`, `id`, `totalPessoas`, `criadoPor` e datas de criação no corpo são ignorados. 400 vem como `{ "title", "status", "errors": { ... } }`;
+  erros de equipe aparecem como `Equipe`, `Equipe[0].Funcao`, `Equipe[1].Quantidade`.
+
+### 1. Listar RDOs da obra
+**GET** `/obras/{obraId}/rdo?pageIndex=0&pageSize=20&dataInicio=&dataFim=` — Admin, Master
+
+**200** `{ "totalItems", "pageIndex", "pageSize", "items": [RdoResumoResponse] }`. `pageIndex` base 0 (padrão 0); `pageSize` 1 a 100 (padrão
+20); `dataInicio` e `dataFim` (`yyyy-MM-dd`, ano 2000 a 2100, **inclusivos**, opcionais; vazio = ausente; `dataFim` não pode ser anterior a
+`dataInicio`). Ordem: **data mais nova primeiro**, desempate por `id` (estável entre páginas). `totalItems` é o total **do filtro**.
+**Erros:** 400 (`errors.paginacao`, `errors.dataInicio`, `errors.dataFim`; **só depois do acesso**), 401, 403, **404** (obra).
+
+### 2. Obter RDO
+**GET** `/obras/{obraId}/rdo/{id}` — Admin, Master. **200** (`RdoResponse`). **Erros:** 401, 403, **404** (obra, RDO inexistente ou de outra
+obra).
+
+### 3. Registrar RDO
+**POST** `/obras/{obraId}/rdo` — Admin, Master
+
+```json
+{
+  "data": "2026-12-18",
+  "climaManha": "sol",
+  "climaTarde": "chuva_forte",
+  "condicaoTrabalho": "parcial",
+  "equipe": [ { "funcao": "Pedreiro", "quantidade": 4 }, { "funcao": "Servente", "quantidade": 2 } ],
+  "servicosExecutados": "Concretagem da laje do 2º pavimento.",
+  "ocorrencias": "Chuva forte às 15h; serviço externo parado.",
+  "observacoes": null
+}
+```
+**201** (`Location: /obras/{obraId}/rdo/{id}`, corpo = `RdoResponse`; o autor é o usuário do token). **Erros:** 400, 401 (sem token **ou token
+de usuário que não existe mais**), 403, **404** (obra), **409** (já existe RDO desta obra nesta data: `{ "message": "Ja existe um RDO desta
+obra nesta data." }`; vale também quando a duplicata só aparece na gravação, por corrida, via violação de unicidade do Postgres). Auditoria:
+`rdo_criado` (entidade `rdo`, só o id; sem `detalhes`).
+
+### 4. Atualizar RDO (substituição completa)
+**PUT** `/obras/{obraId}/rdo/{id}` — Admin, Master. Mesmo corpo do POST. Substitui **todos** os campos editáveis: `equipe`, `ocorrencias` e
+`observacoes` ausentes ou nulos **limpam** o campo; obra e autor nunca mudam. Ordem: obra 404 → acesso 403 → RDO desta obra 404 → corpo 400 →
+401 (usuário do token existe?) → data 409 → grava. Mudar a `data` para a de **outro** RDO da obra = **409**; manter a própria data é permitido.
+**200** (`RdoResponse`). **Erros:** 400, 401, 403, **404**, **409**. Auditoria: `rdo_atualizado` com `detalhes` =
+`{ "campos": ["climaManha", "servicosExecutados"] }` (só **nomes** dos campos alterados, nunca valores; lista vazia se nada mudou).
+
+### 5. Remover RDO
+**DELETE** `/obras/{obraId}/rdo/{id}` — Admin, Master. **204** sem corpo; exclusão definitiva (libera a data). **Erros:** 401, 403, **404**
+(inclusive ao repetir a chamada ou RDO de outra obra). Auditoria: `rdo_removido` (só o id).
+
+**Fora desta versão:** fotos no RDO (o relatório fotográfico já existe; pós-1.0.0), assinatura e PDF do RDO.
 
 ---
 
