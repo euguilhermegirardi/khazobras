@@ -1,0 +1,22 @@
+{
+  "_nota": "O dashboard da obra (onde fica o botão) vem de dashboard-admin.json; aqui só o que a geração do PDF devolve. O e2e serve o PDF mínimo abaixo (o capture-screen.mjs só devolve JSON, então o diálogo é capturado pelo e2e com CAPTURAS_DIR).",
+  "GET /obras/*/relatorio-consolidado": {
+    "status": 200,
+    "contentType": "application/pdf",
+    "contentDisposition": "attachment; filename=\"relatorio-consolidado-residencial-aurora-2026-12-21.pdf\"",
+    "pdf": "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>\nendobj\ntrailer\n<< /Root 1 0 R /Size 4 >>\n%%EOF\n"
+  },
+  "429": {
+    "status": 429,
+    "retryAfter": "10",
+    "body": { "message": "Já há relatórios sendo gerados. Tente novamente em alguns segundos." }
+  },
+  "504": {
+    "status": 504,
+    "body": { "message": "A geração do relatório passou do tempo limite." }
+  },
+  "500": {
+    "status": 500,
+    "body": { "requestId": "00-synthetic-request-id-01", "message": "Erro interno." }
+  }
+}

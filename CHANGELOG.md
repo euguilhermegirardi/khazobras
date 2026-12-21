@@ -53,8 +53,17 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 
 ### Não entregue nesta versão
 
-- PDF consolidado: não entregue nesta versão; a inclusão na 1.0.0 ainda depende do engenheiro
-  (ver `docs/PLAN-09-frontend.md`). PDF e assinatura do RDO, e fotos no RDO, também ficam para depois.
+- PDF consolidado: **entregue em `feat/pdf-consolidado`** (botão "Gerar relatório consolidado (PDF)" no Dashboard admin da obra, só Admin e
+  Master; backend ainda não compilado nem testado, ver `docs/PLAN-09-frontend.md`, item 23); a inclusão na 1.0.0 ainda depende do engenheiro.
+  Assinatura do RDO e fotos no RDO ficam para depois. O PDF traz o RDO só com data, clima, condição, equipe e serviços:
+  **ocorrências e observações do RDO não entram** (anotações internas; o PDF pode ir ao cliente). Fotos no PDF: até 60, no máximo 4 MB
+  por foto e **10.000 px de lado / 25 megapixels** (acima disso ou com cabeçalho ilegível: "(imagem indisponível)"), protegendo a memória.
+  **GIF não é embutido no PDF** (sempre "(imagem indisponível)"; foto de obra quase nunca é GIF).
+- **Nota de licença do QuestPDF:** o PDF consolidado usa o pacote QuestPDF com a licença **Community**, gratuita para quem fatura menos
+  de US$ 1 milhão por ano. **O dono precisa confirmar que essa condição se aplica** antes de publicar; se não se aplicar, é preciso
+  contratar outra licença do QuestPDF. A licença é configurada uma vez, no construtor estático do adaptador
+  (`backend/src/KhazObras.Infrastructure/Pdf/QuestPdfRelatorioConsolidado.cs`). Fontes e `libfontconfig1` no Docker:
+  [`docs/DEPLOY-RENDER.md`](docs/DEPLOY-RENDER.md).
 - Indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias, pedidos/NFs de fornecedores, WhatsApp e
   e-mail para notificações e tela de troca de senha do cliente (só pela API): não entregues nesta versão.
 

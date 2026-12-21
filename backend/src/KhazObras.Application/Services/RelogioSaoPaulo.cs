@@ -7,4 +7,14 @@ public static class RelogioSaoPaulo
 
     public static DateOnly Hoje(TimeProvider timeProvider) =>
         DateOnly.FromDateTime(timeProvider.GetUtcNow().UtcDateTime.Add(Offset));
+
+    /// <summary>
+    /// Data de Sao Paulo de um instante gravado no banco. Kind Utc ou Unspecified e tratado como UTC (e como os repositorios
+    /// devolvem os timestamptz); Kind Local e convertido antes.
+    /// </summary>
+    public static DateOnly DataLocal(DateTime instante)
+    {
+        var utc = instante.Kind == DateTimeKind.Local ? instante.ToUniversalTime() : instante;
+        return DateOnly.FromDateTime(utc.Add(Offset));
+    }
 }
