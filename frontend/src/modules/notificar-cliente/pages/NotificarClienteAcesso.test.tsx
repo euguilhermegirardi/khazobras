@@ -74,9 +74,9 @@ describe('Notificar cliente - acesso por perfil', () => {
 });
 
 describe('Notificar cliente - menus', () => {
-  it('o item é o 13º do bloco da obra do admin (SPEC §6 item 14, antes de Prestadores), sem restrição de papel e com o caminho da obra', () => {
-    const item = ADMIN_NAV.obra[12];
-    expect(ADMIN_NAV.obra).toHaveLength(15);
+  it('o item é o 14º do bloco da obra do admin (SPEC §6 item 14, antes de Prestadores), sem restrição de papel e com o caminho da obra', () => {
+    const item = ADMIN_NAV.obra[13];
+    expect(ADMIN_NAV.obra).toHaveLength(16);
     expect(item?.label).toBe(ITEM);
     expect(item?.to).toBe('/admin/obras/:obraId/notificar-cliente');
     expect(item?.roles).toBeUndefined();

@@ -66,7 +66,7 @@ Bloco C: analítico (lacuna de backend declarada em "Lacunas": KPIs internos, Cu
 - [x] 3. Próximas ações (SPEC §6 item 3: "página própria; era section do dashboard no protótipo"; tabela Ação | Responsável | Prazo | Status). **Entregue em `feat/proximas-acoes` (tester, design e segurança GREEN, sem rodada de correção; relatório `docs/relatorios/2026-12-18-proximas-acoes.md`). Backend pronto (gap-filler). Tela: `modules/proximas-acoes`, rota `/admin/obras/:obraId/proximas-acoes`, item "Próximas ações" logo depois de "Dashboard" no bloco da obra de `ADMIN_NAV`; decisões em "Decisões", Próximas ações, front. Backend NÃO compilado nem rodado: o ambiente não tem `dotnet`; rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar.** **Aplicar o script 011 no Mac antes de usar a tela: `psql -d khazobras_db -f database/schema/011_proximas_acoes.sql`; backend não compilado.** Contrato (completo em `backend/docs/API.md` > Módulo Próximas ações; todas aninhadas na obra, AdminOrMaster: sem token 401, Client 403 sem corpo, obra inexistente 404, ação de outra obra 404; **sem rota de cliente**): `GET /obras/{obraId}/proximas-acoes?busca=&status=` (array simples, teto 500; ordem: concluídas por último, depois `prazo` crescente com os sem prazo no fim, depois criação; `busca` literal em descrição/responsável até 150; `status` em snake_case `pendente|em_andamento|concluida`, inválido = 400), `GET .../{id}` (200; 404), `POST` (201 + Location; só `descricao` obrigatória; `status` padrão `pendente`), `PUT .../{id}` (**substituição completa**: `status` obrigatório; `responsavel`/`prazo` ausentes limpam; 404 antes do corpo), `DELETE .../{id}` (204; definitivo). Request: `{ descricao (obrigatória, até 300), responsavel (até 120), prazo (yyyy-MM-dd, 2000 a 2100), status }`. DTO de resposta `{ id, obraId, descricao, responsavel, prazo, status (Pendente|EmAndamento|Concluida), atrasada, createdAt, updatedAt }`; `responsavel` e `prazo` podem ser `null`. **`atrasada` vem pronta da API** (prazo < hoje em São Paulo e status ≠ Concluida; a tela não recalcula). Qualquer status pode virar outro (sem 409). Auditoria `proxima_acao_criada/atualizada/removida` (só o id). Decisões em "Decisões" (Próximas ações, backend).
 
 Bloco D
-- [ ] 6. RDO (diário de obra). Verificar no schema e em `Program.cs` o que já existe do backend.
+- [x] 6. RDO (diário de obra; SPEC §6 item 6, que só cita o nome: escopo decidido pelo dono e delegado, ver "Decisões", RDO, backend). **Backend PRONTO em `feat/rdo` (gap-filler); tela ENTREGUE em `feat/rdo` (builder 20/12; ciclo completo 21/12: tester GREEN com suíte 2860 e e2e 153/153, design GREEN após 1 correção, segurança GREEN com 2 baixos; ver "Backlog do front do RDO"): `modules/rdo`, rota `/admin/obras/:obraId/rdo`, item "RDO" (`ClipboardList`) no bloco da obra entre Gantt editável e Medições; decisões em "Decisões" (RDO, front). Aplicar o script 012 no Mac antes de usar: `psql -d khazobras_db -f database/schema/012_rdo.sql`. Backend NÃO compilado nem rodado (sem `dotnet` no ambiente): rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar.** Testes em `backend/tests/KhazObras.Security.Tests/Http/RdoTests.cs` (+ `Fakes/FakeRdoRepository.cs` e as listas de `WriteEndpointsAuthorizationTests`). Contrato (completo em `backend/docs/API.md` > Módulo RDO; todas aninhadas na obra, AdminOrMaster: sem token 401, Client 403 sem corpo, obra inexistente 404, RDO de outra obra 404; **o cliente não vê o RDO**): `GET /obras/{obraId}/rdo?pageIndex=&pageSize=&dataInicio=&dataFim=` (200 `{ totalItems, pageIndex, pageSize, items }`; `pageSize` 1–100 padrão 20; período inclusivo `yyyy-MM-dd`; ordem data DESC; 400 só depois do acesso; item resumo `{ id, data, climaManha, climaTarde, condicaoTrabalho, totalPessoas, servicosExecutados (truncado em 200 no total, termina em "…"), temOcorrencias }`), `GET .../{id}` (200 detalhe `{ id, obraId, data, climaManha, climaTarde, condicaoTrabalho, equipe: [{ funcao, quantidade }], totalPessoas, servicosExecutados, ocorrencias|null, observacoes|null, criadoPor|null, createdAt, updatedAt }`), `POST` (201 + Location + detalhe), `PUT .../{id}` (**substituição completa**, 200 + detalhe; 404 antes do corpo), `DELETE .../{id}` (204; definitivo). Request (POST e PUT iguais): `{ data (yyyy-MM-dd, obrigatória, não futura em São Paulo, ≥ 2000-01-01), climaManha, climaTarde (sol|nublado|chuva|chuva_forte), condicaoTrabalho (normal|parcial|paralisado), equipe? [{ funcao 1–80, quantidade 1–999 }] (0–30 itens, funções distintas sem diferenciar maiúsculas), servicosExecutados (1–4000), ocorrencias? (≤4000), observacoes? (≤2000) }`; response em PascalCase (`Sol|Nublado|Chuva|ChuvaForte`, `Normal|Parcial|Paralisado`). **409** em data repetida na obra (POST, ou PUT mudando a data para a de outro RDO; corpo `{ message }`). 400 com `errors` por campo (`Equipe[0].Funcao`, ...). **Ações novas de auditoria (a tela de Histórico precisa de rótulos, SEM mexer no front nesta unidade):** `rdo_criado`, `rdo_atualizado` (detalhes `{ campos: [...] }`), `rdo_removido` (entidade `rdo`). Decisões em "Decisões" (RDO, backend); riscos em "Backlog de segurança de RDO".
 
 Já entregues: 1 Hub, 5 Gantt editável, 7 Medições, 8 Financeiro, 9 Contratos, 11 Relatório fotográfico, 12 Projetos, 13 Relatório ao cliente (A1 a A8 na tabela abaixo).
 
@@ -235,6 +235,25 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Decisões
 
+- **RDO, backend (`feat/rdo`; gap-filler; backend NÃO compilado, sem `dotnet`; script `012_rdo.sql` a aplicar pelo usuário).** O SPEC §6 item 6
+  só cita o nome "RDO"; as decisões abaixo são do dono, delegadas ao agente:
+  - Um RDO por obra e por dia, feito pelo engenheiro (Admin/Master): tabela `rdo` com `UNIQUE (obra_id, data)`. Duplicata no POST, ou no
+    PUT ao mudar a data para uma já usada = **409** (checagem prévia no service + captura do SQLSTATE 23505 no repositório para a corrida).
+  - **Cliente não vê o RDO** (nem leitura): todas as rotas `AdminOrMaster` (Client 403, sem token 401). Nenhum DTO de cliente alcança os DTOs do
+    RDO (teste de reflexão em `RdoTests`). Não aparece em dashboard, relatório ao cliente nem notificações.
+  - Vocabulário (request em snake_case, resposta em PascalCase): clima da manhã/tarde `sol|nublado|chuva|chuva_forte`; condição de trabalho
+    `normal|parcial|paralisado`. Colunas `TEXT` + `CHECK` (como `proximas_acoes`; sem enum do Postgres, sem cast); `equipe` é `JSONB` com `::jsonb`.
+  - Equipe: lista de `{ funcao (1 a 80, sem controle), quantidade (1 a 999) }`, 0 a 30 itens, funções distintas sem diferenciar maiúsculas.
+    `totalPessoas` (soma das quantidades) é calculado no service.
+  - Data obrigatória, `yyyy-MM-dd`, não futura pelo relógio de São Paulo (`RelogioSaoPaulo`) e não anterior a 2000-01-01.
+  - Textos: `servicosExecutados` 1 a 4000; `ocorrencias` até 4000 e `observacoes` até 2000, opcionais (vazio/espaços = `null`); sem caracteres de controle.
+  - Ordem dos checks em todas as rotas: obra 404 → `ObraAccessService` 403 → parâmetros da query (400) / RDO DESTA obra 404 (PUT/DELETE/GET) →
+    corpo 400 → duplicata 409 → ator inexistente 401 antes de gravar. Todo SQL leva `AND obra_id = @ObraId`.
+  - Autor: o padrão do projeto grava `created_by_user_id`; o detalhe expõe `criadoPor` (nome, `LEFT JOIN users`; `null` se não houver). Só em DTO de admin.
+  - Auditoria (`rdo_criado`, `rdo_atualizado` com `{ campos: [...] }`, `rdo_removido`; só ids e nomes de campos, nunca valores), gravada depois da
+    escrita, fora da transação, como nos módulos vizinhos (Próximas ações, Obras).
+  - "Admin sem acesso à obra = 403" não tem teste: `ObraAccessService` libera toda obra existente para Admin/Master (o 403 vem da política `AdminOrMaster`, Client).
+  - Fora do escopo: fotos no RDO (o relatório fotográfico já existe; pós-1.0.0), assinatura, PDF (próxima unidade), tela (builder).
 - **Deploy: segurança (`chore/deploy-seguranca`; backend não compilado, sem `dotnet`):**
   - **OpenAPI só em desenvolvimento:** `app.MapOpenApi()` em `Program.cs` passa a ficar dentro de `if (app.Environment.IsDevelopment())`;
     em produção `/openapi/v1.json` responde 404 (não há Swagger UI nem Scalar no projeto). `/healthcheck` intacto. Teste em
@@ -649,6 +668,44 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 - (c) "Indicadores de qualidade" do protótipo (NCFs, acidentes, checklists, fotos de RDO) ficaram fora da 1.0.0: não há modelo de dados. Exigem decisão de produto e tabelas novas.
 - (d) Design: o script de captura só gera a aba Gráfico com o mock padrão (abas, variantes com nulos e sem etapas foram capturadas com script avulso). No claro a 1280 o texto "Sem data prevista ou sem avanço para projetar" quebra em duas linhas e o card cresce (aceito). Hover/foco só foram conferidos no código; o anel de foco grosso da aba vem do `tabs.tsx` compartilhado.
 - (e) Menu da obra com 15 itens: o padrão de e2e/`*Acesso.test.tsx` por contagem e índice continua frágil (4ª unidade seguida a ajustar). Trocar por comparação da ordem relativa dos itens.
+
+### Backlog de segurança de RDO (20/12, gap-filler, autoavaliação; backend não compilado; sem security-reviewer ainda; todos baixos)
+
+- Corpo vazio ou JSON quebrado/de tipo errado em `POST`/`PUT` volta 400 pelo binder do Minimal API **antes** do handler, ou seja, antes do 404 da
+  obra e do 403 de acesso (mesmo comportamento dos módulos vizinhos; o Client já é barrado antes pela política). Sem vazamento: o 400 não revela
+  nada da obra. Corrigir só se o security-reviewer pedir (exigiria ler o corpo à mão depois do acesso).
+- Sem teste com Postgres real: JSONB (`::jsonb` na gravação, `equipe::text` na leitura), `LIMIT/OFFSET`, o filtro de período e a violação de
+  `UNIQUE` (23505) só são exercitados pela corrida simulada no fake. Validar à mão no Mac depois de aplicar o 012.
+- Escrita em duas etapas (INSERT/UPDATE e depois SELECT com `LEFT JOIN users` para devolver `criadoPor`) e auditoria depois da escrita, fora da
+  transação (como nos módulos vizinhos): uma queda entre os dois passos deixa o RDO gravado sem auditoria ou sem resposta.
+- "Admin sem acesso à obra = 403" sem teste: o modelo de acesso libera toda obra existente para Admin/Master.
+- Sem teto de RDOs por obra além da unicidade por dia (no máximo um por dia); a listagem é paginada (≤ 100).
+
+### Backlog do front do RDO (20/12, builder; sem tester, design-reviewer nem security-reviewer ainda; todos baixos)
+
+- A data máxima do formulário e a validação "não futura" usam o relógio do navegador; o backend usa o de São Paulo. Quem usa o sistema fora
+  desse fuso, perto da meia-noite, pode ver o servidor recusar (400 em `Data`, mostrado no campo) uma data que a tela aceitou. Sem correção
+  prevista: o engenheiro trabalha em São Paulo.
+- A função repetida é detectada na tela por `trim` + minúsculas do JavaScript; o backend compara sem diferenciar maiúsculas pelas regras dele.
+  Se divergirem em algum caractere raro, o 400 `Equipe` cai no alerta geral do formulário (mensagem do servidor).
+- Lista fixa em 20 por página, sem busca por texto nem filtro por condição ou clima (só período).
+- Editar busca o detalhe a cada abertura (a lista só tem o resumo); sem o detalhe a edição não abre (erro com "Tentar novamente").
+- Capturas e e2e não geradas/executadas pelo builder (sem navegador); o design-reviewer confere a tabela em 1280 (colunas fixas somam 832 px,
+  estimativa de ~150 px para "Serviços executados") e o diálogo de novo RDO com equipe longa.
+- (a) Design-reviewer (FAILURE 1, corrigido): na lista, "Tarde: Chuva forte" sumia (coluna Clima de 144 px e `truncate` trocava o bloco
+  inteiro por reticências). Agora a coluna Clima tem `w-44` (176 px), os turnos usam `whitespace-nowrap` sem `truncate`; colunas fixas:
+  128 + 176 + 112 + 80 + 144 + 224 = 864 px (sobram ~118 px para "Serviços executados" em 1280, estimativa; o design-reviewer confirma).
+  Teste novo em `RdoLista.test.tsx` (Chuva forte nos dois turnos, sem `truncate` nos ancestrais). Texto do detalhe: "Diário de
+  18/12/2026 (sexta-feira), somente leitura" (`formatWeekdayLong` em `utils/dates.ts`).
+- (b) Observação de design: com 30 linhas de equipe o diálogo inteiro rola e o rodapé fica só no fim (comportamento do `DialogContent`
+  compartilhado). Melhoria geral para depois, não só do RDO.
+- (c) Segurança (security-reviewer GREEN, 2 baixos), para o backend: `equipe[].funcao` usa `DocumentoRegras.SemControle` (só
+  `char.IsControl`) e aceita U+202E e U+2066–2069 (bidi, categoria Cf); corrigir com `RelatorioMensalRegras.ConteudoSemCaracteresInvalidos`,
+  proibir `\n`, `\r` e `\t` e cobrir em `CorposInvalidos`. Sem limite de tamanho do corpo JSON (padrão Kestrel ~30 MB): sugerir ~64 KB
+  nas rotas JSON. A auditoria da exclusão fica fora da transação (padrão dos outros módulos).
+- (d) Lacunas de teste (tester), para outra rodada: 403 vindo da API (lista, POST, PUT, DELETE); 400 por campo na edição (PUT); 404 ao abrir
+  o detalhe para editar; página que fica vazia depois de remover o último item; envio duplo (`useEnvioUnico`); asserção
+  `api.posts toHaveLength(0)` trivial no teste de 400; ordenação provada só pelo mock.
 
 ### Backlog de segurança/design de Obras admin (20/12, tester e security-reviewer; achados baixos)
 - (a) Corrigidos nesta rodada: `updateObra` agora usa `encodeURIComponent(id)` no segmento da rota (módulo conferido, não há outro segmento dinâmico); `ObraRepository.GetPagedAsync` ordena por `created_at DESC, id` (ordem estável, igual à lista do cliente), com o fake espelhando a ordem e teste `Get_obras_do_admin_tem_ordem_estavel_com_o_mesmo_created_at`. `API.md` (PUT `/obras/{id}`) ganhou a ressalva de que JSON malformado/ausente devolve 400 antes do handler (model binding), só para Admin/Master.
@@ -1204,6 +1261,43 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
   - **Testes mínimos do builder** (`modules/kpis/pages/KpisPage.test.tsx`, 12): acesso por role (Client sem chamada), KPIs, `rotuloFormulas` e
     avisos, "n/d", reserva local, aba Tabela, gráfico acessível, vazio, erro 500, posição no menu e varredura dos fontes. O tester amplia (lista
     cheia de 120 meses em `*Limite.test.tsx`, e2e).
+- **RDO, front** (`feat/rdo`, 20/12; SPEC §6 item 6 só cita o nome; contrato em "RDO, backend"; aparência: `rdo.png` (só a ordem no menu e o
+  vazio "Nenhum RDO...") + padrão de lista com diálogo de Prestadores e período/paginação do Histórico). **Tela entregue** (checkbox do item 6
+  segue `[ ]` até o fim do ciclo). `interfaces/rdo.ts` (espelha `RdoResponse`/`RdoResumoResponse`/request), `modules/rdo/` (`api` com
+  `encodeURIComponent` em todo segmento, `hooks` com chaves `['obra', obraId, 'rdo', 'lista'|'detalhe', ...]`, `constants` com os mapas
+  `CLIMA_REQUEST`/`CLIMA_DA_RESPOSTA` e `CONDICAO_REQUEST`/`CONDICAO_DA_RESPOSTA`, `rdoForm` (Zod), `filtros`, `components/`,
+  `pages/RdoAdminPage`), fixtures em `test/rdo.ts`, mock de captura `e2e/mocks/rdo.json` (rota `/admin/obras/a1/rdo`).
+  - **Rota e menu:** `/admin/obras/:obraId/rdo` (Admin e Master; Client → `/sem-permissao` sem chamar a API) e item "RDO" (`ClipboardList`) em
+    `ADMIN_NAV.obra` entre "Gantt editável" e "Medições" (ordem do protótipo; bloco da obra passa a 16 itens; menu do cliente não muda).
+  - **Página:** título "RDO — diário de obra", botão "Novo RDO" nas ações do `PageSection`, card "Diários registrados" com período (De/Até,
+    validação fim ≥ início antes de chamar a API, "Limpar"), tabela paginada (20 por página, data mais nova primeiro): data dd/mm/aaaa + dia da
+    semana curto, clima manhã/tarde com ícone + texto, condição em badge (Normal verde, Parcial âmbar, Paralisado vermelho), pessoas, resumo
+    dos serviços (truncado com `title`), "Com ocorrências" (badge âmbar) ou "—", ações Ver/Editar/Remover. Estados: skeleton, vazio ("Nenhum RDO
+    registrado" + dica; com filtro "Nenhum RDO neste período"), erro com "Tentar de novo" (`ErrorState`), 404/403 de obra com link ao hub.
+  - **Diálogos:** Ver (`RdoDetalheDialog`, somente leitura: clima, condição, equipe em tabela com total, textos com quebra de linha preservada,
+    autor, criado e atualizado); Novo/Editar (`RdoDialog` + `RdoForm`; ao editar busca o detalhe e só monta o formulário com ele; a query de
+    detalhe tem `gcTime: 0` para nunca preencher o formulário com cópia velha); Remover (`RemoverRdoDialog`, "a exclusão é definitiva" e libera a
+    data). Sucesso = `Alert` na página ("RDO registrado.", "RDO atualizado.", "RDO removido."), sem toast; `useDevolverFoco` nos três.
+  - **Formulário** (React Hook Form + Zod espelhando o validator): Data (padrão hoje, `max` = hoje local, ≥ 2000-01-01), Condição de trabalho e
+    Clima da manhã/tarde (selects com "Selecione": sem padrão para não gravar dado errado em silêncio), Equipe presente (lista dinâmica
+    função 1–80 + quantidade 1–999, até 30, funções distintas sem diferenciar maiúsculas, total ao vivo, "Adicionar função" desabilitado em 30),
+    Serviços executados (obrigatório, 4000, contador), Ocorrências (4000) e Observações (2000) opcionais. Texto longo recusa controle (menos
+    `\n` `\t`) e direção do texto; função recusa qualquer controle. 400 do servidor mapeado aos campos, inclusive `Equipe[i].Funcao|Quantidade`
+    na linha certa (o que não casar vai num alerta geral); **409 aparece no campo Data**.
+  - **Histórico:** rótulos `rdo_criado`, `rdo_atualizado`, `rdo_removido` e entidade `rdo` em `historico/constants.ts` (lista do teste
+    atualizada; é ação nova de verdade do backend).
+  - **Cache:** escrita invalida só `['obra', obraId, 'rdo', 'lista']` (qualquer período/página); o detalhe tem `gcTime: 0` e some ao fechar
+    o diálogo (reler o que está aberto só gastaria uma chamada). Troca de período volta à página 0.
+  - **Segurança:** o cliente não tem rota, item de menu nem DTO do RDO; nenhum módulo de cliente importa `modules/rdo`.
+  - **Testes do builder** (`modules/rdo`, 75 com os vizinhos; o tester amplia): `RdoAcesso` (Admin/Master, Client 403 sem chamada, sem login,
+    menu), `RdoLista` (ordem, data/dia da semana, clima, condição, ocorrências, carregando, vazio, vazio com período, 500 com retry, 404, paginação,
+    período e validação), `RdoForm` (registrar, equipe dinâmica e total, validações Zod, 400 por campo/linha, 409 na Data, 500, editar com PUT
+    completo, detalhe com falha, sem cópia velha), `RdoRemoverDetalhe`, `RdoFoco`, `RdoLimite` (100 linhas e equipe de 30 funções, `lucide-react`
+    stubado), `rdoForm.test.ts`. Fixtures em `test/rdo.ts`; e2e `e2e/rdo.e2e.ts` (criar com equipe e ver na lista; Master e menu; Client barrado),
+    **editado e não executado pelo builder**.
+  - **Testes antigos ajustados** (bloco da obra de 15 para 16 itens e índices): `EstoqueAcesso`, `PrestadoresAcesso`, `NotificarClienteAcesso`
+    (índice 12 → 13), `ProximasAcoesAcesso`, `UsuariosAdminAcesso` (lista completa de rótulos) e os e2e `estoque`, `prestadores`,
+    `proximas-acoes` (contagem de links do bloco da obra; e2e editados, não executados pelo builder).
 - **Curva S, front** (`feat/cronograma-curva-s`, 20/12; SPEC §6 item 4 só diz "Cronograma — com Curva S"; aparência: `cronograma.png`
   para a linha do tempo e o card "Curva S" do `referencia.html` (gráfico de linhas, planejado × real), sem o seletor de linha de base).
   Rota `/admin/obras/:obraId/cronograma` (Admin e Master; Client → `/sem-permissao` sem chamar API) e item "Cronograma" (`CalendarDays`)
@@ -1735,6 +1829,7 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 
 ## Registro
 
+- 2026-12-21 — `feat/rdo`: feat(rdo): script 012 com a tabela rdo e decisoes do RDO no plano vivo; feat(rdo): entidade, DTOs, validator, service e repositorio Dapper do RDO; feat(rdo): endpoints do RDO (lista paginada, detalhe, criar, atualizar, remover); test(rdo): testes HTTP do RDO, fake do repositorio e rotas na lista de autorizacao; docs(rdo): API do modulo RDO, contrato no plano vivo, changelog e item de aceitacao; docs: registro; feat(rdo): tipos, api, hooks, schema do formulario e constantes do front do RDO; feat(rdo): pagina do RDO, formulario com equipe, detalhe, remocao, rota, menu e rotulos do historico; test(rdo): testes da tela, fixtures, mock de captura e fluxo e2e do RDO; invalida so a lista apos escrita; docs(rdo): tela entregue no plano vivo, CHANGELOG, roteiro de aceitacao 5.23 e script 012 no README e no deploy; docs: registro; Corrige coluna Clima do RDO e texto do detalhe; docs: registro. Files: other (3), backend (15), testes backend (3), banco (1), docs (2), front (8), front/rotas-layouts (2), modules/estoque (1), modules/historico (2), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/rdo (25), modules/usuarios-admin (1).
 - 2026-12-20 — `chore/deploy-seguranca`: Restringe o documento OpenAPI ao ambiente de desenvolvimento; Cria o primeiro Master pela ferramenta, sem INSERT manual; docs: registro. Files: other (5), backend (4), testes backend (3), docs (1).
 - 2026-12-20 — `feat/obras-admin`: feat(obras): PUT /obras/{id}, lista do cliente por JOIN, limites do POST e auditoria obra_atualizada; docs(obras): contrato de PUT /obras/{id} e correção dos exemplos de POST/GET em API.md, curl e Postman; feat(obras): criar e editar obra no hub admin (Nova obra, Editar, diálogo RHF + Zod); test(obras-admin): formulário, contrato com o backend, cache, acesso do cliente e lista cheia; test(obras-admin): e2e de criar e editar obra (Admin, Master, erros 400/500/403, Cliente barrado); fix(obras-admin): corrige achados da rodada de revisão (rótulo do histórico, encodeURIComponent, ordem estável, teste do PUT sem corpo); test(historico): inclui obra_atualizada na lista de ações reais do backend. Files: other (3), backend (8), testes backend (5), docs (1), front (5), modules/historico (2), modules/obras (16), front/rotas-layouts (1).
 - 2026-12-20 — `feat/versao-1-0-0`: feat(versao): versao 1.0.0 da API e em GET /healthcheck, com teste e docs; feat(versao): mostrar v1.0.0 no rodape da sidebar (package.json, define __APP_VERSION__); docs: CHANGELOG da 1.0.0 e README com versao e scripts 007 a 011; docs: registro; docs: CHANGELOG honesto sobre contraste, RDO e PDF consolidado. Files: other (5), backend (2), testes backend (1), front (4), front/rotas-layouts (2).

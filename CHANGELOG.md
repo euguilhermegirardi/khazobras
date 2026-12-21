@@ -33,6 +33,10 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 - Hub "Meus projetos"; dashboard admin da obra e Comparativo entre obras.
 - Próximas ações (por obra).
 - Cronograma com Curva S (planejado x real estimado) e Gantt editável.
+- RDO (diário de obra, por obra, entre o Gantt e as Medições): um registro por dia com clima da manhã e da tarde, condição
+  de trabalho, equipe presente (função e quantidade, total calculado), serviços executados, ocorrências e observações;
+  lista paginada com filtro de período, ver, editar e remover (definitivo). Dia repetido na mesma obra é recusado. **O cliente
+  não vê o RDO.** Exige o script `database/schema/012_rdo.sql`.
 - Rentabilidade (receita, custo, margem e projeção) e KPIs (SPI/CPI, prazo e custo, evolução mensal).
 - Medições (criar, acompanhar status, emitir NF) e Contratos (criar contrato, registrar pagamento).
 - Financeiro completo: lançamentos, liberação ao cliente (`visivel_cliente`), anexos e ações em lote.
@@ -49,8 +53,8 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 
 ### Não entregue nesta versão
 
-- RDO (diário de obra) e PDF consolidado: não entregues nesta versão; a inclusão na 1.0.0 ainda depende do engenheiro
-  (ver `docs/PLAN-09-frontend.md`).
+- PDF consolidado: não entregue nesta versão; a inclusão na 1.0.0 ainda depende do engenheiro
+  (ver `docs/PLAN-09-frontend.md`). PDF e assinatura do RDO, e fotos no RDO, também ficam para depois.
 - Indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias, pedidos/NFs de fornecedores, WhatsApp e
   e-mail para notificações e tela de troca de senha do cliente (só pela API): não entregues nesta versão.
 
@@ -61,7 +65,8 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 - Upload de `.txt` e de ZIP renomeado para `.docx`/`.xlsx` com checagem fraca de conteúdo.
 - Fórmulas de SPI/CPI, margem, projeção e Curva S são **provisórias**, a confirmar com o engenheiro; a Curva S "real" e a
   evolução mensal do passado são **estimadas** (não há histórico de avanço). As telas exibem esse aviso.
-- Indicadores de qualidade e RDO não entregues nesta versão (sem modelo de dados); o RDO depende de decisão do engenheiro.
+- Indicadores de qualidade não entregues nesta versão (sem modelo de dados). O RDO foi entregue com o escopo definido pelo
+  dono (um registro por obra e por dia; só Admin e Master) e **ainda precisa da confirmação do engenheiro**.
 - O backend não tem teste de integração com Postgres real: os testes HTTP usam repositórios em memória, então o SQL
   (`FOR UPDATE`, `ON CONFLICT`, `RETURNING`, filtros por obra) não é coberto por teste automático.
 - Só desktop (larguras de referência 1440 e 1280); não há layout mobile.
@@ -69,7 +74,7 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 
 ### Notas de instalação
 
-1. Banco: PostgreSQL 16 com o banco `khazobras_db`. Aplique os scripts **001 a 011, na ordem**:
+1. Banco: PostgreSQL 16 com o banco `khazobras_db`. Aplique os scripts **001 a 012, na ordem**:
    `psql -d khazobras_db -f database/schema/00N_*.sql` (use o nome completo de cada arquivo em `database/schema/`).
    Nunca edite um script já aplicado.
 2. Primeiro Master: criado **fora do git**, a partir de `backend/`, com
