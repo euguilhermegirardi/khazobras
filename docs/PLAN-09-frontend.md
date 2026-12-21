@@ -239,7 +239,15 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   - **OpenAPI só em desenvolvimento:** `app.MapOpenApi()` em `Program.cs` passa a ficar dentro de `if (app.Environment.IsDevelopment())`;
     em produção `/openapi/v1.json` responde 404 (não há Swagger UI nem Scalar no projeto). `/healthcheck` intacto. Teste em
     `Security.Tests/Http/OpenApiAmbienteTests.cs` (troca o ambiente com `WithWebHostBuilder(UseEnvironment)`, sem mexer na `ApiFactory`).
-  - **Primeiro Master sem `INSERT` manual:** ver a entrada seguinte (item 2) se já estiver commitada.
+  - **Primeiro Master sem `INSERT` manual:** modo `--criar` em `tools/ResetMasterPassword` (`CriarMaster.cs`; `Program.cs` só despacha).
+    Escolha: a **lógica** foi extraída para `PrimeiroMasterService` (Application), testável em `Security.Tests`
+    (`PrimeiroMasterServiceTests`), porque a ferramenta é um console sem projeto de teste. Reusa `CreateUserRequestValidator`
+    (nome ≤150, e-mail ≤255 e formato, `SenhaForte`) e o `PasswordHasherAdapter` do login. Recusa se existir **qualquer** Master (novo
+    `IUserRepository.ExisteMasterAsync`, SQL `EXISTS` com cast `::user_role`; `FakeUserRepository` atualizado). Connection string só de
+    `ConnectionStrings__Postgres` (sem appsettings neste modo); senha sem eco com confirmação, ou `MASTER_SENHA` sem terminal; nunca por
+    argumento. Sem endpoint HTTP. **Sem auditoria:** o reset também não audita (acesso direto ao banco), e `log_auditoria` ficaria sem
+    ator; limite aceito, registrado no guia. Corrida entre dois `--criar` simultâneos não é tratada (uso único, por uma pessoa).
+    Guia `docs/DEPLOY-RENDER.md` seção 5 reescrita; `INSERT` manual ficou como alternativa.
 
 - **Versão 1.0.0 (preparação, `feat/versao-1-0-0`; backend não compilado na nuvem, sem `dotnet`):** `KhazObras.Api.csproj` ganha
   `<Version>1.0.0</Version>`; `GET /healthcheck` (anônimo, igual) passa a devolver `{ status, database, version }`, com a versão lida de
@@ -1721,6 +1729,7 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 
 ## Registro
 
+- 2026-12-20 — `chore/deploy-seguranca`: Restringe o documento OpenAPI ao ambiente de desenvolvimento. Files: other (2), backend (1), testes backend (1), docs (1).
 - 2026-12-20 — `feat/obras-admin`: feat(obras): PUT /obras/{id}, lista do cliente por JOIN, limites do POST e auditoria obra_atualizada; docs(obras): contrato de PUT /obras/{id} e correção dos exemplos de POST/GET em API.md, curl e Postman; feat(obras): criar e editar obra no hub admin (Nova obra, Editar, diálogo RHF + Zod); test(obras-admin): formulário, contrato com o backend, cache, acesso do cliente e lista cheia; test(obras-admin): e2e de criar e editar obra (Admin, Master, erros 400/500/403, Cliente barrado); fix(obras-admin): corrige achados da rodada de revisão (rótulo do histórico, encodeURIComponent, ordem estável, teste do PUT sem corpo); test(historico): inclui obra_atualizada na lista de ações reais do backend. Files: other (3), backend (8), testes backend (5), docs (1), front (5), modules/historico (2), modules/obras (16), front/rotas-layouts (1).
 - 2026-12-20 — `feat/versao-1-0-0`: feat(versao): versao 1.0.0 da API e em GET /healthcheck, com teste e docs; feat(versao): mostrar v1.0.0 no rodape da sidebar (package.json, define __APP_VERSION__); docs: CHANGELOG da 1.0.0 e README com versao e scripts 007 a 011; docs: registro; docs: CHANGELOG honesto sobre contraste, RDO e PDF consolidado. Files: other (5), backend (2), testes backend (1), front (4), front/rotas-layouts (2).
 - 2026-12-20 — `feat/kpis`: feat(kpis): GET /obras/{id}/kpis com SPI/CPI, prazo, custo e serie mensal (formulas provisorias); docs(kpis): API.md, exemplos curl e colecao Postman do modulo KPIs; docs: registro; feat(kpis): tipos, api, hooks, helpers e fixtures do front; feat(kpis): tela de KPIs, rota, item de menu, mock de captura e testes minimos; docs: registro; test: kpis - indicadores, gráfico em casos de borda, estados, lista cheia e isolamento do cliente; test: kpis - e2e (Admin, Master, 500, Client barrado, deslogado); test: kpis - contrato do front com KpisResponse.cs; test: kpis - ResizeObserver do gráfico sem parameter property (erasableSyntaxOnly). Files: other (3), backend (4), testes backend (3), front (8), front/rotas-layouts (2), modules/estoque (1), modules/kpis (18), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/rentabilidade (1), modules/usuarios-admin (1).

@@ -3,9 +3,17 @@
 // A senha e digitada no terminal (nao aparece na tela) e nunca e gravada em arquivo.
 // Connection string: variavel ConnectionStrings__Postgres ou
 // src/KhazObras.Api/appsettings.Development.json (gitignored).
+// Modo --criar (primeiro Master, so quando nao existe nenhum): ver CriarMaster.cs.
+//   dotnet run --project tools/ResetMasterPassword -- --criar --nome "<nome>" --email "<email>"
+// Este reset NAO grava log de auditoria (a ferramenta fala direto com o Postgres); o modo --criar segue o mesmo padrao.
 using KhazObras.Infrastructure.Security;
 using Microsoft.Extensions.Configuration;
 using Npgsql;
+
+if (args.Length > 0 && string.Equals(args[0], "--criar", StringComparison.Ordinal))
+{
+    return await CriarMaster.ExecutarAsync(args);
+}
 
 var apiDir = Path.GetFullPath(Path.Combine("src", "KhazObras.Api"));
 var configuration = new ConfigurationBuilder()

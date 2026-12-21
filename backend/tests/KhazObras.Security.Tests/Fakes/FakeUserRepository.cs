@@ -59,6 +59,11 @@ public sealed class FakeUserRepository : IUserRepository
         return Task.CompletedTask;
     }
 
+    public Task<bool> ExisteMasterAsync()
+    {
+        return Task.FromResult(_users.Any(u => u.Role == UserRole.Master));
+    }
+
     public Task<int> CountMastersAtivosAsync()
     {
         return Task.FromResult(_users.Count(u => u.Role == UserRole.Master && u.IsActive));

@@ -110,6 +110,14 @@ public sealed class UserRepository : IUserRepository
         return await connection.ExecuteScalarAsync<int>(sql);
     }
 
+    public async Task<bool> ExisteMasterAsync()
+    {
+        using var connection = _connectionFactory.CreateConnection();
+
+        const string sql = "SELECT EXISTS (SELECT 1 FROM users WHERE role = 'master'::user_role)";
+        return await connection.ExecuteScalarAsync<bool>(sql);
+    }
+
     public async Task<IReadOnlyList<User>> GetAllAsync()
 {
     using var connection = _connectionFactory.CreateConnection();
