@@ -157,16 +157,21 @@ public sealed class QuestPdfRelatorioConsolidado : IRelatorioConsolidadoPdf
             col.Item().Text("Relatório consolidado da obra").FontSize(26).Bold().FontColor(CorTitulo);
             col.Item().PaddingBottom(16).Text(capa.NomeObra).FontSize(20).SemiBold();
 
-            col.Item().Element(c => Tabela(c,
-                [("Informação", 2f, false), ("Dados", 5f, false)],
-                [
-                    ["Endereço", capa.Endereco ?? "—"],
-                    ["Situação", capa.Status],
-                    ["Início", FormatoPtBr.Data(capa.DataInicio)],
-                    ["Previsão de término", FormatoPtBr.Data(capa.DataPrevisaoTermino)],
-                    ["Valor contratado", FormatoPtBr.Moeda(capa.ValorContratado)],
-                    ["Gerado em", FormatoPtBr.Data(capa.GeradoEm)]
-                ]));
+            var linhas = new List<string[]>();
+            if (!string.IsNullOrWhiteSpace(capa.NomeCliente))
+            {
+                // Texto livre informativo (ja limpo por TextoSeguro); a linha some quando nao ha cliente.
+                linhas.Add(["Cliente", capa.NomeCliente]);
+            }
+
+            linhas.Add(["Endereço", capa.Endereco ?? "—"]);
+            linhas.Add(["Situação", capa.Status]);
+            linhas.Add(["Início", FormatoPtBr.Data(capa.DataInicio)]);
+            linhas.Add(["Previsão de término", FormatoPtBr.Data(capa.DataPrevisaoTermino)]);
+            linhas.Add(["Valor contratado", FormatoPtBr.Moeda(capa.ValorContratado)]);
+            linhas.Add(["Gerado em", FormatoPtBr.Data(capa.GeradoEm)]);
+
+            col.Item().Element(c => Tabela(c, [("Informação", 2f, false), ("Dados", 5f, false)], linhas));
         }
 
         private void Resumo(ColumnDescriptor col)

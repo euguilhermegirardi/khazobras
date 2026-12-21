@@ -223,7 +223,8 @@ public sealed class RelatorioConsolidadoService
                 obra.DataPrevisaoTermino,
                 obra.ValorContratado,
                 RelogioSaoPaulo.Hoje(_tempo),
-                TextoSeguro.LimparOpcional(empresa?.Nome)),
+                TextoSeguro.LimparOpcional(empresa?.Nome),
+                ClienteDaCapa(obra.ClienteNome)),
             new ResumoConsolidado(
                 dashboard.AvancoFisicoPercentual,
                 valores.ValorContratado,
@@ -391,6 +392,13 @@ public sealed class RelatorioConsolidadoService
         {
             return null;
         }
+    }
+
+    // Cliente/contratante: texto livre de UMA linha (celula da capa). Limpo por TextoSeguro; vazio depois de limpar = null (a linha some).
+    private static string? ClienteDaCapa(string? clienteNome)
+    {
+        var limpo = TextoSeguro.LimparLinha(clienteNome);
+        return limpo.Length == 0 ? null : limpo;
     }
 
     private static RdoDiaConsolidado ParaRdo(Rdo r) => new(

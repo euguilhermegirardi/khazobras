@@ -275,6 +275,37 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Capa_do_modelo_traz_o_cliente_da_obra_limpo_e_sem_o_cliente_fica_null()
+    {
+        // Com cliente: texto livre passa por TextoSeguro (controle e bidi saem, quebra de linha vira espaco, pontas aparadas).
+        var comCliente = await CriarAsync(async d =>
+        {
+            await SemearRicoAsync(d);
+            (await d.Obras.GetByIdAsync(d.ObraId))!.ClienteNome = "  Construções \u202ESão\u2069 João\r\nLtda\0  ";
+        });
+
+        using var resposta = await comCliente.Client.SendAsync(comCliente.PedidoAdmin());
+
+        Assert.Equal(HttpStatusCode.OK, resposta.StatusCode);
+        Assert.Equal("Construções São João Ltda", comCliente.D.Pdf.UltimoModelo!.Capa.NomeCliente);
+
+        // Sem cliente (null) e com cliente so de espacos: a capa fica com null (a linha "Cliente" some do PDF).
+        foreach (var vazio in new string?[] { null, "   " })
+        {
+            var semCliente = await CriarAsync(async d =>
+            {
+                await SemearRicoAsync(d);
+                (await d.Obras.GetByIdAsync(d.ObraId))!.ClienteNome = vazio;
+            });
+
+            using var respostaVazia = await semCliente.Client.SendAsync(semCliente.PedidoAdmin());
+
+            Assert.Equal(HttpStatusCode.OK, respostaVazia.StatusCode);
+            Assert.Null(semCliente.D.Pdf.UltimoModelo!.Capa.NomeCliente);
+        }
+    }
+
+    [Fact]
     public async Task So_relatorios_mensais_publicados_entram_e_o_markdown_vira_texto_simples()
     {
         var c = await CriarAsync(SemearRicoAsync);
