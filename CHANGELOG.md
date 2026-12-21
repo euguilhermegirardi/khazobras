@@ -4,6 +4,18 @@ Todas as mudanças relevantes do KhazObras. Formato inspirado em [Keep a Changel
 versionamento [SemVer](https://semver.org/lang/pt-BR/) (`MAJOR.MINOR.PATCH`: PATCH = correção, MINOR = recurso novo
 compatível, MAJOR = quebra de contrato da API).
 
+## [Não lançado]
+
+### Adicionado
+
+- **Cliente da obra** (campo de texto livre "Cliente" no cadastro da obra): `POST /obras` e `PUT /obras/{id}` aceitam `clienteNome`
+  (opcional, até 150 caracteres, aparado; vazio vira `null`; sem caracteres de controle nem de direção do texto). No `PUT` é
+  substituição completa: omitir o campo limpa o cliente. `GET /obras`, `GET /obras/{id}` e o cabeçalho (`obra`) dos dashboards passam a
+  devolver `clienteNome`; o Client vê o da própria obra (não é custo nem margem). A capa do PDF consolidado ganha a linha
+  "Cliente" quando houver. **É só informativo: não concede acesso a ninguém.** O vínculo cliente↔obra continua exclusivo do Master em
+  Gestão de usuários. Exige o script `database/schema/013_obra_cliente_nome.sql`. A auditoria `obra_atualizada` lista `clienteNome`
+  entre os campos alterados (só o nome do campo, nunca o valor). Backend ainda não compilado nem testado; o front ainda não usa o campo.
+
 ## [1.0.0] - 2026-12-20
 
 Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra lateral e em `GET /healthcheck`
@@ -86,7 +98,7 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 
 ### Notas de instalação
 
-1. Banco: PostgreSQL 16 com o banco `khazobras_db`. Aplique os scripts **001 a 012, na ordem**:
+1. Banco: PostgreSQL 16 com o banco `khazobras_db`. Aplique os scripts **001 a 013, na ordem**:
    `psql -d khazobras_db -f database/schema/00N_*.sql` (use o nome completo de cada arquivo em `database/schema/`).
    Nunca edite um script já aplicado.
 2. Primeiro Master: criado **fora do git**, a partir de `backend/`, com

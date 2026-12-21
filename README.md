@@ -103,6 +103,7 @@ psql -d khazobras_db -f database/schema/009_empresa_equipe.sql
 psql -d khazobras_db -f database/schema/010_fornecedores_categoria_ativo.sql
 psql -d khazobras_db -f database/schema/011_proximas_acoes.sql
 psql -d khazobras_db -f database/schema/012_rdo.sql
+psql -d khazobras_db -f database/schema/013_obra_cliente_nome.sql
 ```
 
 **2. Backend**

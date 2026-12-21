@@ -130,7 +130,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"valorContratado\": 500000.00,\n  \"dataInicio\": \"2026-10-15\",\n  \"dataPrevisaoTermino\": \"2027-06-30\"\n}"
+              "raw": "{\n  \"nome\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"clienteNome\": \"João e Maria Silva\",\n  \"valorContratado\": 500000.00,\n  \"dataInicio\": \"2026-10-15\",\n  \"dataPrevisaoTermino\": \"2027-06-30\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/obras",
@@ -151,7 +151,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nome\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"valorContratado\": 520000.00,\n  \"dataInicio\": \"2026-10-15\",\n  \"dataPrevisaoTermino\": \"2027-08-31\",\n  \"status\": \"pausada\"\n}"
+              "raw": "{\n  \"nome\": \"Residência João Silva\",\n  \"endereco\": \"Rua das Flores, 123, São Paulo, SP\",\n  \"clienteNome\": \"João e Maria Silva\",\n  \"valorContratado\": 520000.00,\n  \"dataInicio\": \"2026-10-15\",\n  \"dataPrevisaoTermino\": \"2027-08-31\",\n  \"status\": \"pausada\"\n}"
             },
             "url": {
               "raw": "{{base_url}}/obras/{{obra_id}}",
