@@ -1736,7 +1736,7 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 
 ## Registro
 
-- 2026-12-20 — `feat/contraste-tokens`: fix(tema): contraste AA dos tokens globais (input, primary/danger no escuro, anel de foco, skeleton). Files: other (1), front (6), front/rotas-layouts (1).
+- 2026-12-20 — `feat/contraste-tokens`: fix(tema): contraste AA dos tokens globais (input, primary/danger no escuro, anel de foco, skeleton); docs: registro. Files: other (1), front (6), front/rotas-layouts (1).
 - 2026-12-20 — `chore/deploy-seguranca`: Restringe o documento OpenAPI ao ambiente de desenvolvimento; Cria o primeiro Master pela ferramenta, sem INSERT manual; docs: registro. Files: other (5), backend (4), testes backend (3), docs (1).
 - 2026-12-20 — `feat/obras-admin`: feat(obras): PUT /obras/{id}, lista do cliente por JOIN, limites do POST e auditoria obra_atualizada; docs(obras): contrato de PUT /obras/{id} e correção dos exemplos de POST/GET em API.md, curl e Postman; feat(obras): criar e editar obra no hub admin (Nova obra, Editar, diálogo RHF + Zod); test(obras-admin): formulário, contrato com o backend, cache, acesso do cliente e lista cheia; test(obras-admin): e2e de criar e editar obra (Admin, Master, erros 400/500/403, Cliente barrado); fix(obras-admin): corrige achados da rodada de revisão (rótulo do histórico, encodeURIComponent, ordem estável, teste do PUT sem corpo); test(historico): inclui obra_atualizada na lista de ações reais do backend. Files: other (3), backend (8), testes backend (5), docs (1), front (5), modules/historico (2), modules/obras (16), front/rotas-layouts (1).
 - 2026-12-20 — `feat/versao-1-0-0`: feat(versao): versao 1.0.0 da API e em GET /healthcheck, com teste e docs; feat(versao): mostrar v1.0.0 no rodape da sidebar (package.json, define __APP_VERSION__); docs: CHANGELOG da 1.0.0 e README com versao e scripts 007 a 011; docs: registro; docs: CHANGELOG honesto sobre contraste, RDO e PDF consolidado. Files: other (5), backend (2), testes backend (1), front (4), front/rotas-layouts (2).
@@ -1875,6 +1875,12 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
   Contraste calculado sobre o `bg-card`: claro 3,27:1 (`#5f5e5a` a 70% sobre `#ffffff`), escuro 4,13:1 (`#a8a8a2` a 70% sobre `#1e1e1c`).
   Com `/60` o claro daria 2,68:1 (reprovado). Estado marcado (`bg-primary` + check), foco, raio e tamanho inalterados.
   Único uso do checkbox hoje: `notificar-cliente/components/ModulosCheckboxes.tsx`.
+
+### Backlog do contraste dos tokens (20/12, tester GREEN com suíte 2842 e e2e 150/150; design-reviewer GREEN)
+- (a) Halo de foco ainda em `ring-ring/50` em `input`, `textarea`, `native-select`, `switch`, `dialog`, `UploadDropzone`, `LoginPage`, `ObraCard`, `NotificacaoItem`; na prática o design-reviewer não viu diferença perceptível ao lado do botão (`/70`); padronizar depois.
+- (b) Observações de estilo (não falhas): borda neutra do claro mais perto do contorno vermelho de erro; botões outline mais "contornados" que o protótipo (0,5px); `--skeleton` claro pesado em cards grandes (suavizar se o dono achar); foco por Tab no botão primário em repouso pouco evidente (já era assim).
+- (c) `border-input` sobre `bg-muted` (`MarkdownBarra.tsx`) não é coberto pelo guard `contraste.test.ts`; margens pequenas no escuro (`--success`/`--primary` sobre muted 4,61/4,63): qualquer ajuste de cor passa pelo guard.
+- (d) Mocks de `notificar-cliente` e `dashboard` não cobrem `GET /notificacoes/minhas` (o sino do topo devolve 501 na captura); `capture-screen.mjs` não força foco, clique nem hover.
 
 ### Backlog — Projetos admin (21/10, security-reviewer, todos baixos)
 - Auditoria gravada fora da transação da escrita (Projetos, Financeiro, Fotos, Contratos): lacuna geral; mover para a mesma `IDbTransaction`.
