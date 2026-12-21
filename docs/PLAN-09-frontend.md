@@ -235,6 +235,12 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Decisões
 
+- **Deploy: segurança (`chore/deploy-seguranca`; backend não compilado, sem `dotnet`):**
+  - **OpenAPI só em desenvolvimento:** `app.MapOpenApi()` em `Program.cs` passa a ficar dentro de `if (app.Environment.IsDevelopment())`;
+    em produção `/openapi/v1.json` responde 404 (não há Swagger UI nem Scalar no projeto). `/healthcheck` intacto. Teste em
+    `Security.Tests/Http/OpenApiAmbienteTests.cs` (troca o ambiente com `WithWebHostBuilder(UseEnvironment)`, sem mexer na `ApiFactory`).
+  - **Primeiro Master sem `INSERT` manual:** ver a entrada seguinte (item 2) se já estiver commitada.
+
 - **Versão 1.0.0 (preparação, `feat/versao-1-0-0`; backend não compilado na nuvem, sem `dotnet`):** `KhazObras.Api.csproj` ganha
   `<Version>1.0.0</Version>`; `GET /healthcheck` (anônimo, igual) passa a devolver `{ status, database, version }`, com a versão lida de
   `AssemblyInformationalVersionAttribute` sem o sufixo `+commit` (reserva "desconhecida"); nada além da versão é exposto (teste em

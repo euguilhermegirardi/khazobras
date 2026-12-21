@@ -5,7 +5,8 @@
 **Base URL (Produção):** `https://khazobras.example.com/api` *(será atualizada)*  
 **Base URL (Local):** `http://localhost:5285`
 
-**Documentação Interativa:** `/openapi/v1.json` (Swagger UI available via OpenAPI)
+**Documentação OpenAPI:** `/openapi/v1.json`, **somente em desenvolvimento** (`ASPNETCORE_ENVIRONMENT=Development`). Em
+produção a rota responde 404. Não há Swagger UI nem Scalar, só o documento JSON.
 
 ---
 
@@ -2580,4 +2581,4 @@ curl -X GET http://localhost:5285/healthcheck
 
 **Atualizado em:** 2026-10-12  
 **Versão:** 1.0 (Backend Fases 1-8)  
-**Documentação Interativa:** `/openapi/v1.json`
+**Documentação OpenAPI:** `/openapi/v1.json` (somente em desenvolvimento)

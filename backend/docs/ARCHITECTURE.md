@@ -146,7 +146,7 @@ KhazObras.Api (Program.cs, 925 linhas)
 ├─ Configura DI
 ├─ Define 48 endpoints (Minimal APIs)
 ├─ Aplica autenticação & autorização
-└─ Mapeia OpenAPI (agora sempre ativo, não só Development)
+└─ Mapeia OpenAPI (somente em Development; em produção /openapi/v1.json responde 404)
 
 KhazObras.Application (77 arquivos)
 ├─ Services: Orquestração de lógica

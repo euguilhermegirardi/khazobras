@@ -280,9 +280,9 @@ Daí em diante, os demais usuários (Admin, Client) são criados pela tela **Ges
       origem, a chamada à API é bloqueada pelo navegador.
 - [ ] `GET /healthcheck` anônimo devolve só `status`, `database` e `version`. Nada de string de conexão, nomes de
       servidor ou stack trace.
-- [ ] `GET /openapi/v1.json` (documento OpenAPI) **responde sem autenticação** em produção hoje, porque
-      `MapOpenApi()` não é condicional ao ambiente. Ele lista as rotas, não dados. Decisão sua: aceitar ou aplicar a
-      proposta 2 abaixo.
+- [ ] `GET /openapi/v1.json` responde **404** em produção (anônimo). O `MapOpenApi()` só roda em `Development`, e o
+      `Dockerfile` já fixa `ASPNETCORE_ENVIRONMENT=Production` (não defina `Development` no Render). Teste:
+      `curl -s -o /dev/null -w "%{http_code}" https://<sua-api>/openapi/v1.json` deve imprimir `404`.
 - [ ] Nenhum `appsettings.Development.json` no servidor (a imagem o exclui pelo `.dockerignore`).
 - [ ] Segredos **só** em variáveis de ambiente do Render. `git log -p` e o código não contêm chave, senha ou hash.
 - [ ] `Jwt__Secret` de produção é diferente do de desenvolvimento e tem 64+ caracteres.
@@ -338,8 +338,8 @@ Se algo falhar, mande o **trecho do log sem segredos** e o `requestId`, nunca a 
 1. **Criar o primeiro Master sem SQL manual.** Estender `backend/tools/ResetMasterPassword` (ou criar
    `CreateMaster`) para, quando não houver Master, pedir nome e e-mail e inserir a linha com o hash. Hoje o passo 1 da
    seção 5 é um `INSERT` manual.
-2. **Restringir `MapOpenApi()` a `Development`** em `Program.cs` (`if (app.Environment.IsDevelopment()) app.MapOpenApi();`),
-   para não publicar o mapa de rotas anonimamente em produção.
+2. ~~**Restringir `MapOpenApi()` a `Development`**~~ **Feito** (`chore/deploy-seguranca`): `Program.cs` só mapeia o
+   documento em `Development`; teste em `Security.Tests/Http/OpenApiAmbienteTests.cs`.
 3. **Aceitar `DATABASE_URL`/URL `postgresql://`** na `NpgsqlConnectionFactory` (converter para chave=valor), para colar a
    URL do Render sem montar a string à mão. Conveniência, não segurança.
 4. **Encaminhar cabeçalhos do proxy** (`UseForwardedHeaders`) se um dia o IP real do cliente for necessário (log,
