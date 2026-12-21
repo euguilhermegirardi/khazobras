@@ -14,7 +14,8 @@ seção 10 e siga. Use **dados fictícios** enquanto a decisão "dados reais ou 
 2 obras de teste (obra A e obra B) e um segundo Client para a obra B (ou o mesmo e-mail em outra janela anônima, ver 4.8).
 Use duas janelas: uma normal (Master/Admin) e uma anônima (Client).
 
-**Fora do escopo desta versão (não testar; são pendentes e não falham a aceitação):** RDO (diário de obra), PDF
+**Fora do escopo desta versão (não testar; são pendentes e não falham a aceitação):** RDO (diário de obra; o passo 5.23 só vale
+quando a tela existir), PDF
 consolidado, indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias, pedidos/NFs de fornecedores,
 e-mail e WhatsApp nas notificações, tela de troca de senha do cliente (só pela API) e layout mobile (só desktop, 1440 e 1280).
 
@@ -116,6 +117,7 @@ Janela normal, logado como **Master** (depois repita o essencial como **Admin**,
 | 5.20 | Repetir como **Admin**: 5.2, 5.3, 5.6 e 5.14 | Funcionam. Admin **não** vê Gestão de usuários nem Histórico | [ ] |
 | 5.21 | **Histórico** (só Master): filtrar por ação, entidade, usuário, datas e busca | Lista as ações dos passos acima (obra criada, lançamento criado, etc.); dados sensíveis aparecem como "oculto" | [ ] |
 | 5.22 | **Administração**: dados da empresa (salvar), equipe (criar, editar, excluir) | Persistem ao recarregar | [ ] |
+| 5.23 | **RDO** (diário de obra, por obra; só vale quando a tela do RDO for entregue, backend em `feat/rdo` e script `012_rdo.sql` aplicado): criar o RDO de um dia (clima, condição, equipe, serviços), editar, **criar outro no mesmo dia** e **mudar a data de um para a de outro**; abrir a mesma obra como Client | Criar e editar persistem e o total de pessoas bate com a equipe; dia repetido na mesma obra = 409 com mensagem clara; **o Client não vê o RDO** (sem item no menu; a API responde 403) | [ ] |
 
 ## 6. Verificações cruzadas
 

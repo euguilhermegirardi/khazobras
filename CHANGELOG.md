@@ -50,7 +50,8 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 ### Não entregue nesta versão
 
 - RDO (diário de obra) e PDF consolidado: não entregues nesta versão; a inclusão na 1.0.0 ainda depende do engenheiro
-  (ver `docs/PLAN-09-frontend.md`).
+  (ver `docs/PLAN-09-frontend.md`). **RDO em andamento em `feat/rdo`:** backend (rotas `/obras/{obraId}/rdo`, script
+  `database/schema/012_rdo.sql`) pronto na branch; falta a tela. Remover esta linha quando a tela for entregue.
 - Indicadores de qualidade (NCFs, acidentes, checklists), CRUD de categorias, pedidos/NFs de fornecedores, WhatsApp e
   e-mail para notificações e tela de troca de senha do cliente (só pela API): não entregues nesta versão.
 
