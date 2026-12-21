@@ -18,7 +18,8 @@ public sealed class FakeStorageGravador : IStorageService
 
     public HashSet<string> Falhas { get; } = new();
 
-    public byte[] Padrao { get; set; } = [1, 2, 3, 4];
+    // PNG 100x100 (so cabecalho): passa pelo limite de dimensoes do PDF consolidado.
+    public byte[] Padrao { get; set; } = ImagensDeTeste.Png(100, 100, 64);
 
     public IReadOnlyList<string> Baixados
     {

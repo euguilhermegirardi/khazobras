@@ -339,7 +339,10 @@ public sealed class RelatorioConsolidadoService
                 incluidas++;
 
                 var bytes = await LerImagemAsync(foto.StorageKey, ct);
-                if (bytes is null || bytesTotal + bytes.Length > RelatorioConsolidadoLimites.MaxBytesTotalFotos)
+                // Dimensoes lidas so do cabecalho, ANTES de entregar ao QuestPDF/SkiaSharp (que decodifica tudo): anti decompression bomb.
+                if (bytes is null
+                    || bytesTotal + bytes.Length > RelatorioConsolidadoLimites.MaxBytesTotalFotos
+                    || !ImagemDimensoes.DentroDoLimite(bytes))
                 {
                     indisponiveis++;
                     fotosDoGrupo.Add(new FotoConsolidada(legenda, foto.DataFoto, FotoSituacao.Indisponivel, null));

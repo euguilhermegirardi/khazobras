@@ -42,6 +42,12 @@ public sealed class QuestPdfRelatorioConsolidado : IRelatorioConsolidadoPdf
                         continue;
                     }
 
+                    // Defesa em profundidade (o servico ja filtra): so cabecalho, antes de qualquer decodificacao.
+                    if (!ImagemDimensoes.DentroDoLimite(bytes))
+                    {
+                        continue;
+                    }
+
                     try
                     {
                         imagens[foto] = Image.FromBinaryData(bytes);

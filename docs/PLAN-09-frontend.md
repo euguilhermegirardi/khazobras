@@ -267,7 +267,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     repositórios existentes. Contratos e pagamentos entram porque o cliente já os vê (`ContratoClienteResponse`).
   - **Fotos:** no máximo 60 imagens (ordem: relatórios mensais por competência, depois por etapa; dentro, ordem da foto); as demais entram como lista de
     legendas com a nota "N fotos adicionais não incluídas". Baixadas do R2 pelo `IStorageService`, **em sequência**, com teto de **4 MB por foto** e **80 MB no
-    total em memória**; foto que falha, passa do teto ou não decodifica vira "legenda + (imagem indisponível)", sem derrubar o PDF. O QuestPDF reduz as imagens a
+    total em memória**; foto que falha, passa do teto, passa de **10.000 px de lado ou 40 megapixels** (anti decompression bomb: `ImagemDimensoes.TryLer` lê só o cabeçalho PNG/JPEG/GIF/WebP, sem decodificar e sem biblioteca nativa; cabeçalho ilegível = indisponível; checado no serviço antes do QuestPDF e de novo no adaptador) ou não decodifica vira "legenda + (imagem indisponível)", sem derrubar o PDF. **Decisão:** o mesmo limite NÃO foi posto no `FileUploadValidator` (não rejeitar uploads por isso, para não quebrar o fluxo existente); só o PDF recusa. O QuestPDF reduz as imagens a
     ~144 dpi, qualidade média (`DocumentSettings`). Nunca URL pública do bucket. Limitação: o upload aceita até 10 MB, então fotos entre 4 e 10 MB aparecem como
     indisponíveis; subir o teto exige reavaliar a memória do plano do Render.
   - **RDO:** todos em ordem cronológica crescente, limite de segurança de 400 (passou: os 400 mais recentes e uma nota). **Só data, clima manhã/tarde, condição, equipe
@@ -730,6 +730,15 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
   modelo** (`RdoDiaConsolidado`, `ParaRdo`, adaptador), então nem existem no grafo de tipos. Testes: marcador semeado em ocorrências/observações não aparece no modelo entregue ao
   gerador (HTTP) e o record não tem propriedades com esses nomes (reflexão). **Opção futura, só com aprovação do engenheiro:** incluir "ocorrências e observações" no PDF
   (por exemplo só as marcadas como visíveis ao cliente, o que exigiria campo novo e script SQL).
+- **(CORRIGIDO em 21/12, achado MEDIUM do security-reviewer) Decompression bomb em foto:** PNG/JPEG/GIF/WebP de poucos bytes e dezenas de milhares de pixels de lado passava
+  pelos tetos de bytes e o SkiaSharp decodificaria tudo (largura x altura x 4 bytes), derrubando a API por falta de memória. Agora `ImagemDimensoes` (Application) lê só o
+  cabeçalho e o `RelatorioConsolidadoService` (e o adaptador, em profundidade) marca como "(imagem indisponível)" o que passa de 10.000 px de lado ou 40 MP ou não tem cabeçalho
+  legível. Testes: `ImagemDimensoesTests` (formatos, truncado, fronteiras 10.000 px e 40 MP) e HTTP `Foto_com_dimensoes_gigantes_ou_cabecalho_invalido...`. Pendência de produto:
+  o upload ainda aceita essas imagens (só o PDF as recusa); limitar no `FileUploadValidator` exigiria checar se há uploads antigos grandes.
+- **(LOW, pendência do dono no primeiro `dotnet build`) QuestPDF em versão flutuante `2025.7.*` e sem `packages.lock.json`:** fixar a versão resolvida no primeiro restore e
+  considerar `RestorePackagesWithLockFile` (restauração reproduzível, supply chain).
+- **(LOW, pendência do dono no primeiro build da imagem) `backend/Dockerfile`:** `apt-get install` sem versão fixada e imagem base por tag móvel (`aspnet:10.0`); considerar
+  fixar por digest.
 - Fotos entre 4 MB e 10 MB (o upload aceita até 10 MB) aparecem como "(imagem indisponível)": o teto de 4 MB por foto e 80 MB por geração protege a memória do Render. Subir o
   teto exige medir a memória real; reduzir a foto antes de guardar (no upload) resolveria sem custo na geração.
 - O download do R2 não é cancelável (`IStorageService` sem `CancellationToken`): num timeout o download em curso é abandonado (`WaitAsync`), não interrompido, e o PDF em

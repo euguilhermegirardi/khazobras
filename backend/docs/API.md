@@ -2189,7 +2189,8 @@ geração, nome da empresa); **1. Resumo e avanço físico** (os mesmos números
 português, datas de aprovação e NF, itens que o cliente já vê); **4. Contratos e pagamentos recebidos**; **5. Relatórios mensais** (**só os
 publicados**; o Markdown vira texto simples, HTML nunca é renderizado); **6. Relatório fotográfico** (por relatório mensal e por etapa, **imagens
 embutidas**, no máximo **60 fotos**; as demais entram só como lista de legendas com a nota "N fotos adicionais não incluídas"; foto que não
-pôde ser baixada, é maior que 4 MB ou não decodifica vira "legenda + (imagem indisponível)"); **7. Projetos e documentos técnicos** (lista,
+pôde ser baixada, é maior que 4 MB, passa de **10.000 px de lado ou 40 megapixels** (dimensões lidas só do cabeçalho, sem decodificar; cabeçalho
+ilegível também conta) ou não decodifica vira "legenda + (imagem indisponível)"); **7. Projetos e documentos técnicos** (lista,
 sem embutir arquivos); **8. Diário de obra (RDO)** (todos em ordem cronológica crescente; limite de **400**: acima disso entram os 400 mais
 recentes e uma nota; cada dia traz só data, clima da manhã e da tarde, condição de trabalho, equipe com função, quantidade e total, e
 serviços executados. **`ocorrencias` e `observacoes` NÃO entram**: são anotações internas e o PDF pode ir ao cliente; nem existem no modelo
@@ -2214,7 +2215,7 @@ presas a `obra_id`** → só então o R2 (fotos, uma por vez, nunca URL pública
 
 **Tamanho e tempo esperados:** poucos MB para uma obra típica (as fotos são reduzidas a ~144 dpi pelo QuestPDF); até algumas dezenas de MB
 com 60 fotos grandes. Memória: as imagens ficam em RAM durante a geração (teto de 4 MB por foto e 80 MB por geração, no máximo 2 gerações
-simultâneas). Uma obra grande pode levar dezenas de segundos: a tela precisa de carregamento longo e botão desabilitado enquanto gera.
+simultâneas; a decodificação é protegida pelo limite de 10.000 px / 40 MP por foto, contra imagens de poucos bytes e muitos pixels). Uma obra grande pode levar dezenas de segundos: a tela precisa de carregamento longo e botão desabilitado enquanto gera.
 
 **Auditoria:** `relatorio_consolidado_gerado` (entidade `obra`, `entidadeId` = obra, ator = id do token), `detalhes` =
 `{ "secoes": ["capa","resumo","etapas","medicoes","contratos","relatorios_mensais","relatorio_fotografico","projetos_documentos","rdo"], "totalRdo": 12, "totalFotos": 40 }`

@@ -428,7 +428,7 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
         var c = await CriarAsync(async d =>
         {
             await SemearFotosAsync(d, 21);
-            var grande = new byte[RelatorioConsolidadoLimites.MaxBytesPorFoto];
+            var grande = ImagensDeTeste.Png(100, 100, RelatorioConsolidadoLimites.MaxBytesPorFoto);
             for (var i = 0; i < 21; i++)
             {
                 d.Storage.Conteudos[ChaveFoto(i)] = grande;
@@ -441,6 +441,38 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
         var todas = c.D.Pdf.UltimoModelo!.Fotos.Grupos.SelectMany(g => g.Fotos).ToList();
         Assert.Equal(20, todas.Count(f => f.Situacao == FotoSituacao.Incluida));
         Assert.Equal(FotoSituacao.Indisponivel, todas[20].Situacao);
+    }
+
+    [Fact]
+    public async Task Foto_com_dimensoes_gigantes_ou_cabecalho_invalido_vira_indisponivel_e_o_pdf_segue()
+    {
+        // Poucos bytes, muitos pixels (decompression bomb), em cada formato; mais cabecalho truncado e lixo.
+        var c = await CriarAsync(async d =>
+        {
+            await SemearFotosAsync(d, 10);
+            d.Storage.Conteudos[ChaveFoto(0)] = ImagensDeTeste.Png(20_000, 20_000);
+            d.Storage.Conteudos[ChaveFoto(1)] = ImagensDeTeste.Jpeg(20_000, 20_000);
+            d.Storage.Conteudos[ChaveFoto(2)] = ImagensDeTeste.Gif(60_000, 60_000);
+            d.Storage.Conteudos[ChaveFoto(3)] = ImagensDeTeste.WebpVp8X(20_000, 20_000);
+            d.Storage.Conteudos[ChaveFoto(4)] = ImagensDeTeste.Png(8, 8)[..20]; // truncado
+            d.Storage.Conteudos[ChaveFoto(5)] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
+            d.Storage.Conteudos[ChaveFoto(6)] = ImagensDeTeste.Png(9_000, 9_000); // 81 MP: acima da area
+            // 7, 8 e 9: padrao (PNG 100x100)
+        });
+
+        using var response = await c.Client.SendAsync(c.PedidoAdmin());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var todas = c.D.Pdf.UltimoModelo!.Fotos.Grupos.SelectMany(g => g.Fotos).ToList();
+        Assert.Equal(10, todas.Count);
+        for (var i = 0; i <= 6; i++)
+        {
+            Assert.Equal(FotoSituacao.Indisponivel, todas[i].Situacao);
+            Assert.Null(todas[i].Imagem);
+            Assert.False(string.IsNullOrEmpty(todas[i].Legenda));
+        }
+
+        Assert.All(todas.Skip(7), f => Assert.Equal(FotoSituacao.Incluida, f.Situacao));
     }
 
     // ---------- RDO ----------

@@ -15,6 +15,12 @@ public static class RelatorioConsolidadoLimites
     /// <summary>Soma das imagens em memoria numa geracao; passou disso, as fotos seguintes viram "(imagem indisponivel)".</summary>
     public const long MaxBytesTotalFotos = 80L * 1024 * 1024;
 
+    /// <summary>Lado maximo (px) de uma foto no PDF; acima disso (ou sem cabecalho legivel) vira "(imagem indisponivel)". Protege contra decompression bomb.</summary>
+    public const int MaxLadoFotoPx = 10_000;
+
+    /// <summary>Area maxima (largura x altura) de uma foto no PDF, em pixels (40 megapixels).</summary>
+    public const long MaxPixelsFoto = 40_000_000;
+
     /// <summary>Geracoes simultaneas na instancia (CPU e memoria).</summary>
     public const int MaxGeracoesSimultaneas = 2;
 
