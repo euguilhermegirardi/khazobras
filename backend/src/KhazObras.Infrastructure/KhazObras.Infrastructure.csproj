@@ -11,6 +11,9 @@
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.12" />
     <PackageReference Include="Microsoft.Extensions.Identity.Core" Version="10.0.12" />
     <PackageReference Include="Npgsql" Version="10.0.3" />
+    <!-- Gera o PDF consolidado. Licenca Community (gratuita abaixo de US$ 1 milhao/ano de faturamento): o dono deve confirmar.
+         Faixa 2025.7.*: nao pude consultar o NuGet de onde escrevi isto; depois do primeiro restore, fixe a versao resolvida. -->
+    <PackageReference Include="QuestPDF" Version="2025.7.*" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.23.0" />
   </ItemGroup>
 
