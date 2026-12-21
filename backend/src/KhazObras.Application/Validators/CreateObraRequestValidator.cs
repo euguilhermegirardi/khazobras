@@ -48,8 +48,11 @@ public sealed class UpdateObraRequestValidator : ObraValidatorBase<UpdateObraReq
     public UpdateObraRequestValidator()
     {
         // No PUT o status e obrigatorio (substituicao completa) e so aceita os valores do enum obra_status.
+        // Duas regras separadas: um .When() no fim de uma cadeia vale para TODAS as regras dela e desligaria o NotEmpty.
         RuleFor(x => x.Status)
-            .NotEmpty().WithMessage("Informe o status da obra.")
+            .NotEmpty().WithMessage("Informe o status da obra.");
+
+        RuleFor(x => x.Status)
             .Must(s => ObraService.TryParseStatus(s, out _))
             .When(x => !string.IsNullOrEmpty(x.Status))
             .WithMessage("O status deve ser em_andamento, concluida ou pausada.");
