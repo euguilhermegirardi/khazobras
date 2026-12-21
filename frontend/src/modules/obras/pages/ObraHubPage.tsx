@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ErrorState } from '@/components/ErrorState';
 import { PageSection } from '@/components/PageSection';
 import { Pagination } from '@/components/Pagination';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { Obra } from '@/interfaces/obra';
 import { ObraCard } from '../components/ObraCard';
 import { useObras } from '../hooks';
 
@@ -15,15 +16,37 @@ interface ObraHubPageProps {
   description?: string;
   /** Mensagem quando não há nenhuma obra para mostrar. */
   emptyMessage: string;
+  /** Só a visão admin passa: botões do cabeçalho (ex.: "Nova obra"). O cliente nunca recebe ação de escrita. */
+  actions?: ReactNode;
+  /** Faixa entre o cabeçalho e a lista (ex.: confirmação "Obra criada."). */
+  notice?: ReactNode;
+  /** Só a visão admin passa: ações de cada card (ex.: "Editar"). */
+  renderCardActions?: (obra: Obra) => ReactNode;
+  /** Página controlada por fora (a visão admin volta à primeira página ao criar). Sem isso, o estado é interno. */
+  pageIndex?: number;
+  onPageChange?: (pageIndex: number) => void;
 }
 
 // Constants (não dependem de props/estado: ficam fora do componente)
 const PAGE_SIZE = 50;
 const MENSAGEM_ERRO = 'Não foi possível carregar as obras.';
 
-export const ObraHubPage = ({ obraPath, title, description, emptyMessage }: ObraHubPageProps) => {
+export const ObraHubPage = ({
+  obraPath,
+  title,
+  description,
+  emptyMessage,
+  actions,
+  notice,
+  renderCardActions,
+  pageIndex: pageIndexControlado,
+  onPageChange,
+}: ObraHubPageProps) => {
   // Estados
-  const [pageIndex, setPageIndex] = useState(0);
+  const [pageIndexInterno, setPageIndexInterno] = useState(0);
+  // Constants derivadas
+  const pageIndex = pageIndexControlado ?? pageIndexInterno;
+  const setPageIndex = onPageChange ?? setPageIndexInterno;
   // Hooks
   const { data, isPending, isError, error, isPlaceholderData, refetch } = useObras(pageIndex, PAGE_SIZE);
 
@@ -33,7 +56,7 @@ export const ObraHubPage = ({ obraPath, title, description, emptyMessage }: Obra
   // Retornos breves (carregando / erro / vazio) — sempre depois de todos os hooks
   if (isPending) {
     return (
-      <PageSection title={title} description={description}>
+      <PageSection title={title} description={description} actions={actions}>
         <div role="status" className="grid gap-4 md:grid-cols-2">
           <span className="sr-only">Carregando obras…</span>
           <Skeleton className="h-36 rounded-xl" />
@@ -45,7 +68,7 @@ export const ObraHubPage = ({ obraPath, title, description, emptyMessage }: Obra
 
   if (isError) {
     return (
-      <PageSection title={title} description={description}>
+      <PageSection title={title} description={description} actions={actions}>
         <ErrorState error={error} fallbackMessage={MENSAGEM_ERRO} onRetry={handleRetry} />
       </PageSection>
     );
@@ -53,7 +76,8 @@ export const ObraHubPage = ({ obraPath, title, description, emptyMessage }: Obra
 
   if (data.items.length === 0) {
     return (
-      <PageSection title={title} description={description}>
+      <PageSection title={title} description={description} actions={actions}>
+        {notice && <div className="mb-3.5">{notice}</div>}
         <p className="rounded-xl border border-dashed bg-card p-7 text-center text-[13px] text-muted-foreground">
           {emptyMessage}
         </p>
@@ -63,10 +87,11 @@ export const ObraHubPage = ({ obraPath, title, description, emptyMessage }: Obra
 
   // Return
   return (
-    <PageSection title={title} description={description}>
+    <PageSection title={title} description={description} actions={actions}>
+      {notice && <div className="mb-3.5">{notice}</div>}
       <ul className="grid gap-4 md:grid-cols-2">
         {data.items.map((obra) => (
-          <ObraCard key={obra.id} obra={obra} to={obraPath(obra.id)} />
+          <ObraCard key={obra.id} obra={obra} to={obraPath(obra.id)} actions={renderCardActions?.(obra)} />
         ))}
       </ul>
       {data.totalItems > data.pageSize && (

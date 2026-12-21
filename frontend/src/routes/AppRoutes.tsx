@@ -23,6 +23,7 @@ import { MedicaoAdminDetalhePage } from '@/modules/medicoes-admin/pages/MedicaoA
 import { MedicoesAdminPage } from '@/modules/medicoes-admin/pages/MedicoesAdminPage';
 import { NotificacoesBell } from '@/modules/notificacoes/components/NotificacoesBell';
 import { NotificarClientePage } from '@/modules/notificar-cliente/pages/NotificarClientePage';
+import { ObraHubAdminPage } from '@/modules/obras/pages/ObraHubAdminPage';
 import { ObraHubPage } from '@/modules/obras/pages/ObraHubPage';
 import { PipelinePage } from '@/modules/pipeline/pages/PipelinePage';
 import { PrestadoresPage } from '@/modules/prestadores/pages/PrestadoresPage';
@@ -91,7 +92,7 @@ export const AppRoutes = () => {
           <Route
             path="/admin"
             element={
-              <ObraHubPage
+              <ObraHubAdminPage
                 obraPath={(id) => `/admin/obras/${id}`}
                 title="Meus projetos"
                 description="Selecione uma obra para trabalhar."

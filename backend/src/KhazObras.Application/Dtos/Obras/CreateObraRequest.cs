@@ -5,4 +5,4 @@ public sealed record CreateObraRequest(
     string? Endereco,
     decimal ValorContratado,
     DateOnly? DataInicio,
-    DateOnly? DataPrevisaoTermino);
+    DateOnly? DataPrevisaoTermino) : IObraCampos;

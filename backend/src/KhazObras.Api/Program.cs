@@ -242,11 +242,56 @@ app.MapPost("/obras", async (CreateObraRequest request, IValidator<CreateObraReq
 
     var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
     var result = await obraService.CreateAsync(request, actorId);
-    return Results.Created($"/obras/{result.Id}", result);
+    return result is null ? Results.Unauthorized() : Results.Created($"/obras/{result.Id}", result);
 })
 .RequireAuthorization("AdminOrMaster")
 .WithName("CreateObra")
-.WithDescription("Cria nova obra (Admin/Master); audita obra_criada. Cliente vê apenas obras vinculadas ao seu login");
+.WithTags("Obras")
+.WithSummary("Criar obra")
+.WithDescription("Cria nova obra em andamento (Admin/Master); 201 com Location e o corpo da obra; audita obra_criada. Usuário do token inexistente = 401 sem gravar")
+.Produces<KhazObras.Application.Dtos.Obras.ObraResponse>(StatusCodes.Status201Created)
+.ProducesValidationProblem();
+
+app.MapPut("/obras/{id:guid}", async (Guid id, UpdateObraRequest request, IValidator<UpdateObraRequest> validator, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
+{
+    // Ordem: obra 404 -> acesso 403 -> corpo 400 -> gravação (SQL por id) -> auditoria.
+    if (await obraService.GetByIdAsync(id) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, id);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var validation = await validator.ValidateAsync(request);
+    if (!validation.IsValid)
+    {
+        return Results.ValidationProblem(validation.ToDictionary());
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await obraService.UpdateAsync(id, request, actorId);
+    return result.Status switch
+    {
+        ObraAtualizacaoStatus.AtorInexistente => Results.Unauthorized(),
+        ObraAtualizacaoStatus.NaoEncontrada => Results.NotFound(),
+        _ => Results.Ok(result.Obra)
+    };
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("UpdateObra")
+.WithTags("Obras")
+.WithSummary("Editar obra")
+.WithDescription("Substitui nome, endereço, valorContratado, dataInicio, dataPrevisaoTermino e status (em_andamento, concluida, pausada; obrigatório). Obra inexistente = 404 (antes do corpo); sem acesso = 403; corpo inválido = 400. Não apaga nada: reduzir o valor contratado abaixo do medido é permitido (saldo negativo nos dashboards). Audita obra_atualizada (só os nomes dos campos alterados)")
+.Produces<KhazObras.Application.Dtos.Obras.ObraResponse>(StatusCodes.Status200OK)
+.ProducesValidationProblem()
+.Produces(StatusCodes.Status404NotFound);
 
 app.MapGet("/obras/{id:guid}", async (Guid id, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {
@@ -266,24 +311,18 @@ app.MapGet("/obras/{id:guid}", async (Guid id, ObraService obraService, ObraAcce
 .WithName("GetObraById")
 .WithDescription("Retorna detalhes de uma obra específica (acesso restrito por obra)");
 
-app.MapGet("/obras", async (ObraService obraService, ObraAccessService accessService, IUserObraRepository userObraRepository, ClaimsPrincipal principal, int pageIndex = 0, int pageSize = 20) =>
+app.MapGet("/obras", async (ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, int pageIndex = 0, int pageSize = 20) =>
 {
+    if (pageIndex < 0 || pageSize < 1 || pageSize > 100)
+    {
+        return Results.BadRequest(new { message = "pageIndex deve ser >= 0 e pageSize deve estar entre 1 e 100." });
+    }
+
+    // Visibilidade no SQL: Client só recebe as obras vinculadas em user_obra (JOIN), paginadas como as do Admin.
     if (!accessService.IsAdminOrMaster(principal))
     {
         var userId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
-        var obraIds = await userObraRepository.GetObraIdsForUserAsync(userId);
-        var obras = new List<KhazObras.Application.Dtos.Obras.ObraResponse>();
-
-        foreach (var id in obraIds)
-        {
-            var obra = await obraService.GetByIdAsync(id);
-            if (obra is not null)
-            {
-                obras.Add(obra);
-            }
-        }
-
-        return Results.Ok(new { totalItems = obras.Count, pageIndex = 0, pageSize = obras.Count, items = obras });
+        return Results.Ok(await obraService.GetByUserAsync(userId, pageIndex, pageSize));
     }
 
     var result = await obraService.GetPagedAsync(pageIndex, pageSize);
@@ -291,7 +330,8 @@ app.MapGet("/obras", async (ObraService obraService, ObraAccessService accessSer
 })
 .RequireAuthorization()
 .WithName("GetObras")
-.WithDescription("Lista todas as obras (paginado). Clientes veem apenas suas obras");
+.WithTags("Obras")
+.WithDescription("Lista as obras (paginado, pageSize 1..100, mais nova primeiro). Admin/Master: todas. Cliente: só as vinculadas ao seu login (filtro no SQL). pageIndex/pageSize inválidos = 400");
 
 app.MapPost("/etapas", async (CreateEtapaRequest request, IValidator<CreateEtapaRequest> validator, EtapaService etapaService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {

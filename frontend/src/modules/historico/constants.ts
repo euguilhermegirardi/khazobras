@@ -49,6 +49,7 @@ export const ACAO_LABEL: Readonly<Record<string, string>> = {
   medicao_nf_emitida: 'Nota fiscal da medição emitida',
   notificacao_enviada: 'Notificação enviada',
   obra_criada: 'Obra criada',
+  obra_atualizada: 'Obra atualizada',
   pagamento_registrado: 'Pagamento registrado',
   pipeline_atualizado: 'Oportunidade atualizada',
   pipeline_criado: 'Oportunidade criada',
