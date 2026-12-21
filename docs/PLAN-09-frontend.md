@@ -572,10 +572,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   design-reviewer (captura do diálogo aberto) e security-reviewer.
 
 ### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
-Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁRIO antes de mexer** (afetam todas as telas). Nada disso foi alterado.
-- (a) `--input` global: borda de controles a 1,41:1 no claro e 1,55:1 no escuro (ver "Backlog — Contraste do `--input`"). A Administração (campos da empresa, equipe e troca de senha) também sofre.
-- (b) `--primary` / `--primary-hover` no escuro: botão primário com texto branco sobre `#378add` = 3,59:1; no hover `#85b7eb` = 2,11:1.
-- (c) `--destructive` / `--danger` no escuro: 3,93:1 e 4,25:1 (mensagens de erro de 11px ficam abaixo de AA).
+Itens (a) a (c) eram tokens globais herdados do protótipo (decisão do dono, autorizada em 20/12): **RESOLVIDOS na branch `feat/contraste-tokens`**
+(números em "Backlog — Contraste: resolução global" no fim do plano; vale para todas as telas abaixo que citam "DECISÃO DO USUÁRIO").
+- (a) RESOLVIDO. `--input` global: claro 1,41:1 → 3,35:1 (card) / 3,27:1 (background); escuro 1,55:1 → 3,21:1 / 3,22:1.
+- (b) RESOLVIDO. Botão primário no escuro: texto `#141412` (`--primary-foreground`) sobre `--primary` `#4a96e3` = 5,94:1 (antes 3,59:1); no hover `#85b7eb` = 8,76:1 (antes 2,11:1).
+- (c) RESOLVIDO. `--destructive`/`--danger` no escuro `#e24b4a` → `#ec6c6b`: sobre card 4,25 → 5,51:1; sobre muted 3,66 → 4,74:1.
 - (d) Checagem central de `is_active` por requisição: `/empresa` e `/equipe` aceitam token de Admin desativado por até 8 h; só `POST /users/me/senha` confere.
   Complemento: as escritas de `/equipe` ainda não conferem se o ator do token existe (mesma causa do 500 por FK que `PUT /empresa` já trata com 401).
 - (e) Visual de erro e de carregando de rede da Administração não foi capturado (o mock de captura só tem sucesso).
@@ -1829,6 +1830,7 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 
 ## Registro
 
+- 2026-12-21 — `feat/contraste-tokens`: fix(tema): contraste AA dos tokens globais (input, primary/danger no escuro, anel de foco, skeleton); docs: registro; docs: backlog do contraste e registro. Files: other (1), front (6), front/rotas-layouts (1).
 - 2026-12-21 — `feat/rdo`: feat(rdo): script 012 com a tabela rdo e decisoes do RDO no plano vivo; feat(rdo): entidade, DTOs, validator, service e repositorio Dapper do RDO; feat(rdo): endpoints do RDO (lista paginada, detalhe, criar, atualizar, remover); test(rdo): testes HTTP do RDO, fake do repositorio e rotas na lista de autorizacao; docs(rdo): API do modulo RDO, contrato no plano vivo, changelog e item de aceitacao; docs: registro; feat(rdo): tipos, api, hooks, schema do formulario e constantes do front do RDO; feat(rdo): pagina do RDO, formulario com equipe, detalhe, remocao, rota, menu e rotulos do historico; test(rdo): testes da tela, fixtures, mock de captura e fluxo e2e do RDO; invalida so a lista apos escrita; docs(rdo): tela entregue no plano vivo, CHANGELOG, roteiro de aceitacao 5.23 e script 012 no README e no deploy; docs: registro; Corrige coluna Clima do RDO e texto do detalhe; docs: registro. Files: other (3), backend (15), testes backend (3), banco (1), docs (2), front (8), front/rotas-layouts (2), modules/estoque (1), modules/historico (2), modules/notificar-cliente (1), modules/prestadores (1), modules/proximas-acoes (1), modules/rdo (25), modules/usuarios-admin (1).
 - 2026-12-20 — `chore/deploy-seguranca`: Restringe o documento OpenAPI ao ambiente de desenvolvimento; Cria o primeiro Master pela ferramenta, sem INSERT manual; docs: registro. Files: other (5), backend (4), testes backend (3), docs (1).
 - 2026-12-20 — `feat/obras-admin`: feat(obras): PUT /obras/{id}, lista do cliente por JOIN, limites do POST e auditoria obra_atualizada; docs(obras): contrato de PUT /obras/{id} e correção dos exemplos de POST/GET em API.md, curl e Postman; feat(obras): criar e editar obra no hub admin (Nova obra, Editar, diálogo RHF + Zod); test(obras-admin): formulário, contrato com o backend, cache, acesso do cliente e lista cheia; test(obras-admin): e2e de criar e editar obra (Admin, Master, erros 400/500/403, Cliente barrado); fix(obras-admin): corrige achados da rodada de revisão (rótulo do histórico, encodeURIComponent, ordem estável, teste do PUT sem corpo); test(historico): inclui obra_atualizada na lista de ações reais do backend. Files: other (3), backend (8), testes backend (5), docs (1), front (5), modules/historico (2), modules/obras (16), front/rotas-layouts (1).
@@ -1933,7 +1935,34 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 - Auditoria gravada depois do INSERT, fora da transação (lacuna geral).
 - `marcar-lida` devolve 403 para notificação de outro usuário e 404 para inexistente (distingue existência; contrato antigo mantido).
 
-### Backlog — Contraste do `--input` (14/12, design-reviewer, DECISÃO DO USUÁRIO)
+### Backlog — Contraste do `--input` (14/12, design-reviewer; RESOLVIDO em 20/12 na `feat/contraste-tokens`)
+> **Nota para todos os backlogs de tela:** onde está escrito "seguem como DECISÃO DO USUÁRIO" (contraste de `--input`, `--primary`/`--destructive`/`--danger`
+> no escuro, anel de foco, `KpiCard`, Skeleton, paginação), vale a resolução global abaixo; o texto antigo foi mantido só como histórico.
+>
+> **Resolução (20/12), razões WCAG antes → depois** (script Node + guarda `src/test/contraste.test.ts`, 54 casos nos dois temas):
+>
+> | Token / par | Tema | Antes | Depois |
+> |---|---|---|---|
+> | `--input` / card | claro | 1,41 (`rgb(0 0 0 / .15)`) | 3,35 (`rgb(0 0 0 / .45)`) |
+> | `--input` / background | claro | 1,41 | 3,27 |
+> | `--input` / card, background | escuro | 1,55 / 1,50 (`rgb(255 255 255 / .14)`) | 3,21 / 3,22 (`/ .35`) |
+> | `--primary` (e `--info`, `--ring`, `--sidebar-primary`, `--sidebar-ring`) | escuro | `#378add` | `#4a96e3` (texto sobre card 4,64 → 5,38; sobre muted 4,00 → 4,63) |
+> | `--primary-foreground`, `--sidebar-primary-foreground` / primary | escuro | `#ffffff`: 3,59 | `#141412`: 5,94 |
+> | `--primary-foreground` / `--primary-hover` | escuro | 2,11 | 8,76 |
+> | `--destructive` e `--danger` / card | escuro | `#e24b4a`: 4,25 | `#ec6c6b`: 5,51 |
+> | `--danger` / muted (KpiCard) | escuro | 3,66 | 4,74 |
+> | `--destructive-foreground` (novo; botão/badge destrutivo, antes `text-white`) | claro / escuro | branco: escuro 3,93 (e 3,03 com o vermelho novo) | `#ffffff` 7,07 / `#141412` 6,08 |
+> | `--success` / muted (KpiCard) | escuro | `#639922`: 4,18 | `#6aa126`: 4,61 |
+> | valor do `KpiCard` info / muted | escuro | 4,00 | 4,63 |
+> | anel de foco `ring/70` (era `/50`: 2,29 claro e 2,12 escuro) | claro / escuro | 2,29 / 2,12 | ≥ 3,1 / ≥ 3 (cheio: 6,52 / 5,38) |
+> | `--skeleton` (novo; antes `bg-accent`) / card | claro / escuro | 1,09 / 1,16 | 1,36 / 1,47 |
+> | `muted-foreground` / card, background, muted | ambos | já ≥ 5,5 (claro) e ≥ 6,0 (escuro) | inalterado |
+>
+> Decisões: botão primário no escuro ficou com **texto escuro** (em vez de escurecer o azul, que quebraria link/ícone/KPI); `ring-ring/50` virou
+> `/70` em `button`, `badge`, `checkbox` e `SidebarLink` (anel da sidebar e do botão primário); checkbox voltou a `border-input`.
+> Não tratados (ver relatório da branch): `ring-ring/50` nos demais campos e cartões (também têm `focus-visible:border-ring` cheio), `--subtle-foreground`
+> (só texto grande/decorativo, por regra), cores de gráfico e `*-soft`. O "texto da paginação a 4,25:1" não se reproduziu: `muted-foreground` já passa nos dois temas.
+
 - O token global `--input` (`rgb(0 0 0 / 0.15)` no claro, `rgb(255 255 255 / 0.14)` no escuro) dá borda a **1,41:1 no claro e 1,55:1 no escuro**
   contra o `bg-card`, abaixo dos 3:1 do WCAG 1.4.11. Afeta o sistema inteiro: inputs, selects, textareas e botões outline. Não foi alterado
   (mexeria na aparência de todas as telas); decidir se escurece o `--input` (ou se o protótipo manda ficar assim).
@@ -1941,6 +1970,12 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
   Contraste calculado sobre o `bg-card`: claro 3,27:1 (`#5f5e5a` a 70% sobre `#ffffff`), escuro 4,13:1 (`#a8a8a2` a 70% sobre `#1e1e1c`).
   Com `/60` o claro daria 2,68:1 (reprovado). Estado marcado (`bg-primary` + check), foco, raio e tamanho inalterados.
   Único uso do checkbox hoje: `notificar-cliente/components/ModulosCheckboxes.tsx`.
+
+### Backlog do contraste dos tokens (20/12, tester GREEN com suíte 2842 e e2e 150/150; design-reviewer GREEN)
+- (a) Halo de foco ainda em `ring-ring/50` em `input`, `textarea`, `native-select`, `switch`, `dialog`, `UploadDropzone`, `LoginPage`, `ObraCard`, `NotificacaoItem`; na prática o design-reviewer não viu diferença perceptível ao lado do botão (`/70`); padronizar depois.
+- (b) Observações de estilo (não falhas): borda neutra do claro mais perto do contorno vermelho de erro; botões outline mais "contornados" que o protótipo (0,5px); `--skeleton` claro pesado em cards grandes (suavizar se o dono achar); foco por Tab no botão primário em repouso pouco evidente (já era assim).
+- (c) `border-input` sobre `bg-muted` (`MarkdownBarra.tsx`) não é coberto pelo guard `contraste.test.ts`; margens pequenas no escuro (`--success`/`--primary` sobre muted 4,61/4,63): qualquer ajuste de cor passa pelo guard.
+- (d) Mocks de `notificar-cliente` e `dashboard` não cobrem `GET /notificacoes/minhas` (o sino do topo devolve 501 na captura); `capture-screen.mjs` não força foco, clique nem hover.
 
 ### Backlog — Projetos admin (21/10, security-reviewer, todos baixos)
 - Auditoria gravada fora da transação da escrita (Projetos, Financeiro, Fotos, Contratos): lacuna geral; mover para a mesma `IDbTransaction`.

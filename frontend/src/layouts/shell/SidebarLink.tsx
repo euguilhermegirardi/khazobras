@@ -31,7 +31,7 @@ export const SidebarLink = ({ item, to, tone = 'obra' }: SidebarLinkProps) => {
       end={item.end}
       className={({ isActive }) =>
         cn(
-          'flex items-center gap-2 rounded-r-md px-2.5 py-1.5 text-[12.5px] text-sidebar-foreground transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/50',
+          'flex items-center gap-2 rounded-r-md px-2.5 py-1.5 text-[12.5px] text-sidebar-foreground transition-colors outline-none focus-visible:ring-[3px] focus-visible:ring-sidebar-ring/70',
           isActive && ACTIVE_CLASS[tone],
           HOVER_CLASS[tone],
         )

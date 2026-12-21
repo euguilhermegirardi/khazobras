@@ -70,7 +70,10 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 - O backend não tem teste de integração com Postgres real: os testes HTTP usam repositórios em memória, então o SQL
   (`FOR UPDATE`, `ON CONFLICT`, `RETURNING`, filtros por obra) não é coberto por teste automático.
 - Só desktop (larguras de referência 1440 e 1280); não há layout mobile.
-- O contraste de alguns tokens do tema fica abaixo de AA; decisão pendente do dono do produto.
+- Contraste do tema: os tokens que ficavam abaixo de AA (borda de campos, botão primário e vermelho de erro no escuro, valor
+  dos KPIs, anel de foco, skeleton) foram corrigidos nos dois temas por decisão do dono do produto, com teste de regressão
+  (`frontend/src/test/contraste.test.ts`). Fora do escopo da correção: cores de gráfico e de status (`*-soft`) e o halo de foco
+  (`ring-ring/50`) de alguns campos, que também têm borda de foco em cor cheia.
 
 ### Notas de instalação
 
