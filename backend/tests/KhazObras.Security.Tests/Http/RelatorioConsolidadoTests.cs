@@ -186,7 +186,8 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
     [Fact]
     public async Task Admin_recebe_200_com_pdf_e_cabecalhos_de_download_seguro()
     {
-        var c = await CriarAsync(SemearRicoAsync, nomeObra: "Edifício São João");
+        // SemearRicoAsync renomeia a obra para "Edifício Central"; o slug tira o acento e junta com hifen.
+        var c = await CriarAsync(SemearRicoAsync);
 
         using var response = await c.Client.SendAsync(c.PedidoAdmin());
 
@@ -198,7 +199,7 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
         Assert.Equal("no-store", Cabecalho(response, "Cache-Control"));
         Assert.Equal("nosniff", Cabecalho(response, "X-Content-Type-Options"));
         Assert.Equal(
-            "attachment; filename=\"relatorio-consolidado-edificio-sao-joao-2026-10-20.pdf\"",
+            "attachment; filename=\"relatorio-consolidado-edificio-central-2026-10-20.pdf\"",
             Cabecalho(response, "Content-Disposition"));
     }
 
@@ -217,7 +218,11 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
         Assert.Matches(new Regex("^attachment; filename=\"relatorio-consolidado-[a-z0-9-]{1,60}-2026-10-20\\.pdf\"$"), disposicao!);
         Assert.DoesNotContain("\r", disposicao);
         Assert.DoesNotContain("\n", disposicao);
-        Assert.DoesNotContain("\u202E", disposicao);
+        // Comparacao ordinal por char: o Assert.DoesNotContain(string, string) usa cultura (ICU no macOS) e um caractere bidi,
+        // por ser "ignoravel", casaria com qualquer texto.
+        Assert.False(disposicao.Contains('\u202E'));
+        Assert.False(disposicao.Contains('\u2066'));
+        Assert.False(disposicao.Contains('\u2069'));
         Assert.DoesNotContain("Edif", disposicao);
     }
 
