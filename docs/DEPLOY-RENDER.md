@@ -137,6 +137,17 @@ erro de biblioteca nativa (`libfontconfig`, `libSkiaSharp`), o log da requisiç�
   é **apertado** para uma obra com 60 fotos grandes: se o serviço for reiniciado por falta de memória (OOM) ao gerar, suba de plano
   ou reduza `MaxBytesTotalFotos`/`MaxGeracoesSimultaneas` em `RelatorioConsolidadoLimites`. Acompanhe o gráfico de memória do
   serviço na primeira geração real.
+- **Conta da decodificação (estimativa, nunca medida):** uma imagem decodificada ocupa largura x altura x 4 bytes. O PDF só embute
+  fotos de até **25 megapixels e 10.000 px de lado** (GIF nunca; fora disso vira "(imagem indisponível)"): 25 MP = **100 MB por
+  foto** (uma câmera de 24 MP, 6000x4000, ocupa ~96 MB). Com **2 gerações simultâneas**, o pico de decodificação é de ~200 MB se cada
+  geração tiver uma foto decodificada por vez (mais, se a biblioteca mantiver várias decodificadas ao mesmo tempo), somado a até
+  ~160 MB de bytes comprimidos (2 x 80 MB) e a ~100 a 150 MB do próprio .NET: **perto do teto de 512 MB**.
+- **Ajuste para planos de 512 MB (decisão do dono, padrão NÃO alterado):** em
+  `backend/src/KhazObras.Application/Relatorios/RelatorioConsolidadoLimites.cs`, `MaxGeracoesSimultaneas = 1` (a segunda
+  pessoa recebe 429 com `Retry-After`); também dá para baixar `MaxPixelsFoto` (hoje 25_000_000) ou `MaxBytesTotalFotos`.
+- **O que monitorar no Render na primeira geração real:** (1) o gráfico de **memória** do serviço durante a geração, com uma obra
+  de ~60 fotos; (2) os **eventos do serviço** por reinícios com "Out of memory"; (3) no log, os avisos "foto(s) sem imagem" e
+  "passou do tempo máximo"; (4) as respostas **504** (passou de 60 s) e **429** (já há gerações em andamento).
 - **Tempo:** a API corta a geração em 60 s (resposta 504). O Render também tem um limite próprio de tempo de resposta por requisição
   (conferir no painel); 60 s costuma caber. Um serviço do plano gratuito que estava dormindo leva dezenas de segundos para acordar:
   gere o PDF com o serviço já acordado (`/healthcheck`).

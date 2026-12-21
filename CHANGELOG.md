@@ -57,7 +57,8 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
   Master; backend ainda não compilado nem testado, ver `docs/PLAN-09-frontend.md`, item 23); a inclusão na 1.0.0 ainda depende do engenheiro.
   Assinatura do RDO e fotos no RDO ficam para depois. O PDF traz o RDO só com data, clima, condição, equipe e serviços:
   **ocorrências e observações do RDO não entram** (anotações internas; o PDF pode ir ao cliente). Fotos no PDF: até 60, no máximo 4 MB
-  por foto e **10.000 px de lado / 40 megapixels** (acima disso ou com cabeçalho ilegível: "(imagem indisponível)"), protegendo a memória.
+  por foto e **10.000 px de lado / 25 megapixels** (acima disso ou com cabeçalho ilegível: "(imagem indisponível)"), protegendo a memória.
+  **GIF não é embutido no PDF** (sempre "(imagem indisponível)"; foto de obra quase nunca é GIF).
 - **Nota de licença do QuestPDF:** o PDF consolidado usa o pacote QuestPDF com a licença **Community**, gratuita para quem fatura menos
   de US$ 1 milhão por ano. **O dono precisa confirmar que essa condição se aplica** antes de publicar; se não se aplicar, é preciso
   contratar outra licença do QuestPDF. A licença é configurada uma vez, no construtor estático do adaptador

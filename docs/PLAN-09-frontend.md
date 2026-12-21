@@ -267,7 +267,7 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     repositórios existentes. Contratos e pagamentos entram porque o cliente já os vê (`ContratoClienteResponse`).
   - **Fotos:** no máximo 60 imagens (ordem: relatórios mensais por competência, depois por etapa; dentro, ordem da foto); as demais entram como lista de
     legendas com a nota "N fotos adicionais não incluídas". Baixadas do R2 pelo `IStorageService`, **em sequência**, com teto de **4 MB por foto** e **80 MB no
-    total em memória**; foto que falha, passa do teto, passa de **10.000 px de lado ou 40 megapixels** (anti decompression bomb: `ImagemDimensoes.TryLer` lê só o cabeçalho PNG/JPEG/GIF/WebP, sem decodificar e sem biblioteca nativa; cabeçalho ilegível = indisponível; checado no serviço antes do QuestPDF e de novo no adaptador) ou não decodifica vira "legenda + (imagem indisponível)", sem derrubar o PDF. **Decisão:** o mesmo limite NÃO foi posto no `FileUploadValidator` (não rejeitar uploads por isso, para não quebrar o fluxo existente); só o PDF recusa. O QuestPDF reduz as imagens a
+    total em memória**; foto que falha, passa do teto, passa de **10.000 px de lado ou 25 megapixels** (anti decompression bomb: `ImagemDimensoes.TryLer` lê só o cabeçalho PNG/JPEG/WebP, sem decodificar e sem biblioteca nativa; cabeçalho ilegível = indisponível; checado no serviço antes do QuestPDF e de novo no adaptador; **GIF nunca é embutido**, recusado pelos magic bytes `GIF87a`/`GIF89a`, porque a tela lógica do GIF não limita o tamanho do primeiro quadro; decisão do dono; limite de 25 MP = 100 MB decodificados por foto, ver `docs/DEPLOY-RENDER.md`) ou não decodifica vira "legenda + (imagem indisponível)", sem derrubar o PDF. **Decisão:** o mesmo limite NÃO foi posto no `FileUploadValidator` (não rejeitar uploads por isso, para não quebrar o fluxo existente); só o PDF recusa. O QuestPDF reduz as imagens a
     ~144 dpi, qualidade média (`DocumentSettings`). Nunca URL pública do bucket. Limitação: o upload aceita até 10 MB, então fotos entre 4 e 10 MB aparecem como
     indisponíveis; subir o teto exige reavaliar a memória do plano do Render.
   - **RDO:** todos em ordem cronológica crescente, limite de segurança de 400 (passou: os 400 mais recentes e uma nota). **Só data, clima manhã/tarde, condição, equipe
@@ -732,8 +732,11 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
   (por exemplo só as marcadas como visíveis ao cliente, o que exigiria campo novo e script SQL).
 - **(CORRIGIDO em 21/12, achado MEDIUM do security-reviewer) Decompression bomb em foto:** PNG/JPEG/GIF/WebP de poucos bytes e dezenas de milhares de pixels de lado passava
   pelos tetos de bytes e o SkiaSharp decodificaria tudo (largura x altura x 4 bytes), derrubando a API por falta de memória. Agora `ImagemDimensoes` (Application) lê só o
-  cabeçalho e o `RelatorioConsolidadoService` (e o adaptador, em profundidade) marca como "(imagem indisponível)" o que passa de 10.000 px de lado ou 40 MP ou não tem cabeçalho
-  legível. Testes: `ImagemDimensoesTests` (formatos, truncado, fronteiras 10.000 px e 40 MP) e HTTP `Foto_com_dimensoes_gigantes_ou_cabecalho_invalido...`. Pendência de produto:
+  cabeçalho e o `RelatorioConsolidadoService` (e o adaptador, em profundidade) marca como "(imagem indisponível)" o que passa de 10.000 px de lado ou 25 MP (reduzido de 40 MP no retest: 160 MB por foto estourava 512 MB) ou não tem cabeçalho
+  legível, e **GIF sempre** (retest: tela 1x1 com quadro de 30000x30000 enganava a leitura). Testes: `ImagemDimensoesTests` (formatos, truncado, fronteiras 10.000 px e
+  25 MP, GIF recusado, fuzz com seed fixa que nunca lança, JPEG progressivo/EXIF/preenchimento/segmento inválido/altura 0/tamanho fora do buffer) e HTTP
+  `Foto_com_dimensoes_gigantes_ou_cabecalho_invalido...` e `Gif_nunca_e_embutido...`. Risco residual de memória documentado em `docs/DEPLOY-RENDER.md`
+  (`MaxGeracoesSimultaneas = 1` sugerido para 512 MB, padrão inalterado). Pendência de produto:
   o upload ainda aceita essas imagens (só o PDF as recusa); limitar no `FileUploadValidator` exigiria checar se há uploads antigos grandes.
 - **(LOW, pendência do dono no primeiro `dotnet build`) QuestPDF em versão flutuante `2025.7.*` e sem `packages.lock.json`:** fixar a versão resolvida no primeiro restore e
   considerar `RestorePackagesWithLockFile` (restauração reproduzível, supply chain).
