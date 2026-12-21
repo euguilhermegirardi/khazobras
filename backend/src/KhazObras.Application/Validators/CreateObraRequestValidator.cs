@@ -7,6 +7,7 @@ namespace KhazObras.Application.Validators;
 /// <summary>
 /// Regras de obras (schema 002) compartilhadas por POST e PUT: nome 1..150, endereco ate 255, valor &gt; 0 e dentro de
 /// NUMERIC(14,2) (ate 12 inteiros e 2 decimais), termino nao anterior ao inicio, sem caracteres de controle (um NUL derrubaria o Postgres).
+/// Cliente (schema 013): opcional, ate 150 depois de aparar, sem controle nem bidi.
 /// </summary>
 public abstract class ObraValidatorBase<T> : AbstractValidator<T> where T : IObraCampos
 {
@@ -20,6 +21,12 @@ public abstract class ObraValidatorBase<T> : AbstractValidator<T> where T : IObr
         RuleFor(x => x.Endereco)
             .MaximumLength(255).WithMessage("O endereco aceita no maximo 255 caracteres.")
             .Must(DocumentoRegras.SemControle).WithMessage("O endereco contem caracteres invalidos.");
+
+        // Cliente/contratante: texto livre e opcional, so informativo (nao concede acesso). O limite vale DEPOIS de aparar, porque
+        // o servico apara e transforma vazio em null; controle e bidi sao checados no valor cru (um "\n" nao pode virar "vazio").
+        RuleFor(x => x.ClienteNome)
+            .Must(c => c is null || c.Trim().Length <= 150).WithMessage("O cliente aceita no maximo 150 caracteres.")
+            .Must(DocumentoRegras.SemControleNemBidi).WithMessage("O cliente contem caracteres invalidos.");
 
         RuleFor(x => x.ValorContratado)
             .GreaterThan(0).WithMessage("O valor contratado deve ser maior que zero.")

@@ -12,7 +12,7 @@ public sealed class DashboardClienteRepository : IDashboardClienteRepository
     // So entram obras, etapas, medicoes aprovadas (approved/invoice_issued) e pagamentos de contrato.
     // Lancamentos do financeiro (custo real) NAO sao consultados aqui: regra 7 do CLAUDE.md.
     private const string Sql = @"
-        SELECT id, nome, valor_contratado AS ValorContratado, data_inicio AS DataInicio,
+        SELECT id, nome, cliente_nome AS ClienteNome, valor_contratado AS ValorContratado, data_inicio AS DataInicio,
                data_previsao_termino AS DataPrevisaoTermino, status::text AS Status
         FROM obras
         WHERE id = @ObraId;
@@ -74,6 +74,7 @@ public sealed class DashboardClienteRepository : IDashboardClienteRepository
     {
         public Guid Id { get; set; }
         public string Nome { get; set; } = string.Empty;
+        public string? ClienteNome { get; set; }
         public decimal ValorContratado { get; set; }
         public DateTime? DataInicio { get; set; }
         public DateTime? DataPrevisaoTermino { get; set; }
@@ -83,6 +84,7 @@ public sealed class DashboardClienteRepository : IDashboardClienteRepository
         {
             Id = Id,
             Nome = Nome,
+            ClienteNome = ClienteNome,
             ValorContratado = ValorContratado,
             DataInicio = DataInicio.HasValue ? DateOnly.FromDateTime(DataInicio.Value) : null,
             DataPrevisaoTermino = DataPrevisaoTermino.HasValue ? DateOnly.FromDateTime(DataPrevisaoTermino.Value) : null,

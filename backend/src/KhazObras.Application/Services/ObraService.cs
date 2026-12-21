@@ -39,6 +39,7 @@ public sealed class ObraService
             Id = Guid.NewGuid(),
             Nome = request.Nome,
             Endereco = request.Endereco,
+            ClienteNome = NormalizarClienteNome(request.ClienteNome),
             ValorContratado = request.ValorContratado,
             DataInicio = request.DataInicio,
             DataPrevisaoTermino = request.DataPrevisaoTermino,
@@ -53,7 +54,7 @@ public sealed class ObraService
     }
 
     /// <summary>
-    /// Substitui os campos editaveis (nome, endereco, valor contratado, datas, status) e audita <c>obra_atualizada</c> com
+    /// Substitui os campos editaveis (nome, endereco, cliente, valor contratado, datas, status; cliente ausente = limpa) e audita <c>obra_atualizada</c> com
     /// so os NOMES dos campos que mudaram (nunca os valores). Nada e apagado: mudar o status nao mexe em etapas, medicoes,
     /// financeiro etc. Reduzir o valor contratado abaixo do ja medido e permitido (os calculos aceitam saldo negativo).
     /// </summary>
@@ -81,6 +82,7 @@ public sealed class ObraService
             Id = id,
             Nome = request.Nome!,
             Endereco = request.Endereco,
+            ClienteNome = NormalizarClienteNome(request.ClienteNome),
             ValorContratado = request.ValorContratado,
             DataInicio = request.DataInicio,
             DataPrevisaoTermino = request.DataPrevisaoTermino,
@@ -139,11 +141,22 @@ public sealed class ObraService
         }
     }
 
+    /// <summary>
+    /// Cliente/contratante (texto livre, so informativo): apara e transforma vazio/so espacos em null. No PUT, ausente tambem
+    /// vira null (substituicao completa). O validator ja recusou controle, bidi e mais de 150 caracteres.
+    /// </summary>
+    public static string? NormalizarClienteNome(string? valor)
+    {
+        var aparado = valor?.Trim();
+        return string.IsNullOrEmpty(aparado) ? null : aparado;
+    }
+
     private static List<string> CamposAlterados(Obra antes, Obra depois)
     {
         var campos = new List<string>();
         if (antes.Nome != depois.Nome) campos.Add("nome");
         if (antes.Endereco != depois.Endereco) campos.Add("endereco");
+        if (antes.ClienteNome != depois.ClienteNome) campos.Add("clienteNome");
         if (antes.ValorContratado != depois.ValorContratado) campos.Add("valorContratado");
         if (antes.DataInicio != depois.DataInicio) campos.Add("dataInicio");
         if (antes.DataPrevisaoTermino != depois.DataPrevisaoTermino) campos.Add("dataPrevisaoTermino");
@@ -153,7 +166,7 @@ public sealed class ObraService
 
     private static ObraResponse ToResponse(Obra obra) => new(
         obra.Id, obra.Nome, obra.Endereco, obra.ValorContratado,
-        obra.DataInicio, obra.DataPrevisaoTermino, obra.Status.ToString(), obra.CreatedAt);
+        obra.DataInicio, obra.DataPrevisaoTermino, obra.Status.ToString(), obra.CreatedAt, obra.ClienteNome);
 }
 
 public enum ObraAtualizacaoStatus
