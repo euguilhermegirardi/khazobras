@@ -1260,7 +1260,15 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
     na linha certa (o que não casar vai num alerta geral); **409 aparece no campo Data**.
   - **Histórico:** rótulos `rdo_criado`, `rdo_atualizado`, `rdo_removido` e entidade `rdo` em `historico/constants.ts` (lista do teste
     atualizada; é ação nova de verdade do backend).
+  - **Cache:** escrita invalida só `['obra', obraId, 'rdo', 'lista']` (qualquer período/página); o detalhe tem `gcTime: 0` e some ao fechar
+    o diálogo (reler o que está aberto só gastaria uma chamada). Troca de período volta à página 0.
   - **Segurança:** o cliente não tem rota, item de menu nem DTO do RDO; nenhum módulo de cliente importa `modules/rdo`.
+  - **Testes do builder** (`modules/rdo`, 75 com os vizinhos; o tester amplia): `RdoAcesso` (Admin/Master, Client 403 sem chamada, sem login,
+    menu), `RdoLista` (ordem, data/dia da semana, clima, condição, ocorrências, carregando, vazio, vazio com período, 500 com retry, 404, paginação,
+    período e validação), `RdoForm` (registrar, equipe dinâmica e total, validações Zod, 400 por campo/linha, 409 na Data, 500, editar com PUT
+    completo, detalhe com falha, sem cópia velha), `RdoRemoverDetalhe`, `RdoFoco`, `RdoLimite` (100 linhas e equipe de 30 funções, `lucide-react`
+    stubado), `rdoForm.test.ts`. Fixtures em `test/rdo.ts`; e2e `e2e/rdo.e2e.ts` (criar com equipe e ver na lista; Master e menu; Client barrado),
+    **editado e não executado pelo builder**.
   - **Testes antigos ajustados** (bloco da obra de 15 para 16 itens e índices): `EstoqueAcesso`, `PrestadoresAcesso`, `NotificarClienteAcesso`
     (índice 12 → 13), `ProximasAcoesAcesso`, `UsuariosAdminAcesso` (lista completa de rótulos) e os e2e `estoque`, `prestadores`,
     `proximas-acoes` (contagem de links do bloco da obra; e2e editados, não executados pelo builder).

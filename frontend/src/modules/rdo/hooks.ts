@@ -3,8 +3,14 @@ import type { RdoFiltros, RdoRequest } from '@/interfaces/rdo';
 import { createRdo, deleteRdo, getRdo, listRdo, updateRdo } from './api';
 import { RDO_PAGE_SIZE } from './constants';
 
-/** Prefixo de tudo do RDO da obra: invalidar por ele relê a lista (qualquer filtro/página) e os detalhes abertos. */
+/** Prefixo de tudo do RDO da obra. */
 export const rdoKey = (obraId: string) => ['obra', obraId, 'rdo'] as const;
+
+/**
+ * Prefixo das listas (qualquer período/página): é o que uma escrita invalida. O detalhe não entra: ele tem `gcTime: 0`
+ * (some ao fechar o diálogo) e reler o que está aberto só gastaria uma chamada.
+ */
+export const rdoListaKey = (obraId: string) => [...rdoKey(obraId), 'lista'] as const;
 
 /**
  * Uma página da lista com o período no servidor. Mantém a página anterior na tela enquanto a próxima carrega.
@@ -12,7 +18,7 @@ export const rdoKey = (obraId: string) => ['obra', obraId, 'rdo'] as const;
  */
 export const useRdoLista = (obraId: string, filtros: RdoFiltros, pageIndex: number, enabled: boolean) =>
   useQuery({
-    queryKey: [...rdoKey(obraId), 'lista', filtros, pageIndex, RDO_PAGE_SIZE],
+    queryKey: [...rdoListaKey(obraId), filtros, pageIndex, RDO_PAGE_SIZE],
     queryFn: ({ signal }) => listRdo(obraId, filtros, pageIndex, RDO_PAGE_SIZE, signal),
     placeholderData: keepPreviousData,
     enabled,
@@ -34,7 +40,7 @@ export const useCriarRdo = (obraId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (body: RdoRequest) => createRdo(obraId, body),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: rdoKey(obraId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: rdoListaKey(obraId) }),
   });
 };
 
@@ -43,7 +49,7 @@ export const useAtualizarRdo = (obraId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({ id, body }: { id: string; body: RdoRequest }) => updateRdo(obraId, id, body),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: rdoKey(obraId) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: rdoListaKey(obraId) }),
   });
 };
 
@@ -51,6 +57,6 @@ export const useRemoverRdo = (obraId: string) => {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => deleteRdo(obraId, id),
-    onSettled: () => queryClient.invalidateQueries({ queryKey: rdoKey(obraId) }),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: rdoListaKey(obraId) }),
   });
 };
