@@ -32,7 +32,7 @@ da tela, na mesma branch (`gap-filler`). Marque `[x]` aqui ao fechar cada item.
 
 ### Decisões que travam o escopo
 
-- [ ] PDF consolidado (Fase 10) entra no 1.0.0? O SPEC §10 não o exclui.
+- [ ] PDF consolidado (Fase 10) entra no 1.0.0? O SPEC §10 não o exclui. **Backend pronto em `feat/pdf-consolidado` (item 23 do Bloco D); falta a tela e a confirmação do dono.**
 - [ ] Nome neutro (SaaS) antes de dados reais? Renomear é mecânico agora e caro depois (PLAN-00, "Decisão em aberto").
 - [ ] Provedor de e-mail (para "Notificar cliente"); o SPEC deixa WhatsApp para depois do V1.0.
 - [ ] Fórmulas de SPI/CPI e de margem (Rentabilidade, KPIs, Curva S): confirmar com o engenheiro. **Enquanto isso, o dashboard admin usa fórmulas provisórias, isoladas em `IndicadoresObraCalculo` (trocar num lugar só); texto exato em `backend/docs/API.md` > Módulo Dashboard Admin.**
@@ -67,6 +67,8 @@ Bloco C: analítico (lacuna de backend declarada em "Lacunas": KPIs internos, Cu
 
 Bloco D
 - [x] 6. RDO (diário de obra; SPEC §6 item 6, que só cita o nome: escopo decidido pelo dono e delegado, ver "Decisões", RDO, backend). **Backend PRONTO em `feat/rdo` (gap-filler); tela ENTREGUE em `feat/rdo` (builder 20/12; ciclo completo 21/12: tester GREEN com suíte 2860 e e2e 153/153, design GREEN após 1 correção, segurança GREEN com 2 baixos; ver "Backlog do front do RDO"): `modules/rdo`, rota `/admin/obras/:obraId/rdo`, item "RDO" (`ClipboardList`) no bloco da obra entre Gantt editável e Medições; decisões em "Decisões" (RDO, front). Aplicar o script 012 no Mac antes de usar: `psql -d khazobras_db -f database/schema/012_rdo.sql`. Backend NÃO compilado nem rodado (sem `dotnet` no ambiente): rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar.** Testes em `backend/tests/KhazObras.Security.Tests/Http/RdoTests.cs` (+ `Fakes/FakeRdoRepository.cs` e as listas de `WriteEndpointsAuthorizationTests`). Contrato (completo em `backend/docs/API.md` > Módulo RDO; todas aninhadas na obra, AdminOrMaster: sem token 401, Client 403 sem corpo, obra inexistente 404, RDO de outra obra 404; **o cliente não vê o RDO**): `GET /obras/{obraId}/rdo?pageIndex=&pageSize=&dataInicio=&dataFim=` (200 `{ totalItems, pageIndex, pageSize, items }`; `pageSize` 1–100 padrão 20; período inclusivo `yyyy-MM-dd`; ordem data DESC; 400 só depois do acesso; item resumo `{ id, data, climaManha, climaTarde, condicaoTrabalho, totalPessoas, servicosExecutados (truncado em 200 no total, termina em "…"), temOcorrencias }`), `GET .../{id}` (200 detalhe `{ id, obraId, data, climaManha, climaTarde, condicaoTrabalho, equipe: [{ funcao, quantidade }], totalPessoas, servicosExecutados, ocorrencias|null, observacoes|null, criadoPor|null, createdAt, updatedAt }`), `POST` (201 + Location + detalhe), `PUT .../{id}` (**substituição completa**, 200 + detalhe; 404 antes do corpo), `DELETE .../{id}` (204; definitivo). Request (POST e PUT iguais): `{ data (yyyy-MM-dd, obrigatória, não futura em São Paulo, ≥ 2000-01-01), climaManha, climaTarde (sol|nublado|chuva|chuva_forte), condicaoTrabalho (normal|parcial|paralisado), equipe? [{ funcao 1–80, quantidade 1–999 }] (0–30 itens, funções distintas sem diferenciar maiúsculas), servicosExecutados (1–4000), ocorrencias? (≤4000), observacoes? (≤2000) }`; response em PascalCase (`Sol|Nublado|Chuva|ChuvaForte`, `Normal|Parcial|Paralisado`). **409** em data repetida na obra (POST, ou PUT mudando a data para a de outro RDO; corpo `{ message }`). 400 com `errors` por campo (`Equipe[0].Funcao`, ...). **Ações novas de auditoria (a tela de Histórico precisa de rótulos, SEM mexer no front nesta unidade):** `rdo_criado`, `rdo_atualizado` (detalhes `{ campos: [...] }`), `rdo_removido` (entidade `rdo`). Decisões em "Decisões" (RDO, backend); riscos em "Backlog de segurança de RDO".
+
+- [ ] 23. PDF consolidado final da obra (SPEC §7: "ao fim da obra, gera PDF único com todos os registros, por seção"; SPEC §2: QuestPDF). **Backend PRONTO em `feat/pdf-consolidado` (gap-filler), NÃO compilado nem rodado (sem `dotnet` nem Docker no ambiente): rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar. SEM script SQL. Tela AINDA NÃO existe (builder): botão "Gerar PDF consolidado" na obra, só Admin/Master.** Contrato para o builder: `GET /obras/{obraId}/relatorio-consolidado` (sem query nem corpo; **AdminOrMaster**: sem token 401, Client 403 sem corpo, obra inexistente 404; usuário do token inexistente 401). **200** `application/pdf` (corpo binário; `apiDownload` → blob; abrir em nova aba ou baixar) com `Content-Disposition: attachment; filename="relatorio-consolidado-<slug>-<yyyy-MM-dd>.pdf"` (slug só `[a-z0-9-]`, ≤ 60; a tela usa esse nome e nunca o nome da obra), `Cache-Control: no-store`, `X-Content-Type-Options: nosniff`. **429** `{ message }` + `Retry-After: 10` (já há 2 PDFs sendo gerados; a tela pode tentar de novo depois). **504** `{ message }` (passou de 60 s). Tempo: uma obra grande (60 fotos, 400 RDOs) pode levar dezenas de segundos: a tela precisa de estado de carregamento longo e botão desabilitado enquanto gera; tamanho esperado de poucos MB (fotos reduzidas a ~144 dpi), até algumas dezenas de MB no pior caso. O PDF NUNCA traz custo real nem margem (ver Decisões, "PDF consolidado, backend"); o Financeiro está FORA. Seções: capa, resumo e avanço físico, etapas, medições, contratos e pagamentos, relatórios mensais publicados, relatório fotográfico (até 60 imagens), projetos e documentos, RDO (até 400). Auditoria `relatorio_consolidado_gerado` (entidade `obra`, detalhes `{ secoes, totalRdo, totalFotos }`): a tela de Histórico precisa de rótulo para essa ação.
 
 Já entregues: 1 Hub, 5 Gantt editável, 7 Medições, 8 Financeiro, 9 Contratos, 11 Relatório fotográfico, 12 Projetos, 13 Relatório ao cliente (A1 a A8 na tabela abaixo).
 
@@ -231,9 +233,41 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   são usuários distintos); JWT de usuário desativado segue válido até expirar (8h, lacuna aceita do V1); auditoria fora da transação
   da escrita; o SQL real (`COUNT` de Masters, `JOIN obras`) não é coberto por teste automático (os HTTP usam repositório falso).
 - Envio real de e-mail / WhatsApp nas notificações (pendente da decisão do provedor; hoje só o sino do app, canal `app`)
-- PDF consolidado (Fase 10)
+- ~~PDF consolidado (Fase 10)~~: backend fechado em `feat/pdf-consolidado` (item 23 do Bloco D); falta a tela. Fora do PDF, pós-1.0.0: Financeiro (custos), gráficos, Curva S em imagem, assinatura digital, PDF salvo no R2, envio por e-mail, fotos de RDO.
 
 ## Decisões
+
+- **PDF consolidado, backend (`feat/pdf-consolidado`; gap-filler; backend NÃO compilado, sem `dotnet`; SEM SQL novo).** Decisões do dono, delegadas ao agente:
+  - **O PDF nunca contém custo real nem margem** (nada de Rentabilidade, KPIs, custo por categoria, margem, lançamentos do Financeiro): pode ser entregue
+    ao cliente. Só previsto/contratado/medido/faturado/recebido, o que o cliente já vê. **Financeiro FORA do PDF** (a flag de visibilidade do script 007 não
+    foi usada; entrada do Financeiro = pós-1.0.0). O modelo (`RelatorioConsolidadoModelo`, records próprios em `Application/Relatorios`) não alcança nenhum tipo
+    de custo; teste de reflexão confirma o grafo de tipos.
+  - **Quem gera:** Admin e Master (`AdminOrMaster`); Client = 403. Nada é salvo no R2 (gerado na hora). `GET /obras/{obraId}/relatorio-consolidado`.
+  - **Ordem:** obra 404 → `ObraAccessService` 403 → usuário do token existe (401, antes de qualquer custo e da auditoria) → vaga de geração (429) → todas as
+    leituras do banco presas a `obra_id` → só então o R2 (fotos) → PDF → auditoria. Nenhum método novo de repositório (todos os de leitura já filtram `obra_id`).
+  - **Reuso:** avanço físico e valores do resumo vêm do `DashboardClienteService` (mesma fórmula do dashboard do cliente, nada reimplementado); medições,
+    contratos/pagamentos, relatórios mensais **publicados** (filtro `published` no SQL), relatórios fotográficos, projetos, etapas, RDO e empresa vêm dos
+    repositórios existentes. Contratos e pagamentos entram porque o cliente já os vê (`ContratoClienteResponse`).
+  - **Fotos:** no máximo 60 imagens (ordem: relatórios mensais por competência, depois por etapa; dentro, ordem da foto); as demais entram como lista de
+    legendas com a nota "N fotos adicionais não incluídas". Baixadas do R2 pelo `IStorageService`, **em sequência**, com teto de **4 MB por foto** e **80 MB no
+    total em memória**; foto que falha, passa do teto ou não decodifica vira "legenda + (imagem indisponível)", sem derrubar o PDF. O QuestPDF reduz as imagens a
+    ~144 dpi, qualidade média (`DocumentSettings`). Nunca URL pública do bucket. Limitação: o upload aceita até 10 MB, então fotos entre 4 e 10 MB aparecem como
+    indisponíveis; subir o teto exige reavaliar a memória do plano do Render.
+  - **RDO:** todos em ordem cronológica crescente, limite de segurança de 400 (passou: os 400 mais recentes e uma nota).
+  - **Concorrência e tempo:** `RelatorioConsolidadoLimitador` (SINGLETON, `SemaphoreSlim(2)`): a 3ª requisição espera até 5 s por vaga e recebe **429** com
+    `Retry-After: 10`; tempo total de 60 s (consultas, fotos e PDF) estourado = **504** com mensagem em português. O PDF roda em `Task.Run`; se a requisição
+    desiste por timeout, a vaga só volta quando a geração termina de fato (o QuestPDF não interrompe uma página no meio). `IStorageService` não recebe
+    `CancellationToken`: o download é abandonado com `WaitAsync`, não cancelado.
+  - **Nome do arquivo:** `relatorio-consolidado-<slug>-<yyyy-MM-dd>.pdf`, slug só `[a-z0-9-]` (acentos trocados por tabela própria, sem ICU), ≤ 60. O nome bruto da
+    obra nunca vai ao cabeçalho. Só `filename` (ASCII); sem `filename*` por ser desnecessário.
+  - **Formatação:** pt-BR fixo e feito à mão (`FormatoPtBr`: `R$ 1.234,56`, `dd/MM/yyyy`, "março de 2026"), sem depender da cultura nem do ICU do servidor. Relatório
+    mensal: Markdown convertido para texto simples (`MarkdownTextoSimples`: parágrafos, listas com "•", links como "texto (url)", HTML descartado, nunca renderizado).
+    Todo texto livre passa por `TextoSeguro` (sem controle nem caracteres de direção Unicode).
+  - **QuestPDF:** pacote `QuestPDF` na Infrastructure (faixa `2025.7.*`, sem acesso ao NuGet ao escrever; fixar a versão resolvida depois do primeiro restore). Licença
+    **Community** (gratuita abaixo de US$ 1 milhão/ano de faturamento: **o dono deve confirmar que se aplica**), configurada UMA vez no construtor estático do
+    adaptador. Fonte padrão (Lato embutida). `CheckIfAllTextGlyphsAreAvailable = false`: glifo ausente vira quadrado em vez de erro. No Linux precisa de
+    `libfontconfig1` + `fonts-liberation` (acrescentadas ao `backend/Dockerfile`, que **continua nunca compilado**).
+  - **Auditoria:** `relatorio_consolidado_gerado` (entidade `obra`, detalhes `{ secoes: [...], totalRdo, totalFotos }`, só contagens e nomes de seção).
 
 - **RDO, backend (`feat/rdo`; gap-filler; backend NÃO compilado, sem `dotnet`; script `012_rdo.sql` a aplicar pelo usuário).** O SPEC §6 item 6
   só cita o nome "RDO"; as decisões abaixo são do dono, delegadas ao agente:

@@ -20,6 +20,8 @@ using KhazObras.Application.Dtos.Medicoes;
 using KhazObras.Application.Dtos.Contratos;
 using KhazObras.Application.Dtos.Etapas;
 using KhazObras.Infrastructure.Storage;
+using KhazObras.Infrastructure.Pdf;
+using KhazObras.Application.Relatorios;
 using FluentValidation;
 using KhazObras.Application.Dtos.Obras;
 using KhazObras.Infrastructure.Repositories;
@@ -102,6 +104,12 @@ builder.Services.AddScoped<ILogAuditoriaRepository, LogAuditoriaRepository>();
 builder.Services.AddScoped<LogAuditoriaService>();
 builder.Services.AddScoped<IUserObraRepository, UserObraRepository>();
 builder.Services.AddScoped<ObraAccessService>();
+
+// PDF consolidado final da obra: adaptador QuestPDF (licenca Community configurada no construtor estatico do adaptador),
+// limitador SINGLETON (2 geracoes simultaneas na instancia, 60 s no total) e o servico que monta o modelo.
+builder.Services.AddSingleton<IRelatorioConsolidadoPdf, QuestPdfRelatorioConsolidado>();
+builder.Services.AddSingleton<RelatorioConsolidadoLimitador>(_ => RelatorioConsolidadoLimitador.Padrao());
+builder.Services.AddScoped<RelatorioConsolidadoService>();
 builder.Services.AddValidatorsFromAssemblyContaining<CreateObraRequestValidator>();
 
 // Erro global
@@ -150,7 +158,7 @@ builder.Services.AddCors(options =>
         .WithOrigins(allowedOrigins)
         .WithMethods("GET", "POST", "PUT", "PATCH", "DELETE")
         .WithHeaders("Authorization", "Content-Type")
-        .WithExposedHeaders("Content-Disposition"));
+        .WithExposedHeaders("Content-Disposition", "Retry-After"));
 });
 
 var app = builder.Build();
@@ -3472,6 +3480,69 @@ app.MapDelete("/equipe/{id:guid}", async (Guid id, EquipeService service, Claims
 .WithDescription("Remove o colaborador da equipe (exclusão definitiva). Inexistente = 404. Audita equipe_removida")
 .Produces(StatusCodes.Status204NoContent)
 .Produces(StatusCodes.Status404NotFound);
+
+// PDF consolidado final da obra (SPEC secao 7). So Admin/Master (o cliente recebe o PDF entregue pelo engenheiro). Ordem:
+// obra (404) -> ObraAccessService (403) -> usuario do token (401) -> vaga de geracao (429) -> leituras presas a obra_id -> R2 -> PDF.
+// O arquivo e gerado na hora e nada fica salvo. Nunca tem custo real nem margem (modelo proprio; ver RelatorioConsolidadoService).
+app.MapGet("/obras/{obraId:guid}/relatorio-consolidado", async (Guid obraId, RelatorioConsolidadoService service, ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, HttpContext httpContext, ILogger<Program> logger, CancellationToken ct) =>
+{
+    if (await obraService.GetByIdAsync(obraId) is null)
+    {
+        return Results.NotFound();
+    }
+
+    try
+    {
+        await accessService.EnsureAccessAsync(principal, obraId);
+    }
+    catch (UnauthorizedAccessException)
+    {
+        return Results.Forbid();
+    }
+
+    var actorId = Guid.Parse(principal.FindFirst(ClaimTypes.NameIdentifier)!.Value);
+    var result = await service.GerarAsync(obraId, actorId, ct);
+
+    switch (result.Status)
+    {
+        case RelatorioConsolidadoStatus.ObraNaoEncontrada:
+            return Results.NotFound();
+        case RelatorioConsolidadoStatus.AtorInexistente:
+            return Results.Unauthorized();
+        case RelatorioConsolidadoStatus.Ocupado:
+            httpContext.Response.Headers.RetryAfter = RelatorioConsolidadoLimites.RetryAfterSegundos.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            return Results.Json(
+                new { message = "Já há relatórios consolidados sendo gerados. Tente novamente em alguns segundos." },
+                statusCode: StatusCodes.Status429TooManyRequests);
+        case RelatorioConsolidadoStatus.TempoEsgotado:
+            logger.LogWarning("Geracao do PDF consolidado da obra {ObraId} passou do tempo maximo", obraId);
+            return Results.Json(
+                new { message = "A geração do relatório demorou mais que o permitido. Tente novamente; se persistir, avise o suporte." },
+                statusCode: StatusCodes.Status504GatewayTimeout);
+    }
+
+    if (result.FotosIndisponiveis > 0)
+    {
+        logger.LogWarning("PDF consolidado da obra {ObraId}: {Indisponiveis} foto(s) sem imagem", obraId, result.FotosIndisponiveis);
+    }
+
+    // Nome so com [a-z0-9-] (RelatorioConsolidadoNomeArquivo); o nome bruto da obra nunca vai ao cabecalho.
+    httpContext.Response.Headers.CacheControl = "no-store";
+    httpContext.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    httpContext.Response.Headers.ContentDisposition = $"attachment; filename=\"{result.NomeArquivo}\"";
+    return Results.File(result.Pdf!, "application/pdf");
+})
+.RequireAuthorization("AdminOrMaster")
+.WithName("GetRelatorioConsolidado")
+.WithTags("Relatório consolidado")
+.WithSummary("Gerar o PDF consolidado final da obra")
+.WithDescription("Gera na hora (nada é salvo) o PDF com capa, resumo, etapas, medições, contratos e pagamentos, relatórios mensais publicados, relatório fotográfico (até 60 imagens), projetos e RDOs (até 400). Nunca contém custo real nem margem. Somente Admin/Master (cliente = 403). Obra inexistente = 404; sem token = 401. 429 + Retry-After se já houver 2 gerações em andamento; 504 se passar de 60 s. Audita relatorio_consolidado_gerado (só contagens). Resposta application/pdf com Content-Disposition attachment, Cache-Control no-store e X-Content-Type-Options nosniff")
+.Produces(StatusCodes.Status200OK, contentType: "application/pdf")
+.Produces(StatusCodes.Status401Unauthorized)
+.Produces(StatusCodes.Status403Forbidden)
+.Produces(StatusCodes.Status404NotFound)
+.Produces(StatusCodes.Status429TooManyRequests)
+.Produces(StatusCodes.Status504GatewayTimeout);
 
 app.Run();
 
