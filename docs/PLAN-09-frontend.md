@@ -553,10 +553,11 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   design-reviewer (captura do diálogo aberto) e security-reviewer.
 
 ### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
-Itens (a) a (c) são tokens globais herdados do protótipo: **DECISÃO DO USUÁRIO antes de mexer** (afetam todas as telas). Nada disso foi alterado.
-- (a) `--input` global: borda de controles a 1,41:1 no claro e 1,55:1 no escuro (ver "Backlog — Contraste do `--input`"). A Administração (campos da empresa, equipe e troca de senha) também sofre.
-- (b) `--primary` / `--primary-hover` no escuro: botão primário com texto branco sobre `#378add` = 3,59:1; no hover `#85b7eb` = 2,11:1.
-- (c) `--destructive` / `--danger` no escuro: 3,93:1 e 4,25:1 (mensagens de erro de 11px ficam abaixo de AA).
+Itens (a) a (c) eram tokens globais herdados do protótipo (decisão do dono, autorizada em 20/12): **RESOLVIDOS na branch `feat/contraste-tokens`**
+(números em "Backlog — Contraste: resolução global" no fim do plano; vale para todas as telas abaixo que citam "DECISÃO DO USUÁRIO").
+- (a) RESOLVIDO. `--input` global: claro 1,41:1 → 3,35:1 (card) / 3,27:1 (background); escuro 1,55:1 → 3,21:1 / 3,22:1.
+- (b) RESOLVIDO. Botão primário no escuro: texto `#141412` (`--primary-foreground`) sobre `--primary` `#4a96e3` = 5,94:1 (antes 3,59:1); no hover `#85b7eb` = 8,76:1 (antes 2,11:1).
+- (c) RESOLVIDO. `--destructive`/`--danger` no escuro `#e24b4a` → `#ec6c6b`: sobre card 4,25 → 5,51:1; sobre muted 3,66 → 4,74:1.
 - (d) Checagem central de `is_active` por requisição: `/empresa` e `/equipe` aceitam token de Admin desativado por até 8 h; só `POST /users/me/senha` confere.
   Complemento: as escritas de `/equipe` ainda não conferem se o ator do token existe (mesma causa do 500 por FK que `PUT /empresa` já trata com 401).
 - (e) Visual de erro e de carregando de rede da Administração não foi capturado (o mock de captura só tem sucesso).
@@ -1838,7 +1839,34 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 - Auditoria gravada depois do INSERT, fora da transação (lacuna geral).
 - `marcar-lida` devolve 403 para notificação de outro usuário e 404 para inexistente (distingue existência; contrato antigo mantido).
 
-### Backlog — Contraste do `--input` (14/12, design-reviewer, DECISÃO DO USUÁRIO)
+### Backlog — Contraste do `--input` (14/12, design-reviewer; RESOLVIDO em 20/12 na `feat/contraste-tokens`)
+> **Nota para todos os backlogs de tela:** onde está escrito "seguem como DECISÃO DO USUÁRIO" (contraste de `--input`, `--primary`/`--destructive`/`--danger`
+> no escuro, anel de foco, `KpiCard`, Skeleton, paginação), vale a resolução global abaixo; o texto antigo foi mantido só como histórico.
+>
+> **Resolução (20/12), razões WCAG antes → depois** (script Node + guarda `src/test/contraste.test.ts`, 54 casos nos dois temas):
+>
+> | Token / par | Tema | Antes | Depois |
+> |---|---|---|---|
+> | `--input` / card | claro | 1,41 (`rgb(0 0 0 / .15)`) | 3,35 (`rgb(0 0 0 / .45)`) |
+> | `--input` / background | claro | 1,41 | 3,27 |
+> | `--input` / card, background | escuro | 1,55 / 1,50 (`rgb(255 255 255 / .14)`) | 3,21 / 3,22 (`/ .35`) |
+> | `--primary` (e `--info`, `--ring`, `--sidebar-primary`, `--sidebar-ring`) | escuro | `#378add` | `#4a96e3` (texto sobre card 4,64 → 5,38; sobre muted 4,00 → 4,63) |
+> | `--primary-foreground`, `--sidebar-primary-foreground` / primary | escuro | `#ffffff`: 3,59 | `#141412`: 5,94 |
+> | `--primary-foreground` / `--primary-hover` | escuro | 2,11 | 8,76 |
+> | `--destructive` e `--danger` / card | escuro | `#e24b4a`: 4,25 | `#ec6c6b`: 5,51 |
+> | `--danger` / muted (KpiCard) | escuro | 3,66 | 4,74 |
+> | `--destructive-foreground` (novo; botão/badge destrutivo, antes `text-white`) | claro / escuro | branco: escuro 3,93 (e 3,03 com o vermelho novo) | `#ffffff` 7,07 / `#141412` 6,08 |
+> | `--success` / muted (KpiCard) | escuro | `#639922`: 4,18 | `#6aa126`: 4,61 |
+> | valor do `KpiCard` info / muted | escuro | 4,00 | 4,63 |
+> | anel de foco `ring/70` (era `/50`: 2,29 claro e 2,12 escuro) | claro / escuro | 2,29 / 2,12 | ≥ 3,1 / ≥ 3 (cheio: 6,52 / 5,38) |
+> | `--skeleton` (novo; antes `bg-accent`) / card | claro / escuro | 1,09 / 1,16 | 1,36 / 1,47 |
+> | `muted-foreground` / card, background, muted | ambos | já ≥ 5,5 (claro) e ≥ 6,0 (escuro) | inalterado |
+>
+> Decisões: botão primário no escuro ficou com **texto escuro** (em vez de escurecer o azul, que quebraria link/ícone/KPI); `ring-ring/50` virou
+> `/70` em `button`, `badge`, `checkbox` e `SidebarLink` (anel da sidebar e do botão primário); checkbox voltou a `border-input`.
+> Não tratados (ver relatório da branch): `ring-ring/50` nos demais campos e cartões (também têm `focus-visible:border-ring` cheio), `--subtle-foreground`
+> (só texto grande/decorativo, por regra), cores de gráfico e `*-soft`. O "texto da paginação a 4,25:1" não se reproduziu: `muted-foreground` já passa nos dois temas.
+
 - O token global `--input` (`rgb(0 0 0 / 0.15)` no claro, `rgb(255 255 255 / 0.14)` no escuro) dá borda a **1,41:1 no claro e 1,55:1 no escuro**
   contra o `bg-card`, abaixo dos 3:1 do WCAG 1.4.11. Afeta o sistema inteiro: inputs, selects, textareas e botões outline. Não foi alterado
   (mexeria na aparência de todas as telas); decidir se escurece o `--input` (ou se o protótipo manda ficar assim).
