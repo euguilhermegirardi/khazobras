@@ -153,7 +153,11 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 
-app.MapOpenApi();
+// Documento OpenAPI (lista de rotas) so em desenvolvimento: em producao /openapi/v1.json nao existe (404).
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
 app.UseHttpsRedirection();
 

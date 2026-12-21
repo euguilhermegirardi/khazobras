@@ -209,22 +209,11 @@ Teste: abra a URL do front; a tela de login deve aparecer e o rodapé da barra l
 ## 5. Primeiro Master, fora do git
 
 O repositório não tem seed de usuário e nenhum hash de senha é versionado. A ferramenta
-`backend/tools/ResetMasterPassword` **redefine a senha de um Master que já existe**: com o banco recém-criado
-(sem nenhum usuário) ela responde "Nenhum usuario Master encontrado" e termina. Hoje **não há caminho no código para
-criar o primeiro Master do zero** (ver "Propostas" no fim). Procedimento sem alterar código:
+`backend/tools/ResetMasterPassword` tem dois modos: `--criar` cria o **primeiro** Master (só quando o banco não tem
+nenhum) e, sem `--criar`, **redefine a senha** de um Master que já existe.
 
-**Passo 1: criar a linha do Master com senha provisória inutilizável** (uma vez, com `DATABASE_URL` da seção 2.3 ainda
-na sessão; troque nome e e-mail pelos seus):
-
-```bash
-psql "$DATABASE_URL" -c "INSERT INTO users (name, email, password_hash, role) VALUES ('<seu nome>', '<seu e-mail>', 'pendente-redefinir', 'master');"
-```
-
-O texto `pendente-redefinir` não é um hash válido: ninguém consegue logar com ele. Os demais campos (id, `is_active`,
-datas) usam o padrão da tabela.
-
-**Passo 2: definir a senha de verdade**, da sua máquina, apontando para o banco do Render. Precisa do SDK .NET 10 local
-e de um terminal interativo (a senha é digitada sem aparecer):
+**Passo 1: criar o primeiro Master**, da sua máquina, apontando para o banco do Render. Precisa do SDK .NET 10 local e
+de um terminal interativo (a senha é digitada sem aparecer, duas vezes). Rode **a partir da pasta `backend/`**:
 
 ```bash
 read -rs ConnectionStrings__Postgres    # cole a string no formato chave=valor com a URL EXTERNA + SSL Mode=Require
@@ -232,14 +221,23 @@ export ConnectionStrings__Postgres
 ```
 
 ```bash
-dotnet run --project tools/ResetMasterPassword -- <seu e-mail>
+dotnet run --project tools/ResetMasterPassword -- --criar --nome "<seu nome>" --email "<seu e-mail>"
 ```
 
-Rode **a partir da pasta `backend/`** (`cd backend` antes): a ferramenta resolve `src/KhazObras.Api` pelo diretório
-atual. Se existir `appsettings.Development.json`, ele é lido primeiro e a variável de ambiente prevalece sobre o arquivo;
-mesmo assim, confira na saída ("Master: ...") que o e-mail mostrado é o do banco do Render, não o do banco local.
+O que a ferramenta faz e garante:
 
-A ferramenta pede a nova senha (mínimo 8 caracteres) duas vezes e grava o hash. Depois:
+- Lê a connection string **somente** da variável `ConnectionStrings__Postgres` (nenhum `appsettings` entra neste modo).
+- **Só cria se não existir nenhum Master** (ativo ou não). Se existir, recusa e manda usar o reset (Passo 1b).
+- A senha **nunca vai por argumento** (vazaria no histórico do shell): é digitada sem eco e confirmada, e precisa
+  seguir as mesmas regras do sistema (mínimo 8 caracteres, maiúscula, minúscula e número). Sem terminal interativo
+  (ex.: script), defina a variável `MASTER_SENHA` (use `read -rs MASTER_SENHA; export MASTER_SENHA` e depois
+  `unset MASTER_SENHA`).
+- Valida nome (até 150 caracteres) e e-mail (formato, até 255) com o mesmo validador da tela Gestão de usuários, grava
+  o hash com o **mesmo hasher do login** e cria o usuário `master` ativo.
+- Não imprime senha nem hash. Erros saem em português, com código de saída diferente de zero e sem stack trace.
+- Não grava log de auditoria (o reset também não grava: a ferramenta fala direto com o banco).
+
+Depois, limpe a sessão:
 
 ```bash
 unset ConnectionStrings__Postgres
@@ -249,7 +247,28 @@ unset ConnectionStrings__Postgres
 unset DATABASE_URL
 ```
 
-**Passo 3: trocar a senha no primeiro acesso.** Entre no front com o Master e troque a senha em **Administração**
+**Passo 1b (só se precisar trocar a senha de um Master existente):** defina de novo a `ConnectionStrings__Postgres`
+(`read -rs ConnectionStrings__Postgres` e `export ConnectionStrings__Postgres`, como no Passo 1), porque o `unset` acima a
+removeu e, sem ela, o reset cai no banco local. Depois rode:
+
+```bash
+dotnet run --project tools/ResetMasterPassword -- <e-mail do Master>
+```
+
+Nesse modo, se existir `appsettings.Development.json` ele é lido primeiro e a variável de ambiente prevalece; confira na
+saída ("Master: ...") que o e-mail é o do banco do Render, não o do banco local.
+
+**Alternativa, só se a ferramenta falhar** (por exemplo, sem SDK .NET): criar a linha com senha provisória inutilizável
+por SQL (com `DATABASE_URL` da seção 2.3 na sessão) e depois definir a senha com o reset (Passo 1b):
+
+```bash
+psql "$DATABASE_URL" -c "INSERT INTO users (name, email, password_hash, role) VALUES ('<seu nome>', '<seu e-mail>', 'pendente-redefinir', 'master');"
+```
+
+O texto `pendente-redefinir` não é um hash válido: ninguém consegue logar com ele. Os demais campos (id, `is_active`,
+datas) usam o padrão da tabela.
+
+**Passo 2: trocar a senha no primeiro acesso.** Entre no front com o Master e troque a senha em **Administração**
 (a tela chama `POST /users/me/senha`, que exige a senha atual). Use uma senha longa e única, guardada em gerenciador de
 senhas. Não use a senha que usa em desenvolvimento.
 
@@ -280,9 +299,9 @@ Daí em diante, os demais usuários (Admin, Client) são criados pela tela **Ges
       origem, a chamada à API é bloqueada pelo navegador.
 - [ ] `GET /healthcheck` anônimo devolve só `status`, `database` e `version`. Nada de string de conexão, nomes de
       servidor ou stack trace.
-- [ ] `GET /openapi/v1.json` (documento OpenAPI) **responde sem autenticação** em produção hoje, porque
-      `MapOpenApi()` não é condicional ao ambiente. Ele lista as rotas, não dados. Decisão sua: aceitar ou aplicar a
-      proposta 2 abaixo.
+- [ ] `GET /openapi/v1.json` responde **404** em produção (anônimo). O `MapOpenApi()` só roda em `Development`, e o
+      `Dockerfile` já fixa `ASPNETCORE_ENVIRONMENT=Production` (não defina `Development` no Render). Teste:
+      `curl -s -o /dev/null -w "%{http_code}" https://<sua-api>/openapi/v1.json` deve imprimir `404`.
 - [ ] Nenhum `appsettings.Development.json` no servidor (a imagem o exclui pelo `.dockerignore`).
 - [ ] Segredos **só** em variáveis de ambiente do Render. `git log -p` e o código não contêm chave, senha ou hash.
 - [ ] `Jwt__Secret` de produção é diferente do de desenvolvimento e tem 64+ caracteres.
@@ -317,7 +336,8 @@ pg_dump "$DATABASE_URL" --format=custom --file=<arquivo-de-backup>.dump
 | API não sobe e o log cita configuração (`R2:...` ou JWT) | Variável obrigatória ausente | Confira a tabela da seção 3.3. |
 | Build do front falha em `tsc` ou `npm ci` | Node fora da faixa suportada | Defina `NODE_VERSION=22` (seção 4). |
 | `ResetMasterPassword` não conecta | URL interna usada da sua máquina; falta `SSL Mode=Require`; IP não liberado | Use a URL **externa**, acrescente `SSL Mode=Require` e, se o certificado for recusado, `Trust Server Certificate=true` (aceitável só para esta ferramenta, uma vez); confira a liberação de IP (conferir no painel). |
-| `ResetMasterPassword`: "Nenhum usuario Master encontrado" | Banco sem Master | Passo 1 da seção 5. |
+| `ResetMasterPassword`: "Nenhum usuario Master encontrado" | Banco sem Master (rodou o reset em vez do `--criar`) | Passo 1 da seção 5 (`--criar`). |
+| `ResetMasterPassword --criar`: "Ja existe um usuario Master" | O banco já tem Master | Use o reset (Passo 1b); confira se a string aponta para o banco certo. |
 | Tela mostra erro 500 com um código | Exceção na API; a resposta traz `{ requestId, message }` | Copie o `requestId`, procure-o nos **Logs** do serviço da API no Render e anote-o no roteiro de aceitação. |
 | Upload falha com erro de armazenamento | `R2__*` errada, token sem permissão no bucket ou endpoint com o bucket no caminho | Confira a seção 6 e o log da API. |
 
@@ -333,13 +353,13 @@ Se algo falhar, mande o **trecho do log sem segredos** e o `requestId`, nunca a 
 
 ---
 
-## Propostas de mudança de código (não aplicadas)
+## Propostas de mudança de código
 
-1. **Criar o primeiro Master sem SQL manual.** Estender `backend/tools/ResetMasterPassword` (ou criar
-   `CreateMaster`) para, quando não houver Master, pedir nome e e-mail e inserir a linha com o hash. Hoje o passo 1 da
-   seção 5 é um `INSERT` manual.
-2. **Restringir `MapOpenApi()` a `Development`** em `Program.cs` (`if (app.Environment.IsDevelopment()) app.MapOpenApi();`),
-   para não publicar o mapa de rotas anonimamente em produção.
+1. ~~**Criar o primeiro Master sem SQL manual.**~~ **Feito** (`chore/deploy-seguranca`): modo `--criar` em
+   `backend/tools/ResetMasterPassword` (seção 5); lógica em `PrimeiroMasterService` (Application), testada em
+   `Security.Tests/PrimeiroMasterServiceTests.cs`. O `INSERT` manual ficou só como alternativa.
+2. ~~**Restringir `MapOpenApi()` a `Development`**~~ **Feito** (`chore/deploy-seguranca`): `Program.cs` só mapeia o
+   documento em `Development`; teste em `Security.Tests/Http/OpenApiAmbienteTests.cs`.
 3. **Aceitar `DATABASE_URL`/URL `postgresql://`** na `NpgsqlConnectionFactory` (converter para chave=valor), para colar a
    URL do Render sem montar a string à mão. Conveniência, não segurança.
 4. **Encaminhar cabeçalhos do proxy** (`UseForwardedHeaders`) se um dia o IP real do cliente for necessário (log,

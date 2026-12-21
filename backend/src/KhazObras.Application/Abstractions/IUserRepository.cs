@@ -20,4 +20,7 @@ public interface IUserRepository
 
     /// <summary>Quantidade de usuarios Master ativos (protege contra ficar sem nenhum Master).</summary>
     Task<int> CountMastersAtivosAsync();
+
+    /// <summary>Existe algum Master, ativo ou nao (usado pela ferramenta que cria o primeiro Master).</summary>
+    Task<bool> ExisteMasterAsync();
 }

@@ -72,8 +72,12 @@ Primeira versão entregue. A versão aparece como "v1.0.0" no rodapé da barra l
 1. Banco: PostgreSQL 16 com o banco `khazobras_db`. Aplique os scripts **001 a 011, na ordem**:
    `psql -d khazobras_db -f database/schema/00N_*.sql` (use o nome completo de cada arquivo em `database/schema/`).
    Nunca edite um script já aplicado.
-2. Primeiro Master: criado **fora do git**, com `backend/tools/ResetMasterPassword` (`dotnet run --project
-   backend/tools/ResetMasterPassword`); troque a senha no primeiro acesso. Nenhum hash de senha é versionado.
+2. Primeiro Master: criado **fora do git**, a partir de `backend/`, com
+   `ConnectionStrings__Postgres` na variável de ambiente e
+   `dotnet run --project tools/ResetMasterPassword -- --criar --nome "<nome>" --email "<e-mail>"` (a senha é pedida sem
+   eco; só funciona se não existir nenhum Master). Para redefinir a senha de um Master existente, a mesma ferramenta sem
+   `--criar`. Troque a senha no primeiro acesso. Nenhum hash de senha é versionado.
+   `/openapi/v1.json` só existe em desenvolvimento (404 em produção).
 3. Variáveis de ambiente do backend (ou `backend/src/KhazObras.Api/appsettings.Development.json`, não versionado):
    `ConnectionStrings__Postgres`, `Jwt__Secret`, `Jwt__Issuer`, `Jwt__Audience`, `R2__AccessKey`, `R2__SecretKey`,
    `R2__Endpoint`, `R2__BucketName` e `Cors__AllowedOrigins__0` (origem exata do front). Nenhum segredo vai para o
