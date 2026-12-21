@@ -18,7 +18,7 @@ public static class ImagemDimensoes
             if (d.Length >= 3 && d[0] == 0xFF && d[1] == 0xD8 && d[2] == 0xFF) return LerJpeg(d, out largura, out altura);
             if (EhWebp(d)) return LerWebp(d, out largura, out altura);
         }
-        catch (ArgumentOutOfRangeException)
+        catch (Exception ex) when (ex is IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
             // defesa extra: qualquer leitura fora do limite = cabecalho invalido
         }
@@ -28,9 +28,13 @@ public static class ImagemDimensoes
         return false;
     }
 
-    /// <summary>Dimensoes legiveis, positivas e dentro de <see cref="RelatorioConsolidadoLimites"/> (lado e area).</summary>
+    /// <summary>
+    /// A imagem pode ser embutida no PDF? GIF NUNCA (decisao do dono): a tela logica do GIF nao limita o tamanho do primeiro quadro
+    /// (Image Descriptor), e os decodificadores podem alargar o bitmap ate ele. Os demais formatos: dimensoes legiveis, positivas e
+    /// dentro de <see cref="RelatorioConsolidadoLimites"/> (lado e area).
+    /// </summary>
     public static bool DentroDoLimite(ReadOnlySpan<byte> d) =>
-        TryLer(d, out var l, out var a) && DentroDoLimite(l, a);
+        !EhGif(d) && TryLer(d, out var l, out var a) && DentroDoLimite(l, a);
 
     public static bool DentroDoLimite(int largura, int altura) =>
         largura > 0
@@ -43,7 +47,8 @@ public static class ImagemDimensoes
         d.Length >= 8 && d[0] == 0x89 && d[1] == 0x50 && d[2] == 0x4E && d[3] == 0x47
         && d[4] == 0x0D && d[5] == 0x0A && d[6] == 0x1A && d[7] == 0x0A;
 
-    private static bool EhGif(ReadOnlySpan<byte> d) =>
+    /// <summary>Magic bytes GIF87a / GIF89a.</summary>
+    public static bool EhGif(ReadOnlySpan<byte> d) =>
         d.Length >= 6 && d[0] == 'G' && d[1] == 'I' && d[2] == 'F' && d[3] == '8' && (d[4] == '7' || d[4] == '9') && d[5] == 'a';
 
     private static bool EhWebp(ReadOnlySpan<byte> d) =>

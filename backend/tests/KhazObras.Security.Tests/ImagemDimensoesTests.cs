@@ -24,7 +24,128 @@ public class ImagemDimensoesTests
         Assert.True(ImagemDimensoes.TryLer(bytes, out var largura, out var altura), formato);
         Assert.Equal(1234, largura);
         Assert.Equal(567, altura);
-        Assert.True(ImagemDimensoes.DentroDoLimite(bytes), formato);
+        Assert.Equal(formato != "gif", ImagemDimensoes.DentroDoLimite(bytes)); // GIF nunca entra no PDF
+    }
+
+    [Fact]
+    public void Gif_e_sempre_recusado_pelos_magic_bytes_mesmo_pequeno_ou_com_tela_1x1()
+    {
+        Assert.True(ImagemDimensoes.EhGif(ImagensDeTeste.Gif(10, 10)));
+        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Gif(10, 10)));
+        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Gif(1, 1)));
+        var bomba = ImagensDeTeste.GifQuadroGigante(1, 30_000);
+        Assert.True(ImagemDimensoes.TryLer(bomba, out var l, out var a)); // a tela logica engana: 1x1
+        Assert.Equal((1, 1), (l, a));
+        Assert.False(ImagemDimensoes.DentroDoLimite(bomba));
+        Assert.False(ImagemDimensoes.DentroDoLimite("GIF87a\x01\x00\x01\x00"u8));
+        Assert.False(ImagemDimensoes.EhGif(ImagensDeTeste.Png(10, 10)));
+    }
+
+    [Fact]
+    public void Lixo_aleatorio_com_seed_fixa_e_prefixos_de_formato_nunca_lanca()
+    {
+        var prefixos = new[]
+        {
+            Array.Empty<byte>(),
+            ImagensDeTeste.Png(100, 100)[..12],
+            ImagensDeTeste.Gif(100, 100)[..6],
+            ImagensDeTeste.Jpeg(100, 100)[..6],
+            ImagensDeTeste.WebpVp8X(100, 100)[..16],
+            ImagensDeTeste.WebpVp8L(100, 100)[..16],
+            ImagensDeTeste.WebpVp8(100, 100)[..16],
+            new byte[] { 0xFF, 0xD8, 0xFF },
+        };
+        var rnd = new Random(20261221);
+        var tamanhos = new[] { 0, 1, 2, 3, 7, 11, 12, 13, 16, 20, 24, 25, 29, 30, 31, 40, 63, 64, 1024 };
+        for (var n = 0; n < 600; n++)
+        {
+            var prefixo = prefixos[n % prefixos.Length];
+            var total = Math.Max(tamanhos[rnd.Next(tamanhos.Length)], prefixo.Length);
+            var buf = new byte[total];
+            rnd.NextBytes(buf);
+            prefixo.CopyTo(buf, 0);
+
+            var ex = Record.Exception(() =>
+            {
+                ImagemDimensoes.TryLer(buf, out _, out _);
+                ImagemDimensoes.DentroDoLimite(buf);
+            });
+            Assert.Null(ex);
+        }
+    }
+
+    // ---------- JPEG: casos de borda ----------
+
+    private static byte[] JpegBruto(params byte[] corpoAposSoi)
+    {
+        var r = new byte[corpoAposSoi.Length + 2];
+        r[0] = 0xFF;
+        r[1] = 0xD8;
+        corpoAposSoi.CopyTo(r, 2);
+        return r;
+    }
+
+    private static byte[] Sof(byte marcador, int largura, int altura) =>
+        [0xFF, marcador, 0x00, 0x11, 0x08, (byte)(altura >> 8), (byte)altura, (byte)(largura >> 8), (byte)largura, 3, 1, 0x22, 0, 2, 0x11, 1, 3, 0x11, 1];
+
+    [Fact]
+    public void Jpeg_progressivo_SOF2_e_lido()
+    {
+        var j = JpegBruto(Sof(0xC2, 3000, 2000));
+        Assert.True(ImagemDimensoes.TryLer(j, out var l, out var a));
+        Assert.Equal((3000, 2000), (l, a));
+        Assert.True(ImagemDimensoes.DentroDoLimite(j));
+    }
+
+    [Fact]
+    public void Jpeg_com_APP1_exif_antes_do_SOF_e_lido()
+    {
+        var exif = new byte[] { 0xFF, 0xE1, 0x00, 0x0A, (byte)'E', (byte)'x', (byte)'i', (byte)'f', 0, 0, 1, 2 }; // tamanho 10 = 2 + 8
+        var j = JpegBruto([.. exif, .. Sof(0xC0, 4032, 3024)]);
+        Assert.True(ImagemDimensoes.TryLer(j, out var l, out var a));
+        Assert.Equal((4032, 3024), (l, a));
+    }
+
+    [Fact]
+    public void Jpeg_com_bytes_de_preenchimento_FF_FF_e_lido()
+    {
+        var j = JpegBruto([0xFF, 0xFF, 0xFF, .. Sof(0xC0, 800, 600)]);
+        Assert.True(ImagemDimensoes.TryLer(j, out var l, out var a));
+        Assert.Equal((800, 600), (l, a));
+    }
+
+    [Fact]
+    public void Jpeg_com_segmento_de_tamanho_menor_que_2_e_ilegivel()
+    {
+        var j = JpegBruto([0xFF, 0xE0, 0x00, 0x01, 0, 0, 0, 0, 0, 0, .. Sof(0xC0, 800, 600)]);
+        Assert.False(ImagemDimensoes.TryLer(j, out _, out _));
+        Assert.False(ImagemDimensoes.DentroDoLimite(j));
+    }
+
+    [Fact]
+    public void Jpeg_com_altura_zero_e_recusado()
+    {
+        var j = JpegBruto(Sof(0xC0, 800, 0));
+        Assert.False(ImagemDimensoes.TryLer(j, out _, out _));
+        Assert.False(ImagemDimensoes.DentroDoLimite(j));
+    }
+
+    [Fact]
+    public void Jpeg_com_tamanho_de_segmento_apontando_para_fora_do_buffer_e_ilegivel()
+    {
+        var j = JpegBruto(0xFF, 0xE1, 0xFF, 0xF0, 1, 2, 3, 4, 5, 6);
+        Assert.False(ImagemDimensoes.TryLer(j, out _, out _));
+        var parcial = JpegBruto(Sof(0xC0, 800, 600))[..10]; // SOF cortado antes da largura
+        Assert.False(ImagemDimensoes.TryLer(parcial, out _, out _));
+    }
+
+    [Fact]
+    public void Jpeg_com_DHT_C4_nao_e_confundido_com_SOF()
+    {
+        var dht = new byte[] { 0xFF, 0xC4, 0x00, 0x04, 0, 0 };
+        var j = JpegBruto([.. dht, .. Sof(0xC0, 640, 480)]);
+        Assert.True(ImagemDimensoes.TryLer(j, out var l, out var a));
+        Assert.Equal((640, 480), (l, a));
     }
 
     [Theory]
@@ -78,15 +199,19 @@ public class ImagemDimensoesTests
     }
 
     [Fact]
-    public void Limite_de_area_40_megapixels_na_fronteira()
+    public void Limite_de_area_25_megapixels_na_fronteira()
     {
-        Assert.Equal(40_000_000, RelatorioConsolidadoLimites.MaxPixelsFoto);
-        Assert.True(ImagemDimensoes.DentroDoLimite(8_000, 5_000)); // exatamente 40 MP
-        Assert.False(ImagemDimensoes.DentroDoLimite(8_000, 5_001));
-        Assert.True(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Png(8_000, 5_000)));
-        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Png(8_000, 5_001)));
-        Assert.True(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.WebpVp8X(8_000, 5_000)));
-        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Jpeg(8_001, 5_000)));
+        Assert.Equal(25_000_000, RelatorioConsolidadoLimites.MaxPixelsFoto);
+        Assert.True(ImagemDimensoes.DentroDoLimite(6_000, 4_000)); // camera de 24 MP
+        Assert.True(ImagemDimensoes.DentroDoLimite(5_000, 5_000)); // exatamente 25 MP
+        Assert.False(ImagemDimensoes.DentroDoLimite(5_000, 5_001)); // 25.005.000
+        Assert.True(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Png(6_000, 4_000)));
+        Assert.True(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Png(5_000, 5_000)));
+        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Png(5_000, 5_001)));
+        Assert.True(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.WebpVp8X(5_000, 5_000)));
+        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.WebpVp8X(5_000, 5_001)));
+        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Jpeg(5_001, 5_000)));
+        Assert.False(ImagemDimensoes.DentroDoLimite(ImagensDeTeste.Png(8_000, 5_000))); // 40 MP: antigo limite
     }
 
     [Fact]

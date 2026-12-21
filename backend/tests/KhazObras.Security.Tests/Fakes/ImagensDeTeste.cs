@@ -27,6 +27,23 @@ public static class ImagensDeTeste
         return Preencher(b, tamanhoTotal);
     }
 
+    /// <summary>GIF com tela logica pequena e primeiro quadro (Image Descriptor 0x2C) gigante: a tela nao limita o bitmap.</summary>
+    public static byte[] GifQuadroGigante(int telaLado, int quadroLado)
+    {
+        var b = new List<byte>(Encoding.ASCII.GetBytes("GIF89a"));
+        Le16(b, telaLado);
+        Le16(b, telaLado);
+        b.AddRange(new byte[] { 0, 0, 0 }); // sem tabela de cores global
+        b.Add(0x2C);
+        Le16(b, 0);
+        Le16(b, 0);
+        Le16(b, quadroLado);
+        Le16(b, quadroLado);
+        b.Add(0);
+        b.AddRange(new byte[] { 2, 2, 0x44, 0x01, 0, 0x3B });
+        return b.ToArray();
+    }
+
     public static byte[] Jpeg(int largura, int altura, int tamanhoTotal = 0)
     {
         var b = new List<byte> { 0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10 };

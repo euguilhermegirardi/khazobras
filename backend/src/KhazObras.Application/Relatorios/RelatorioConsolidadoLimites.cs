@@ -18,8 +18,11 @@ public static class RelatorioConsolidadoLimites
     /// <summary>Lado maximo (px) de uma foto no PDF; acima disso (ou sem cabecalho legivel) vira "(imagem indisponivel)". Protege contra decompression bomb.</summary>
     public const int MaxLadoFotoPx = 10_000;
 
-    /// <summary>Area maxima (largura x altura) de uma foto no PDF, em pixels (40 megapixels).</summary>
-    public const long MaxPixelsFoto = 40_000_000;
+    /// <summary>
+    /// Area maxima (largura x altura) de uma foto no PDF, em pixels (25 megapixels; cobre cameras de 24 MP). Decodificada ocupa
+    /// largura x altura x 4 bytes (25 MP = 100 MB por foto), o que mantem 2 geracoes simultaneas em ~200 MB de decodificacao.
+    /// </summary>
+    public const long MaxPixelsFoto = 25_000_000;
 
     /// <summary>Geracoes simultaneas na instancia (CPU e memoria).</summary>
     public const int MaxGeracoesSimultaneas = 2;

@@ -444,6 +444,33 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task Gif_nunca_e_embutido_mas_os_demais_formatos_normais_seguem()
+    {
+        var c = await CriarAsync(async d =>
+        {
+            await SemearFotosAsync(d, 8);
+            d.Storage.Conteudos[ChaveFoto(0)] = ImagensDeTeste.GifQuadroGigante(1, 30_000); // tela 1x1, quadro 30000x30000
+            d.Storage.Conteudos[ChaveFoto(1)] = ImagensDeTeste.Gif(100, 100); // GIF normal e pequeno
+            d.Storage.Conteudos[ChaveFoto(2)] = ImagensDeTeste.Png(100, 100);
+            d.Storage.Conteudos[ChaveFoto(3)] = ImagensDeTeste.Jpeg(100, 100);
+            d.Storage.Conteudos[ChaveFoto(4)] = ImagensDeTeste.WebpVp8X(100, 100);
+            d.Storage.Conteudos[ChaveFoto(5)] = ImagensDeTeste.WebpVp8L(100, 100);
+            d.Storage.Conteudos[ChaveFoto(6)] = ImagensDeTeste.WebpVp8(100, 100);
+            // 7: padrao (PNG)
+        });
+
+        using var response = await c.Client.SendAsync(c.PedidoAdmin());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var todas = c.D.Pdf.UltimoModelo!.Fotos.Grupos.SelectMany(g => g.Fotos).ToList();
+        Assert.Equal(FotoSituacao.Indisponivel, todas[0].Situacao);
+        Assert.Equal(FotoSituacao.Indisponivel, todas[1].Situacao);
+        Assert.Null(todas[0].Imagem);
+        Assert.Null(todas[1].Imagem);
+        Assert.All(todas.Skip(2), f => Assert.Equal(FotoSituacao.Incluida, f.Situacao));
+    }
+
+    [Fact]
     public async Task Foto_com_dimensoes_gigantes_ou_cabecalho_invalido_vira_indisponivel_e_o_pdf_segue()
     {
         // Poucos bytes, muitos pixels (decompression bomb), em cada formato; mais cabecalho truncado e lixo.
@@ -456,7 +483,7 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
             d.Storage.Conteudos[ChaveFoto(3)] = ImagensDeTeste.WebpVp8X(20_000, 20_000);
             d.Storage.Conteudos[ChaveFoto(4)] = ImagensDeTeste.Png(8, 8)[..20]; // truncado
             d.Storage.Conteudos[ChaveFoto(5)] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24];
-            d.Storage.Conteudos[ChaveFoto(6)] = ImagensDeTeste.Png(9_000, 9_000); // 81 MP: acima da area
+            d.Storage.Conteudos[ChaveFoto(6)] = ImagensDeTeste.Png(9_000, 9_000); // 81 MP: acima da area (limite: 25 MP)
             // 7, 8 e 9: padrao (PNG 100x100)
         });
 
