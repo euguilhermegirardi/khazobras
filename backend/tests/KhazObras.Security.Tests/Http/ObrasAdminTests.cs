@@ -73,11 +73,12 @@ public sealed class ObrasAdminTests : IClassFixture<ApiFactory>
         return new Cenario(client, obras, logs, atorId, clienteId, obraAId, obraBId);
     }
 
-    private static Obra NovaObra(Guid id, string nome, decimal valor, DateTime criadaEm) => new()
+    private static Obra NovaObra(Guid id, string nome, decimal valor, DateTime criadaEm, string? clienteNome = null) => new()
     {
         Id = id,
         Nome = nome,
         Endereco = "Rua Original, 1",
+        ClienteNome = clienteNome,
         ValorContratado = valor,
         DataInicio = new DateOnly(2026, 1, 10),
         DataPrevisaoTermino = new DateOnly(2026, 12, 20),
@@ -524,8 +525,344 @@ public sealed class ObrasAdminTests : IClassFixture<ApiFactory>
             Assert.DoesNotContain(proibidos, p => nome.Contains(p, StringComparison.OrdinalIgnoreCase));
         }
 
+        // ClienteNome e o nome do contratante (texto informativo), nao custo nem margem: o Client pode ve-lo.
         Assert.Equal(
-            new[] { "Id", "Nome", "Endereco", "ValorContratado", "DataInicio", "DataPrevisaoTermino", "Status", "CreatedAt" },
+            new[] { "Id", "Nome", "Endereco", "ValorContratado", "DataInicio", "DataPrevisaoTermino", "Status", "CreatedAt", "ClienteNome" },
             nomes);
+    }
+
+    // ---------- clienteNome (schema 013): texto livre e informativo, nao concede acesso ----------
+
+    private const string LimiteCliente = "Cliente Limite ";
+
+    private static string Cliente150() => (LimiteCliente + new string('x', 150)).Substring(0, 150);
+
+    /// <summary>Corpo do PUT igual ao estado original da obra A (nada muda), mais o trecho opcional de clienteNome.</summary>
+    private static string CorpoOriginalJson(string trechoCliente = "") =>
+        "{\"nome\":\"Casa Silva\",\"endereco\":\"Rua Original, 1\",\"valorContratado\":250000,\"dataInicio\":\"2026-01-10\","
+        + "\"dataPrevisaoTermino\":\"2026-12-20\",\"status\":\"em_andamento\"" + trechoCliente + "}";
+
+    private static List<string?> CamposDoLog(FakeLogAuditoriaRepository logs)
+    {
+        var log = Assert.Single(logs.Logs);
+        using var detalhes = JsonDocument.Parse(log.Detalhes!);
+        return detalhes.RootElement.GetProperty("campos").EnumerateArray().Select(e => e.GetString()).ToList();
+    }
+
+    [Theory]
+    [InlineData(UserRole.Admin)]
+    [InlineData(UserRole.Master)]
+    public async Task Post_grava_e_devolve_clienteNome_aparado_com_acentos_e_audita_sem_detalhes(UserRole role)
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(Pedido(c, HttpMethod.Post, "/obras", role,
+            new { nome = "Reforma Lima", valorContratado = 1m, clienteNome = "  João & Maria Silva — Construções Ltda  " }));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("João & Maria Silva — Construções Ltda", json.RootElement.GetProperty("clienteNome").GetString());
+        var id = json.RootElement.GetProperty("id").GetGuid();
+        Assert.Equal("João & Maria Silva — Construções Ltda", c.Obras.Obras.Single(o => o.Id == id).ClienteNome);
+
+        var log = Assert.Single(c.Logs.Logs);
+        Assert.Equal("obra_criada", log.Acao);
+        Assert.Null(log.Detalhes);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Post_sem_cliente_vazio_ou_so_espacos_grava_null(string? cliente)
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(Pedido(c, HttpMethod.Post, "/obras", UserRole.Admin,
+            new { nome = "Reforma Lima", valorContratado = 1m, clienteNome = cliente }));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("clienteNome").ValueKind);
+        var id = json.RootElement.GetProperty("id").GetGuid();
+        Assert.Null(c.Obras.Obras.Single(o => o.Id == id).ClienteNome);
+    }
+
+    [Fact]
+    public async Task Post_sem_a_propriedade_clienteNome_continua_valido_e_grava_null()
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(
+            PedidoJson(c, HttpMethod.Post, "/obras", """{"nome":"Reforma Lima","valorContratado":1}"""));
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("clienteNome").ValueKind);
+    }
+
+    [Fact]
+    public async Task Post_aceita_150_caracteres_e_150_apos_aparar_e_recusa_151()
+    {
+        var c = await CriarCenarioAsync();
+        var cliente150 = Cliente150();
+
+        Assert.Equal(150, cliente150.Length);
+        Assert.Equal(HttpStatusCode.Created, await EnviarAsync(c, Pedido(c, HttpMethod.Post, "/obras", UserRole.Admin,
+            new { nome = "A", valorContratado = 1m, clienteNome = cliente150 })));
+        // Espacos nas pontas nao contam: o limite vale depois de aparar.
+        Assert.Equal(HttpStatusCode.Created, await EnviarAsync(c, Pedido(c, HttpMethod.Post, "/obras", UserRole.Admin,
+            new { nome = "B", valorContratado = 1m, clienteNome = "  " + cliente150 + "  " })));
+        Assert.All(c.Obras.Obras.Where(o => o.Nome is "A" or "B"), o => Assert.Equal(cliente150, o.ClienteNome));
+
+        var gravacoes = c.Obras.Gravacoes;
+        Assert.Equal(HttpStatusCode.BadRequest, await EnviarAsync(c, Pedido(c, HttpMethod.Post, "/obras", UserRole.Admin,
+            new { nome = "C", valorContratado = 1m, clienteNome = cliente150 + "y" })));
+        Assert.Equal(gravacoes, c.Obras.Gravacoes);
+    }
+
+    [Theory]
+    [InlineData("A\\u0000B")]
+    [InlineData("A\\nB")]
+    [InlineData("\\n")]
+    [InlineData("A\\tB")]
+    [InlineData("\\u202Eevil")]
+    [InlineData("x\\u2066y\\u2069")]
+    [InlineData("a\\u200Fb")]
+    [InlineData("a\\u200Eb")]
+    [InlineData("a\\u061Cb")]
+    public async Task Post_com_clienteNome_com_controle_ou_bidi_retorna_400_e_nada_muda(string cliente)
+    {
+        var c = await CriarCenarioAsync();
+        var json = "{\"nome\":\"Reforma\",\"valorContratado\":1,\"clienteNome\":\"" + cliente + "\"}";
+
+        using var response = await c.Client.SendAsync(PedidoJson(c, HttpMethod.Post, "/obras", json));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("clienteNome", await response.Content.ReadAsStringAsync(), StringComparison.OrdinalIgnoreCase);
+        AssertNadaMudou(c);
+    }
+
+    [Fact]
+    public async Task Put_substitui_clienteNome_devolve_normalizado_e_audita_so_o_nome_do_campo()
+    {
+        var c = await CriarCenarioAsync();
+        c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome = "Cliente Antigo SA";
+
+        using var response = await c.Client.SendAsync(PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}",
+            CorpoOriginalJson(",\"clienteNome\":\"  Construtora Ação Nova Ltda  \"")));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal("Construtora Ação Nova Ltda", json.RootElement.GetProperty("clienteNome").GetString());
+        Assert.Equal("Construtora Ação Nova Ltda", c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome);
+
+        // Auditoria: so o NOME do campo, nunca o valor (nem o antigo, nem o novo).
+        Assert.Equal(new[] { "clienteNome" }, CamposDoLog(c.Logs));
+        var log = c.Logs.Logs.Single();
+        Assert.DoesNotContain("Construtora", log.Detalhes);
+        Assert.DoesNotContain("Antigo", log.Detalhes);
+
+        // A outra obra continua intacta.
+        Assert.Null(c.Obras.Obras.Single(o => o.Id == c.ObraBId).ClienteNome);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(",\"clienteNome\":null")]
+    [InlineData(",\"clienteNome\":\"\"")]
+    [InlineData(",\"clienteNome\":\"   \"")]
+    public async Task Put_com_clienteNome_ausente_null_vazio_ou_espacos_limpa_o_campo(string trecho)
+    {
+        var c = await CriarCenarioAsync();
+        c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome = "Cliente Antigo SA";
+
+        using var response = await c.Client.SendAsync(
+            PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}", CorpoOriginalJson(trecho)));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("clienteNome").ValueKind);
+        Assert.Null(c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome);
+        Assert.Equal(new[] { "clienteNome" }, CamposDoLog(c.Logs));
+    }
+
+    [Fact]
+    public async Task Put_com_o_mesmo_cliente_apos_normalizar_nao_lista_o_campo()
+    {
+        var c = await CriarCenarioAsync();
+        c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome = "Mesmo Cliente";
+
+        Assert.Equal(HttpStatusCode.OK, await EnviarAsync(c,
+            PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}", CorpoOriginalJson(",\"clienteNome\":\"  Mesmo Cliente  \""))));
+
+        Assert.Empty(CamposDoLog(c.Logs));
+    }
+
+    [Fact]
+    public async Task Put_aceita_150_caracteres_e_recusa_151_sem_alterar_nada()
+    {
+        var c = await CriarCenarioAsync();
+        var cliente150 = Cliente150();
+
+        Assert.Equal(HttpStatusCode.OK, await EnviarAsync(c,
+            PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}", CorpoOriginalJson(",\"clienteNome\":\"" + cliente150 + "\""))));
+        Assert.Equal(cliente150, c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome);
+
+        Assert.Equal(HttpStatusCode.BadRequest, await EnviarAsync(c,
+            PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}", CorpoOriginalJson(",\"clienteNome\":\"" + cliente150 + "y\""))));
+        Assert.Equal(cliente150, c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome);
+        Assert.Equal(1, c.Obras.Gravacoes);
+        Assert.Single(c.Logs.Logs);
+    }
+
+    [Theory]
+    [InlineData("A\\u0000B")]
+    [InlineData("A\\nB")]
+    [InlineData("\\u202Eevil")]
+    [InlineData("x\\u2066y\\u2069")]
+    [InlineData("a\\u200Fb")]
+    public async Task Put_com_clienteNome_com_controle_ou_bidi_retorna_400_e_nada_muda(string cliente)
+    {
+        var c = await CriarCenarioAsync();
+
+        using var response = await c.Client.SendAsync(PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}",
+            CorpoOriginalJson(",\"clienteNome\":\"" + cliente + "\"")));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        AssertNadaMudou(c);
+    }
+
+    [Fact]
+    public async Task Put_de_obra_inexistente_com_clienteNome_invalido_continua_404_antes_do_corpo()
+    {
+        var c = await CriarCenarioAsync();
+
+        Assert.Equal(HttpStatusCode.NotFound, await EnviarAsync(c, PedidoJson(c, HttpMethod.Put, $"/obras/{Guid.NewGuid()}",
+            CorpoOriginalJson(",\"clienteNome\":\"A\\u0000B\""))));
+
+        AssertNadaMudou(c);
+    }
+
+    [Fact]
+    public async Task Cliente_Client_nao_consegue_definir_clienteNome_no_POST_nem_no_PUT()
+    {
+        var c = await CriarCenarioAsync();
+
+        Assert.Equal(HttpStatusCode.Forbidden, await EnviarAsync(c, Pedido(c, HttpMethod.Post, "/obras", UserRole.Client,
+            new { nome = "Nova", valorContratado = 1m, clienteNome = "Eu mesmo" })));
+        Assert.Equal(HttpStatusCode.Forbidden, await EnviarAsync(c, Pedido(c, HttpMethod.Put, $"/obras/{c.ObraBId}", UserRole.Client,
+            new { nome = "Predio Centro", valorContratado = 900000m, status = "em_andamento", clienteNome = "Eu mesmo" })));
+        Assert.Equal(HttpStatusCode.Unauthorized, await EnviarAsync(c, Pedido(c, HttpMethod.Put, $"/obras/{c.ObraBId}", null,
+            new { nome = "Predio Centro", valorContratado = 900000m, status = "em_andamento", clienteNome = "Anonimo" })));
+
+        AssertNadaMudou(c);
+        Assert.All(c.Obras.Obras, o => Assert.Null(o.ClienteNome));
+    }
+
+    [Fact]
+    public async Task Texto_do_clienteNome_nao_concede_acesso_a_ninguem()
+    {
+        var c = await CriarCenarioAsync();
+        // Um Client SEM vinculo com a obra, cujo "nome" e o mesmo texto informado no campo.
+        var semVinculoId = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.OK, await EnviarAsync(c,
+            PedidoJson(c, HttpMethod.Put, $"/obras/{c.ObraAId}", CorpoOriginalJson(",\"clienteNome\":\"Usuario\""))));
+
+        var token = TestTokens.For(UserRole.Client, semVinculoId);
+        using var detalhe = new HttpRequestMessage(HttpMethod.Get, $"/obras/{c.ObraAId}");
+        detalhe.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        using var lista = new HttpRequestMessage(HttpMethod.Get, "/obras?pageIndex=0&pageSize=20");
+        lista.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+
+        using var respDetalhe = await c.Client.SendAsync(detalhe);
+        using var respLista = await c.Client.SendAsync(lista);
+
+        Assert.Equal(HttpStatusCode.Forbidden, respDetalhe.StatusCode);
+        Assert.DoesNotContain("Usuario", await respDetalhe.Content.ReadAsStringAsync());
+        Assert.Equal(HttpStatusCode.OK, respLista.StatusCode);
+        using var json = JsonDocument.Parse(await respLista.Content.ReadAsStringAsync());
+        Assert.Equal(0, json.RootElement.GetProperty("totalItems").GetInt32());
+        Assert.Empty(json.RootElement.GetProperty("items").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Get_detalhe_devolve_clienteNome_para_Admin_e_para_o_Client_da_propria_obra_e_nunca_o_da_alheia()
+    {
+        var c = await CriarCenarioAsync();
+        c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome = "Construtora Alfa Ltda";
+        c.Obras.Obras.Single(o => o.Id == c.ObraBId).ClienteNome = "Construtora Beta Secreta";
+
+        using var admin = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras/{c.ObraAId}", UserRole.Admin));
+        using var master = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras/{c.ObraBId}", UserRole.Master));
+        using var propria = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras/{c.ObraAId}", UserRole.Client));
+        using var alheia = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras/{c.ObraBId}", UserRole.Client));
+        using var inexistente = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras/{Guid.NewGuid()}", UserRole.Client));
+        using var semToken = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, $"/obras/{c.ObraAId}", null));
+
+        Assert.Equal("Construtora Alfa Ltda", await ClienteNomeAsync(admin));
+        Assert.Equal("Construtora Beta Secreta", await ClienteNomeAsync(master));
+        Assert.Equal("Construtora Alfa Ltda", await ClienteNomeAsync(propria));
+        Assert.Equal(HttpStatusCode.Forbidden, alheia.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, inexistente.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, semToken.StatusCode);
+        Assert.DoesNotContain("Beta", await alheia.Content.ReadAsStringAsync());
+    }
+
+    [Fact]
+    public async Task Get_lista_devolve_clienteNome_ou_null_para_Admin_e_so_o_da_obra_vinculada_para_o_Client()
+    {
+        var c = await CriarCenarioAsync();
+        c.Obras.Obras.Single(o => o.Id == c.ObraAId).ClienteNome = "Construtora Alfa Ltda";
+        // A obra B fica sem cliente (null) para o Admin; um nome de B nunca pode aparecer para o Client da obra A.
+
+        using var admin = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, "/obras?pageIndex=0&pageSize=20", UserRole.Admin));
+        using var cliente = await c.Client.SendAsync(Pedido(c, HttpMethod.Get, "/obras?pageIndex=0&pageSize=20", UserRole.Client));
+
+        Assert.Equal(HttpStatusCode.OK, admin.StatusCode);
+        using var jsonAdmin = JsonDocument.Parse(await admin.Content.ReadAsStringAsync());
+        var itens = jsonAdmin.RootElement.GetProperty("items").EnumerateArray().ToList();
+        Assert.Equal(2, itens.Count);
+        Assert.Equal("Construtora Alfa Ltda", itens.Single(i => i.GetProperty("id").GetGuid() == c.ObraAId).GetProperty("clienteNome").GetString());
+        Assert.Equal(JsonValueKind.Null, itens.Single(i => i.GetProperty("id").GetGuid() == c.ObraBId).GetProperty("clienteNome").ValueKind);
+
+        Assert.Equal(HttpStatusCode.OK, cliente.StatusCode);
+        using var jsonCliente = JsonDocument.Parse(await cliente.Content.ReadAsStringAsync());
+        var item = Assert.Single(jsonCliente.RootElement.GetProperty("items").EnumerateArray());
+        Assert.Equal(c.ObraAId, item.GetProperty("id").GetGuid());
+        Assert.Equal("Construtora Alfa Ltda", item.GetProperty("clienteNome").GetString());
+        Assert.DoesNotContain("Predio", jsonCliente.RootElement.GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<string?> ClienteNomeAsync(HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        using var json = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        return json.RootElement.GetProperty("clienteNome").GetString();
+    }
+
+    /// <summary>
+    /// O texto do cliente nao pode arrastar custo ou margem para as respostas que o Client ve: o cabecalho do dashboard e a obra
+    /// so ganharam <c>ClienteNome</c>, e nenhum tipo alcancavel a partir deles tem nome de custo/margem/lucro.
+    /// </summary>
+    [Fact]
+    public void DTOs_vistos_pelo_Client_ganharam_so_ClienteNome_e_continuam_sem_tipos_administrativos()
+    {
+        var proibidos = new[] { "custo", "margem", "lucro", "despesa", "gasto", "rentabilidade", "financeiro", "peso" };
+
+        foreach (var tipo in new[] { typeof(ObraResponse), typeof(KhazObras.Application.Dtos.Dashboard.DashboardObraResponse) })
+        {
+            var nomes = tipo.GetProperties().Select(p => p.Name).ToList();
+            Assert.Contains("ClienteNome", nomes);
+            Assert.Equal(typeof(string), tipo.GetProperty("ClienteNome")!.PropertyType);
+            foreach (var nome in nomes)
+            {
+                Assert.DoesNotContain(proibidos, p => nome.Contains(p, StringComparison.OrdinalIgnoreCase));
+            }
+        }
+
+        Assert.Equal(
+            new[] { "Id", "Nome", "DataInicio", "DataPrevisaoTermino", "Status", "ClienteNome" },
+            typeof(KhazObras.Application.Dtos.Dashboard.DashboardObraResponse).GetProperties().Select(p => p.Name).ToArray());
     }
 }
