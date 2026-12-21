@@ -147,7 +147,7 @@ for (const role of ['Admin', 'Master'] as const) {
     await page.getByRole('button', { name: 'Nova obra' }).click();
     const novo = page.getByRole('dialog', { name: 'Nova obra' });
     await expect(novo.getByLabel('Situação')).toHaveCount(0);
-    await novo.getByLabel('Nome').fill('Casa Nova');
+    await novo.getByLabel('Nome', { exact: true }).fill('Casa Nova');
     await novo.getByLabel('Cliente (nome do contratante)').fill('  João Lima ');
     await novo.getByLabel('Valor contratado (R$)').fill('350.000,50');
     await novo.getByLabel('Início').fill('2026-05-10');
@@ -175,7 +175,7 @@ for (const role of ['Admin', 'Master'] as const) {
     // Editar: pausar e reduzir o valor (aviso aparece, não bloqueia)
     await page.getByRole('button', { name: 'Editar Residencial Aurora' }).click();
     const edicao = page.getByRole('dialog', { name: 'Editar obra' });
-    await expect(edicao.getByLabel('Nome')).toHaveValue('Residencial Aurora');
+    await expect(edicao.getByLabel('Nome', { exact: true })).toHaveValue('Residencial Aurora');
     await expect(edicao.getByLabel('Valor contratado (R$)')).toHaveValue('552055,00');
     await expect(edicao.getByText(/Reduzir o valor contratado/)).toHaveCount(0);
     await edicao.getByLabel('Valor contratado (R$)').fill('500.000,00');
@@ -217,22 +217,22 @@ test('Admin: 400 cai no campo certo e corrigir reenvia; 500 mostra o requestId e
   falhas.post.push(erro400({ Nome: ['O nome já está em uso.'], ValorContratado: ['Valor inválido.'] }));
   await page.getByRole('button', { name: 'Nova obra' }).click();
   const novo = page.getByRole('dialog', { name: 'Nova obra' });
-  await novo.getByLabel('Nome').fill('Casa Nova');
+  await novo.getByLabel('Nome', { exact: true }).fill('Casa Nova');
   await novo.getByLabel('Valor contratado (R$)').fill('100');
   await novo.getByRole('button', { name: 'Criar obra' }).click();
 
   await expect(novo.getByText('O nome já está em uso.')).toBeVisible();
   await expect(novo.getByText('Valor inválido.')).toBeVisible();
-  await expect(novo.getByLabel('Nome')).toHaveAttribute('aria-invalid', 'true');
-  await expect(novo.getByLabel('Nome')).toBeFocused();
+  await expect(novo.getByLabel('Nome', { exact: true })).toHaveAttribute('aria-invalid', 'true');
+  await expect(novo.getByLabel('Nome', { exact: true })).toBeFocused();
   await expect(novo).toBeVisible();
 
   // 500 com requestId
   falhas.post.push({ status: 500, json: { requestId: 'req-e2e-obra-500', message: 'Erro interno.' } });
-  await novo.getByLabel('Nome').fill('Casa Nova 2');
+  await novo.getByLabel('Nome', { exact: true }).fill('Casa Nova 2');
   await novo.getByRole('button', { name: 'Criar obra' }).click();
   await expect(novo.getByRole('alert')).toContainText('req-e2e-obra-500');
-  await expect(novo.getByLabel('Nome')).toHaveValue('Casa Nova 2');
+  await expect(novo.getByLabel('Nome', { exact: true })).toHaveValue('Casa Nova 2');
 
   await novo.getByRole('button', { name: 'Tentar novamente' }).click();
   await expect(novo).toHaveCount(0);
@@ -261,7 +261,7 @@ test('validação no navegador: término antes do início não envia nada', asyn
 
   await page.getByRole('button', { name: 'Nova obra' }).click();
   const novo = page.getByRole('dialog', { name: 'Nova obra' });
-  await novo.getByLabel('Nome').fill('Casa Nova');
+  await novo.getByLabel('Nome', { exact: true }).fill('Casa Nova');
   await novo.getByLabel('Valor contratado (R$)').fill('abc');
   await novo.getByLabel('Início').fill('2026-05-10');
   await novo.getByLabel('Previsão de término').fill('2026-05-09');
