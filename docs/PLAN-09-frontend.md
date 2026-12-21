@@ -623,6 +623,25 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
   (a obra não tem campo de cliente). (8) "Editar" fica fora do `Link` do card (botão dentro de link é inválido), numa linha abaixo do card, com `aria-label="Editar <nome>"`. Sem exclusão de obra.
   Testes: `obras/pages/ObrasAdmin.test.tsx` e `obras/obraForm.test.ts`; fixture `src/test/obrasAdmin.ts`; mock de captura `frontend/e2e/mocks/obras-admin.json`. Pendente: tester (e2e, limite de 50+ obras),
   design-reviewer (captura do diálogo aberto) e security-reviewer.
+- **Cliente na obra, backend (21/12, `feat/cliente-na-obra`, COM script SQL `013_obra_cliente_nome.sql`; backend NÃO compilado nem testado, sem `dotnet` no ambiente):** pedido do dono: informar quem é o
+  contratante ao criar/editar a obra. A lacuna "a obra não tem campo de cliente" (Decisões de "Obras admin, backend", item 7 do front e item (i) do backlog de Obras admin) está **resolvida no backend**;
+  falta o front (builder). **O script 013 precisa ser aplicado antes de usar:** `psql -d khazobras_db -f database/schema/013_obra_cliente_nome.sql` (sem ele, todo `SELECT`/`INSERT`/`UPDATE` de obra falha com coluna inexistente).
+  - **Decisão de design:** coluna de **texto livre** `obras.cliente_nome VARCHAR(150) NULL` (CHECK: nunca só espaços), **só informativa** (ex.: "Construtora X Ltda", "João e Maria Silva"). **Não** cria
+    nem substitui o vínculo de acesso: o vínculo cliente↔obra continua sendo `user_obra`, exclusivo do Master em Gestão de usuários, e o texto **não concede acesso a ninguém**. Sem endpoint que liste usuários
+    para Admin, sem entidade Cliente, sem mudança de permissões, sem índice, sem backfill (obras existentes ficam `null`).
+  - **Contrato (todos camelCase; `clienteNome` = `string | null`):**
+    - `POST /obras` e `PUT /obras/{id}` (`AdminOrMaster`, ordem e status inalterados): corpo ganha `clienteNome?`. **No PUT é substituição completa como os demais opcionais: ausente, `null`, `""` ou só espaços = limpa (`null`).**
+      Normalização no servidor: `Trim()`; vazio vira `null`. Validação (400 no campo `clienteNome`): até **150 caracteres depois de aparar**; sem caractere de controle (`char.IsControl`, inclui `\n` e `\t`) e sem caractere de
+      direção do texto/bidi (U+200E, U+200F, U+061C, U+202A a U+202E, U+2066 a U+2069). Acentos e Unicode normal são aceitos. A resposta (201 / 200) devolve `clienteNome` já normalizado.
+    - **Respostas que passam a incluir `clienteNome`:** corpo de `POST /obras` e `PUT /obras/{id}`; `GET /obras/{id}`; itens de `GET /obras` (Admin/Master e Client); `obra` do `GET /obras/{id}/dashboard` (cliente)
+      e do dashboard admin (`DashboardObraResponse`). O **Client enxerga o `clienteNome` da própria obra** (é o nome do contratante, não custo nem margem); obra alheia continua 403, sem vazar.
+      Resposta de obra agora: `{ id, nome, endereco, valorContratado, dataInicio, dataPrevisaoTermino, status, createdAt, clienteNome }`.
+    - **Auditoria:** `obra_atualizada` inclui `"clienteNome"` em `campos` quando mudou (nunca o valor); `obra_criada` segue só com o id da obra.
+    - **PDF consolidado:** a capa mostra a linha "Cliente: <nome>" quando houver (omitida se `null`); texto limpo por `TextoSeguro`; o modelo continua sem custo/margem.
+  - **Para o builder:** campo "Cliente" (opcional, ≤ 150, `maxLength` 150) em `ObraForm` (criar e editar), espelhando a validação acima (sem controle/bidi); mostrar "Cliente: <nome>" no card da obra quando houver
+    (omitir a linha se `null`); trocar o texto do formulário que manda vincular o cliente em Gestão de usuários por uma dica de que o campo é só informativo e **não dá acesso** (o acesso segue em Gestão de usuários).
+    Tipos: `clienteNome: string | null` em `Obra` e em `DashboardObra`. Enviar `clienteNome: null` (ou omitir) para limpar no PUT.
+  - **Varredura do módulo Obras:** ver "Backlog de segurança de Cliente na obra" abaixo.
 
 ### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
 Itens (a) a (c) eram tokens globais herdados do protótipo (decisão do dono, autorizada em 20/12): **RESOLVIDOS na branch `feat/contraste-tokens`**
