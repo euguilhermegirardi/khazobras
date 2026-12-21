@@ -102,6 +102,7 @@ psql -d khazobras_db -f database/schema/008_etapas_percentual_concluido.sql
 psql -d khazobras_db -f database/schema/009_empresa_equipe.sql
 psql -d khazobras_db -f database/schema/010_fornecedores_categoria_ativo.sql
 psql -d khazobras_db -f database/schema/011_proximas_acoes.sql
+psql -d khazobras_db -f database/schema/012_rdo.sql
 ```
 
 **2. Backend**
