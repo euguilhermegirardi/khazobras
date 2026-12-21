@@ -18,7 +18,7 @@ public static class RdoRegras
     public const int OcorrenciasMaximo = 4000;
     public const int ObservacoesMaximo = 2000;
 
-    /// <summary>Tamanho do trecho de servicos executados na listagem (acima disso, corta e acrescenta reticencias).</summary>
+    /// <summary>Tamanho maximo, no total, do trecho de servicos executados na listagem (acima disso, corta e termina em reticencias).</summary>
     public const int ResumoMaximo = 200;
 
     public static readonly DateOnly DataMinima = new(2000, 1, 1);
@@ -65,8 +65,8 @@ public static class RdoRegras
     public static int TotalPessoas(IEnumerable<RdoEquipeItem> equipe) => equipe.Sum(i => i.Quantidade);
 
     /// <summary>
-    /// Trecho da listagem: ate <see cref="ResumoMaximo"/> caracteres; se for maior, corta (sem partir um par substituto
-    /// UTF-16) e acrescenta reticencias.
+    /// Trecho da listagem, com no maximo <see cref="ResumoMaximo"/> caracteres NO TOTAL: texto maior e cortado (sem partir um
+    /// par substituto UTF-16) e termina em reticencias (U+2026), que contam no limite.
     /// </summary>
     public static string Resumir(string texto)
     {
@@ -75,7 +75,12 @@ public static class RdoRegras
             return texto;
         }
 
-        var corte = char.IsHighSurrogate(texto[ResumoMaximo - 1]) ? ResumoMaximo - 1 : ResumoMaximo;
+        var corte = ResumoMaximo - 1; // 199 caracteres do texto + a reticencia
+        if (char.IsHighSurrogate(texto[corte - 1]))
+        {
+            corte--;
+        }
+
         return texto[..corte].TrimEnd() + "…";
     }
 }

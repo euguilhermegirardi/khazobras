@@ -2821,7 +2821,7 @@ app.MapGet("/obras/{obraId:guid}/rdo", async (Guid obraId, RdoService service, O
 .WithName("GetRdoByObra")
 .WithTags("Rdo")
 .WithSummary("Listar RDOs da obra")
-.WithDescription("Paginado ({ totalItems, pageIndex, pageSize, items }; pageIndex base 0, pageSize 1..100, padrão 20), data mais nova primeiro. Filtro opcional dataInicio/dataFim (yyyy-MM-dd, inclusivos; fim >= início). Item resumo com servicosExecutados truncado em 200 caracteres. Obra inexistente = 404; sem acesso = 403; parâmetros inválidos = 400. Somente Admin/Master")
+.WithDescription("Paginado ({ totalItems, pageIndex, pageSize, items }; pageIndex base 0, pageSize 1..100, padrão 20), data mais nova primeiro. Filtro opcional dataInicio/dataFim (yyyy-MM-dd, inclusivos; fim >= início). Item resumo com servicosExecutados truncado em 200 caracteres no total (termina em reticências). Obra inexistente = 404; sem acesso = 403; parâmetros inválidos = 400. Somente Admin/Master")
 .Produces<PagedResult<RdoResumoResponse>>(StatusCodes.Status200OK)
 .ProducesValidationProblem()
 .Produces(StatusCodes.Status404NotFound);
