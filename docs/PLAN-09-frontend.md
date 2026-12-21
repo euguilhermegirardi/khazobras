@@ -66,7 +66,7 @@ Bloco C: analítico (lacuna de backend declarada em "Lacunas": KPIs internos, Cu
 - [x] 3. Próximas ações (SPEC §6 item 3: "página própria; era section do dashboard no protótipo"; tabela Ação | Responsável | Prazo | Status). **Entregue em `feat/proximas-acoes` (tester, design e segurança GREEN, sem rodada de correção; relatório `docs/relatorios/2026-12-18-proximas-acoes.md`). Backend pronto (gap-filler). Tela: `modules/proximas-acoes`, rota `/admin/obras/:obraId/proximas-acoes`, item "Próximas ações" logo depois de "Dashboard" no bloco da obra de `ADMIN_NAV`; decisões em "Decisões", Próximas ações, front. Backend NÃO compilado nem rodado: o ambiente não tem `dotnet`; rodar `dotnet build backend/KhazObras.slnx` + `dotnet test backend/tests/KhazObras.Security.Tests` no Mac antes de mesclar.** **Aplicar o script 011 no Mac antes de usar a tela: `psql -d khazobras_db -f database/schema/011_proximas_acoes.sql`; backend não compilado.** Contrato (completo em `backend/docs/API.md` > Módulo Próximas ações; todas aninhadas na obra, AdminOrMaster: sem token 401, Client 403 sem corpo, obra inexistente 404, ação de outra obra 404; **sem rota de cliente**): `GET /obras/{obraId}/proximas-acoes?busca=&status=` (array simples, teto 500; ordem: concluídas por último, depois `prazo` crescente com os sem prazo no fim, depois criação; `busca` literal em descrição/responsável até 150; `status` em snake_case `pendente|em_andamento|concluida`, inválido = 400), `GET .../{id}` (200; 404), `POST` (201 + Location; só `descricao` obrigatória; `status` padrão `pendente`), `PUT .../{id}` (**substituição completa**: `status` obrigatório; `responsavel`/`prazo` ausentes limpam; 404 antes do corpo), `DELETE .../{id}` (204; definitivo). Request: `{ descricao (obrigatória, até 300), responsavel (até 120), prazo (yyyy-MM-dd, 2000 a 2100), status }`. DTO de resposta `{ id, obraId, descricao, responsavel, prazo, status (Pendente|EmAndamento|Concluida), atrasada, createdAt, updatedAt }`; `responsavel` e `prazo` podem ser `null`. **`atrasada` vem pronta da API** (prazo < hoje em São Paulo e status ≠ Concluida; a tela não recalcula). Qualquer status pode virar outro (sem 409). Auditoria `proxima_acao_criada/atualizada/removida` (só o id). Decisões em "Decisões" (Próximas ações, backend).
 
 Bloco D
-- [ ] 6. RDO (diário de obra). Verificar no schema e em `Program.cs` o que já existe do backend.
+- [ ] 6. RDO (diário de obra; SPEC §6 item 6, que só cita o nome: escopo decidido pelo dono e delegado, ver "Decisões", RDO, backend). **Backend EM ANDAMENTO em `feat/rdo` (gap-filler; script `database/schema/012_rdo.sql` criado: o usuário aplica no Mac com `psql -d khazobras_db -f database/schema/012_rdo.sql`). Backend NÃO compilado (sem `dotnet` no ambiente).** Tela ainda não iniciada (builder); contrato final no commit de docs desta branch.
 
 Já entregues: 1 Hub, 5 Gantt editável, 7 Medições, 8 Financeiro, 9 Contratos, 11 Relatório fotográfico, 12 Projetos, 13 Relatório ao cliente (A1 a A8 na tabela abaixo).
 
@@ -235,6 +235,25 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
 
 ## Decisões
 
+- **RDO, backend (`feat/rdo`; gap-filler; backend NÃO compilado, sem `dotnet`; script `012_rdo.sql` a aplicar pelo usuário).** O SPEC §6 item 6
+  só cita o nome "RDO"; as decisões abaixo são do dono, delegadas ao agente:
+  - Um RDO por obra e por dia, feito pelo engenheiro (Admin/Master): tabela `rdo` com `UNIQUE (obra_id, data)`. Duplicata no POST, ou no
+    PUT ao mudar a data para uma já usada = **409** (checagem prévia no service + captura do SQLSTATE 23505 no repositório para a corrida).
+  - **Cliente não vê o RDO** (nem leitura): todas as rotas `AdminOrMaster` (Client 403, sem token 401). Nenhum DTO de cliente alcança os DTOs do
+    RDO (teste de reflexão em `RdoTests`). Não aparece em dashboard, relatório ao cliente nem notificações.
+  - Vocabulário (request em snake_case, resposta em PascalCase): clima da manhã/tarde `sol|nublado|chuva|chuva_forte`; condição de trabalho
+    `normal|parcial|paralisado`. Colunas `TEXT` + `CHECK` (como `proximas_acoes`; sem enum do Postgres, sem cast); `equipe` é `JSONB` com `::jsonb`.
+  - Equipe: lista de `{ funcao (1 a 80, sem controle), quantidade (1 a 999) }`, 0 a 30 itens, funções distintas sem diferenciar maiúsculas.
+    `totalPessoas` (soma das quantidades) é calculado no service.
+  - Data obrigatória, `yyyy-MM-dd`, não futura pelo relógio de São Paulo (`RelogioSaoPaulo`) e não anterior a 2000-01-01.
+  - Textos: `servicosExecutados` 1 a 4000; `ocorrencias` até 4000 e `observacoes` até 2000, opcionais (vazio/espaços = `null`); sem caracteres de controle.
+  - Ordem dos checks em todas as rotas: obra 404 → `ObraAccessService` 403 → parâmetros da query (400) / RDO DESTA obra 404 (PUT/DELETE/GET) →
+    corpo 400 → duplicata 409 → ator inexistente 401 antes de gravar. Todo SQL leva `AND obra_id = @ObraId`.
+  - Autor: o padrão do projeto grava `created_by_user_id`; o detalhe expõe `criadoPor` (nome, `LEFT JOIN users`; `null` se não houver). Só em DTO de admin.
+  - Auditoria (`rdo_criado`, `rdo_atualizado` com `{ campos: [...] }`, `rdo_removido`; só ids e nomes de campos, nunca valores), gravada depois da
+    escrita, fora da transação, como nos módulos vizinhos (Próximas ações, Obras).
+  - "Admin sem acesso à obra = 403" não tem teste: `ObraAccessService` libera toda obra existente para Admin/Master (o 403 vem da política `AdminOrMaster`, Client).
+  - Fora do escopo: fotos no RDO (o relatório fotográfico já existe; pós-1.0.0), assinatura, PDF (próxima unidade), tela (builder).
 - **Deploy: segurança (`chore/deploy-seguranca`; backend não compilado, sem `dotnet`):**
   - **OpenAPI só em desenvolvimento:** `app.MapOpenApi()` em `Program.cs` passa a ficar dentro de `if (app.Environment.IsDevelopment())`;
     em produção `/openapi/v1.json` responde 404 (não há Swagger UI nem Scalar no projeto). `/healthcheck` intacto. Teste em
