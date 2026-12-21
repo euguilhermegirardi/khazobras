@@ -21,7 +21,7 @@ function apiContada() {
 
 describe('Prestadores - acesso por perfil', () => {
   it.each(['Admin', 'Master'] as const)(
-    '%s entra, vê o título e o item "Prestadores" ativo, como último do bloco da obra (12 itens)',
+    '%s entra, vê o título e o item "Prestadores" ativo, como último do bloco da obra (16 itens)',
     async (role) => {
       apiContada();
       renderApp(ROTA, role);
@@ -32,7 +32,7 @@ describe('Prestadores - acesso por perfil', () => {
       expect(link).toHaveAttribute('aria-current', 'page');
 
       const nomes = linksDaObra();
-      expect(nomes).toHaveLength(15);
+      expect(nomes).toHaveLength(16);
       expect(nomes[nomes.length - 1]).toBe('Prestadores');
       expect(nomes[nomes.length - 2]).toBe('Estoque');
       expect(await screen.findByRole('table')).toBeInTheDocument();
@@ -92,9 +92,9 @@ describe('Prestadores - acesso por perfil', () => {
     expect(CLIENT_NAV.obra).toHaveLength(8);
   });
 
-  it('o item é o 15º do bloco da obra do admin, sem restrição de papel e com o caminho da obra', () => {
-    const item = ADMIN_NAV.obra[14];
-    expect(ADMIN_NAV.obra).toHaveLength(15);
+  it('o item é o 16º do bloco da obra do admin, sem restrição de papel e com o caminho da obra', () => {
+    const item = ADMIN_NAV.obra[15];
+    expect(ADMIN_NAV.obra).toHaveLength(16);
     expect(item?.label).toBe('Prestadores');
     expect(item?.to).toBe('/admin/obras/:obraId/prestadores');
     expect(item?.roles).toBeUndefined();

@@ -1235,6 +1235,35 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
   - **Testes mínimos do builder** (`modules/kpis/pages/KpisPage.test.tsx`, 12): acesso por role (Client sem chamada), KPIs, `rotuloFormulas` e
     avisos, "n/d", reserva local, aba Tabela, gráfico acessível, vazio, erro 500, posição no menu e varredura dos fontes. O tester amplia (lista
     cheia de 120 meses em `*Limite.test.tsx`, e2e).
+- **RDO, front** (`feat/rdo`, 20/12; SPEC §6 item 6 só cita o nome; contrato em "RDO, backend"; aparência: `rdo.png` (só a ordem no menu e o
+  vazio "Nenhum RDO...") + padrão de lista com diálogo de Prestadores e período/paginação do Histórico). **Tela entregue** (checkbox do item 6
+  segue `[ ]` até o fim do ciclo). `interfaces/rdo.ts` (espelha `RdoResponse`/`RdoResumoResponse`/request), `modules/rdo/` (`api` com
+  `encodeURIComponent` em todo segmento, `hooks` com chaves `['obra', obraId, 'rdo', 'lista'|'detalhe', ...]`, `constants` com os mapas
+  `CLIMA_REQUEST`/`CLIMA_DA_RESPOSTA` e `CONDICAO_REQUEST`/`CONDICAO_DA_RESPOSTA`, `rdoForm` (Zod), `filtros`, `components/`,
+  `pages/RdoAdminPage`), fixtures em `test/rdo.ts`, mock de captura `e2e/mocks/rdo.json` (rota `/admin/obras/a1/rdo`).
+  - **Rota e menu:** `/admin/obras/:obraId/rdo` (Admin e Master; Client → `/sem-permissao` sem chamar a API) e item "RDO" (`ClipboardList`) em
+    `ADMIN_NAV.obra` entre "Gantt editável" e "Medições" (ordem do protótipo; bloco da obra passa a 16 itens; menu do cliente não muda).
+  - **Página:** título "RDO — diário de obra", botão "Novo RDO" nas ações do `PageSection`, card "Diários registrados" com período (De/Até,
+    validação fim ≥ início antes de chamar a API, "Limpar"), tabela paginada (20 por página, data mais nova primeiro): data dd/mm/aaaa + dia da
+    semana curto, clima manhã/tarde com ícone + texto, condição em badge (Normal verde, Parcial âmbar, Paralisado vermelho), pessoas, resumo
+    dos serviços (truncado com `title`), "Com ocorrências" (badge âmbar) ou "—", ações Ver/Editar/Remover. Estados: skeleton, vazio ("Nenhum RDO
+    registrado" + dica; com filtro "Nenhum RDO neste período"), erro com "Tentar de novo" (`ErrorState`), 404/403 de obra com link ao hub.
+  - **Diálogos:** Ver (`RdoDetalheDialog`, somente leitura: clima, condição, equipe em tabela com total, textos com quebra de linha preservada,
+    autor, criado e atualizado); Novo/Editar (`RdoDialog` + `RdoForm`; ao editar busca o detalhe e só monta o formulário com ele; a query de
+    detalhe tem `gcTime: 0` para nunca preencher o formulário com cópia velha); Remover (`RemoverRdoDialog`, "a exclusão é definitiva" e libera a
+    data). Sucesso = `Alert` na página ("RDO registrado.", "RDO atualizado.", "RDO removido."), sem toast; `useDevolverFoco` nos três.
+  - **Formulário** (React Hook Form + Zod espelhando o validator): Data (padrão hoje, `max` = hoje local, ≥ 2000-01-01), Condição de trabalho e
+    Clima da manhã/tarde (selects com "Selecione": sem padrão para não gravar dado errado em silêncio), Equipe presente (lista dinâmica
+    função 1–80 + quantidade 1–999, até 30, funções distintas sem diferenciar maiúsculas, total ao vivo, "Adicionar função" desabilitado em 30),
+    Serviços executados (obrigatório, 4000, contador), Ocorrências (4000) e Observações (2000) opcionais. Texto longo recusa controle (menos
+    `\n` `\t`) e direção do texto; função recusa qualquer controle. 400 do servidor mapeado aos campos, inclusive `Equipe[i].Funcao|Quantidade`
+    na linha certa (o que não casar vai num alerta geral); **409 aparece no campo Data**.
+  - **Histórico:** rótulos `rdo_criado`, `rdo_atualizado`, `rdo_removido` e entidade `rdo` em `historico/constants.ts` (lista do teste
+    atualizada; é ação nova de verdade do backend).
+  - **Segurança:** o cliente não tem rota, item de menu nem DTO do RDO; nenhum módulo de cliente importa `modules/rdo`.
+  - **Testes antigos ajustados** (bloco da obra de 15 para 16 itens e índices): `EstoqueAcesso`, `PrestadoresAcesso`, `NotificarClienteAcesso`
+    (índice 12 → 13), `ProximasAcoesAcesso`, `UsuariosAdminAcesso` (lista completa de rótulos) e os e2e `estoque`, `prestadores`,
+    `proximas-acoes` (contagem de links do bloco da obra; e2e editados, não executados pelo builder).
 - **Curva S, front** (`feat/cronograma-curva-s`, 20/12; SPEC §6 item 4 só diz "Cronograma — com Curva S"; aparência: `cronograma.png`
   para a linha do tempo e o card "Curva S" do `referencia.html` (gráfico de linhas, planejado × real), sem o seletor de linha de base).
   Rota `/admin/obras/:obraId/cronograma` (Admin e Master; Client → `/sem-permissao` sem chamar API) e item "Cronograma" (`CalendarDays`)
