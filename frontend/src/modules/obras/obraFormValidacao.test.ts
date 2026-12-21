@@ -109,6 +109,40 @@ describe('endereço', () => {
   });
 });
 
+describe('cliente (nome do contratante)', () => {
+  it('opcional: vazio ou só espaços vira null no corpo', () => {
+    expect(erroDo('clienteNome', { clienteNome: '' })).toBeUndefined();
+    expect(erroDo('clienteNome', { clienteNome: '   ' })).toBeUndefined();
+    expect(toObraBody({ ...valido, clienteNome: '   ' }).clienteNome).toBeNull();
+  });
+
+  it('apara os espaços e aceita acentos', () => {
+    expect(toObraBody({ ...valido, clienteNome: '  José d’Ávila  ' }).clienteNome).toBe('José d’Ávila');
+  });
+
+  it('150 passa (depois de aparar); 151 não', () => {
+    expect(erroDo('clienteNome', { clienteNome: 'c'.repeat(150) })).toBeUndefined();
+    expect(erroDo('clienteNome', { clienteNome: ` ${'c'.repeat(150)} ` })).toBeUndefined();
+    expect(erroDo('clienteNome', { clienteNome: 'c'.repeat(151) })).toMatch(/no máximo 150/);
+  });
+
+  it.each([
+    ['quebra de linha', 'Maria\nSouza'],
+    ['tabulação', 'Maria\tSouza'],
+    ['NUL', 'Maria\u0000'],
+    ['controle C1', 'Maria\u0085'],
+    ['U+200E', 'Maria\u200E'],
+    ['U+200F', 'Maria\u200F'],
+    ['U+061C', 'Maria\u061C'],
+    ['U+202A', 'Maria\u202A'],
+    ['U+202E', 'Maria\u202E'],
+    ['U+2066', 'Maria\u2066'],
+    ['U+2069', 'Maria\u2069'],
+  ])('%s é recusado', (_nome, texto) => {
+    expect(erroDo('clienteNome', { clienteNome: texto })).toMatch(/caracteres inválidos/);
+  });
+});
+
 describe('datas', () => {
   it('as duas vazias: ok, e vão como null', () => {
     const corpo = toObraBody(valido);
@@ -167,12 +201,14 @@ describe('corpo do POST e do PUT', () => {
     valorContratado: '1.500.000,00',
     dataInicio: '2026-03-01',
     dataPrevisaoTermino: '2026-12-15',
+    clienteNome: '  Maria Souza ',
     status: 'pausada',
   };
 
-  it('POST: exatamente os cinco campos do CreateObraRequest, sem status', () => {
+  it('POST: exatamente os seis campos do CreateObraRequest, sem status', () => {
     const corpo = toObraBody(completo);
     expect(Object.keys(corpo).sort()).toEqual([
+      'clienteNome',
       'dataInicio',
       'dataPrevisaoTermino',
       'endereco',
@@ -185,12 +221,14 @@ describe('corpo do POST e do PUT', () => {
       valorContratado: 1500000,
       dataInicio: '2026-03-01',
       dataPrevisaoTermino: '2026-12-15',
+      clienteNome: 'Maria Souza',
     });
   });
 
-  it('PUT: os cinco campos mais status em snake_case', () => {
+  it('PUT: os seis campos mais status em snake_case', () => {
     const corpo = toObraUpdateBody(completo);
     expect(Object.keys(corpo).sort()).toEqual([
+      'clienteNome',
       'dataInicio',
       'dataPrevisaoTermino',
       'endereco',
@@ -199,6 +237,11 @@ describe('corpo do POST e do PUT', () => {
       'valorContratado',
     ]);
     expect(corpo.status).toBe('pausada');
+  });
+
+  it.each(['', '   '])('cliente vazio ("%s") vai como null explícito no POST e no PUT', (texto) => {
+    expect(toObraBody({ ...completo, clienteNome: texto }).clienteNome).toBeNull();
+    expect(toObraUpdateBody({ ...completo, clienteNome: texto })).toHaveProperty('clienteNome', null);
   });
 
   it.each(['em_andamento', 'concluida', 'pausada'] as const)(
@@ -235,6 +278,11 @@ describe('formulário preenchido a partir da resposta da API', () => {
     });
     expect(obraFormSchema.safeParse(valores).success).toBe(true);
     expect(toObraUpdateBody(valores)).toMatchObject({ endereco: null, dataInicio: null, valorContratado: 1234.5 });
+  });
+
+  it('cliente: valor atual vai ao formulário e null vira vazio', () => {
+    expect(toObraFormValues(obra({ clienteNome: 'Maria Souza' })).clienteNome).toBe('Maria Souza');
+    expect(toObraFormValues(obra({ clienteNome: null })).clienteNome).toBe('');
   });
 
   it('o select de situação oferece exatamente os três valores do backend', () => {

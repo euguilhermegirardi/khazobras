@@ -11,7 +11,8 @@
         "status": "EmAndamento",
         "valorContratado": 552055.0,
         "dataInicio": "2025-07-01",
-        "dataPrevisaoTermino": "2026-12-31"
+        "dataPrevisaoTermino": "2026-12-31",
+        "clienteNome": "Maria Souza"
       },
       {
         "id": "b2",
@@ -20,7 +21,8 @@
         "status": "Pausada",
         "valorContratado": 320000.0,
         "dataInicio": "2026-01-10",
-        "dataPrevisaoTermino": "2027-03-30"
+        "dataPrevisaoTermino": "2027-03-30",
+        "clienteNome": null
       }
     ]
   },
@@ -30,7 +32,8 @@
       "nome": "Residencial Aurora",
       "dataInicio": "2025-07-01",
       "dataPrevisaoTermino": "2026-12-31",
-      "status": "EmAndamento"
+      "status": "EmAndamento",
+      "clienteNome": "Maria Souza"
     },
     "valores": {
       "valorContratado": 552055.0,

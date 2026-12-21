@@ -14,6 +14,7 @@ interface Obra {
   dataPrevisaoTermino: string | null;
   status: 'EmAndamento' | 'Concluida' | 'Pausada';
   createdAt: string;
+  clienteNome: string | null;
 }
 
 const mock = JSON.parse(readFileSync(new URL('./mocks/obras-admin.json', import.meta.url), 'utf8')) as {
@@ -94,6 +95,7 @@ async function mockApi(page: Page) {
         dataPrevisaoTermino: (body.dataPrevisaoTermino as string | null) ?? null,
         status: 'EmAndamento',
         createdAt: '2026-12-20T12:00:00Z',
+        clienteNome: (body.clienteNome as string | null) ?? null,
       };
       lista = [nova, ...lista];
       return route.fulfill({ status: 201, headers: { Location: `/obras/${nova.id}` }, json: nova });
@@ -106,7 +108,12 @@ async function mockApi(page: Page) {
       if (falha) return route.fulfill(falha);
       const atual = lista.find((o) => o.id === alvo);
       if (!atual) return route.fulfill({ status: 404, json: {} });
-      const nova = { ...atual, ...(body as Partial<Obra>), status: STATUS[String(body.status)] ?? atual.status };
+      const nova = {
+        ...atual,
+        ...(body as Partial<Obra>),
+        clienteNome: (body.clienteNome as string | null) ?? null,
+        status: STATUS[String(body.status)] ?? atual.status,
+      };
       lista = lista.map((o) => (o.id === alvo ? nova : o));
       return route.fulfill({ json: nova });
     }
@@ -141,6 +148,7 @@ for (const role of ['Admin', 'Master'] as const) {
     const novo = page.getByRole('dialog', { name: 'Nova obra' });
     await expect(novo.getByLabel('Situação')).toHaveCount(0);
     await novo.getByLabel('Nome').fill('Casa Nova');
+    await novo.getByLabel('Cliente (nome do contratante)').fill('  João Lima ');
     await novo.getByLabel('Valor contratado (R$)').fill('350.000,50');
     await novo.getByLabel('Início').fill('2026-05-10');
     await novo.getByLabel('Previsão de término').fill('2027-01-31');
@@ -156,8 +164,10 @@ for (const role of ['Admin', 'Master'] as const) {
       valorContratado: 350000.5,
       dataInicio: '2026-05-10',
       dataPrevisaoTermino: '2027-01-31',
+      clienteNome: 'João Lima',
     });
     await expect(page.getByRole('heading', { level: 2 }).first()).toHaveText('Casa Nova');
+    await expect(card(page, 'Casa Nova')).toContainText('Cliente: João Lima');
     await expect(card(page, 'Casa Nova')).toContainText('Em andamento');
     await expect(card(page, 'Casa Nova')).toContainText('350.000,50');
     await expect(page.getByRole('button', { name: 'Nova obra' })).toBeFocused();
@@ -184,6 +194,7 @@ for (const role of ['Admin', 'Master'] as const) {
           valorContratado: 500000,
           dataInicio: '2025-02-03',
           dataPrevisaoTermino: '2026-09-30',
+          clienteNome: 'Maria Souza',
           status: 'pausada',
         },
       },

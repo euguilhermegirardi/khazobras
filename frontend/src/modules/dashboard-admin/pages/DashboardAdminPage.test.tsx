@@ -75,6 +75,21 @@ describe('Dashboard admin - acesso por perfil', () => {
   });
 });
 
+describe('Dashboard admin - cliente da obra', () => {
+  it('mostra "Cliente: nome" no cabeçalho quando a obra tem cliente', async () => {
+    const base = dashboardAdmin();
+    await abrir(dashboardAdmin({ obra: { ...base.obra, clienteNome: 'Maria Souza' } }));
+
+    expect(screen.getByText(/^Cliente: Maria Souza · /)).toBeInTheDocument();
+  });
+
+  it('sem cliente, não mostra a linha "Cliente:"', async () => {
+    await abrir();
+
+    expect(screen.queryByText(/Cliente:/)).not.toBeInTheDocument();
+  });
+});
+
 describe('Dashboard admin - KPIs e formatação pt-BR', () => {
   it('mostra título da obra, status e os oito KPIs formatados', async () => {
     await abrir();

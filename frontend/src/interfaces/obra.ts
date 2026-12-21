@@ -14,6 +14,8 @@ export interface Obra {
   dataPrevisaoTermino: string | null;
   status: ObraStatus;
   createdAt: string;
+  /** Nome do contratante (texto livre, só informativo: não dá acesso a ninguém). */
+  clienteNome: string | null;
 }
 
 /** Corpo do POST /obras (a obra nasce `EmAndamento`; não há `status`). Opcional vazio vai como null. */
@@ -23,6 +25,8 @@ export interface ObraRequest {
   valorContratado: number;
   dataInicio: string | null;
   dataPrevisaoTermino: string | null;
+  /** Aparado; vazio = null. No PUT, `null` limpa o campo. */
+  clienteNome?: string | null;
 }
 
 /** Corpo do PUT /obras/{id}: substituição completa, `status` obrigatório. */

@@ -19,6 +19,7 @@ const dashboardCliente = (): DashboardResponse => ({
     dataInicio: '2025-10-06',
     dataPrevisaoTermino: '2026-12-31',
     status: 'EmAndamento',
+    clienteNome: null,
   },
   avancoFisicoPercentual: 58.5,
   prazo: { diasRestantes: 72, dataPrevisaoTermino: '2026-12-31' },

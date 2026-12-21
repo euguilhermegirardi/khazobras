@@ -5,7 +5,8 @@
       "nome": "Edifício Horizonte (cenário de estresse)",
       "dataInicio": "2025-10-06",
       "dataPrevisaoTermino": "2026-12-31",
-      "status": "EmAndamento"
+      "status": "EmAndamento",
+      "clienteNome": null
     },
     "avancoFisicoPercentual": 58.5,
     "prazo": { "diasRestantes": -12, "dataPrevisaoTermino": "2026-10-08" },

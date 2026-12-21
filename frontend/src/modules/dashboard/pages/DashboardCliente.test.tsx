@@ -35,6 +35,7 @@ const dashboard = (over: Partial<DashboardResponse> = {}): DashboardResponse => 
     dataInicio: '2025-10-06',
     dataPrevisaoTermino: '2026-12-31',
     status: 'EmAndamento',
+    clienteNome: null,
   },
   avancoFisicoPercentual: 58.5,
   prazo: { diasRestantes: 72, dataPrevisaoTermino: '2026-12-31' },
@@ -72,6 +73,22 @@ describe('Dashboard (cliente)', () => {
       expect(screen.getByRole('status')).toHaveTextContent('Carregando dashboard…');
       expect(await screen.findByRole('heading', { name: 'Residencial Aurora' })).toBeInTheDocument();
       expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    });
+
+    it('mostra "Cliente: nome" no cabeçalho só quando a obra tem cliente, como texto', async () => {
+      server.use(getDashboard(dashboard({ obra: { ...dashboard().obra, clienteNome: '<b>Maria</b> Souza' } })));
+      renderApp(ROTA, 'Client');
+
+      expect(await screen.findByText(/^Cliente: <b>Maria<\/b> Souza · /)).toBeInTheDocument();
+      expect(document.querySelector('main b')).toBeNull();
+    });
+
+    it('sem cliente, o cabeçalho não mostra a linha "Cliente:"', async () => {
+      server.use(getDashboard(dashboard()));
+      renderApp(ROTA, 'Client');
+
+      await screen.findByRole('heading', { name: 'Residencial Aurora' });
+      expect(screen.queryByText(/Cliente:/)).not.toBeInTheDocument();
     });
 
     it('envia o token do usuário na chamada ao dashboard da obra da rota', async () => {

@@ -15,6 +15,7 @@ const obra: Obra = {
   dataPrevisaoTermino: '2026-12-15',
   status: 'EmAndamento',
   createdAt: '2026-02-20T12:00:00Z',
+  clienteNome: null,
 };
 
 const page = (items: Obra[]) => ({ totalItems: items.length, pageIndex: 0, pageSize: 50, items });

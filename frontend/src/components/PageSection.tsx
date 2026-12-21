@@ -17,7 +17,7 @@ export const PageSection = ({ title, description, actions, children }: PageSecti
         <h1 className="line-clamp-2 text-lg font-medium break-words" title={title}>
           {title}
         </h1>
-        {description && <p className="text-[13px] text-muted-foreground">{description}</p>}
+        {description && <p className="text-[13px] break-words text-muted-foreground">{description}</p>}
       </div>
       {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
     </div>

@@ -14,7 +14,10 @@ compatível, MAJOR = quebra de contrato da API).
   devolver `clienteNome`; o Client vê o da própria obra (não é custo nem margem). A capa do PDF consolidado ganha a linha
   "Cliente" quando houver. **É só informativo: não concede acesso a ninguém.** O vínculo cliente↔obra continua exclusivo do Master em
   Gestão de usuários. Exige o script `database/schema/013_obra_cliente_nome.sql`. A auditoria `obra_atualizada` lista `clienteNome`
-  entre os campos alterados (só o nome do campo, nunca o valor). Backend ainda não compilado nem testado; o front ainda não usa o campo.
+  entre os campos alterados (só o nome do campo, nunca o valor). Backend ainda não compilado nem testado.
+  No front: campo opcional **Cliente (nome do contratante)** no diálogo Nova obra/Editar (com a dica de que é só informativo e de que o
+  acesso continua em Gestão de usuários), linha "Cliente: ..." no card do hub (Admin, Master e Client) e no cabeçalho dos dashboards
+  do cliente e do admin.
 
 ## [1.0.0] - 2026-12-20
 

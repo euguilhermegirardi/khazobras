@@ -14,6 +14,8 @@ export interface DashboardAdminObra {
   dataInicio: string | null;
   dataPrevisaoTermino: string | null;
   status: ObraStatus;
+  /** Nome do contratante informado no cadastro da obra. */
+  clienteNome: string | null;
 }
 
 export interface DashboardAdminValores {

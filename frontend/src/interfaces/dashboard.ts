@@ -23,6 +23,8 @@ export interface DashboardObra {
   dataInicio: string | null;
   dataPrevisaoTermino: string | null;
   status: ObraStatus;
+  /** Nome do contratante informado no cadastro da obra. */
+  clienteNome: string | null;
 }
 
 /** `diasRestantes` negativo = atrasado; null quando a obra não tem data de previsão de término. */

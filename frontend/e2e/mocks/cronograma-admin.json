@@ -11,7 +11,8 @@
         "status": "EmAndamento",
         "valorContratado": 552055.0,
         "dataInicio": "2026-03-02",
-        "dataPrevisaoTermino": "2027-02-28"
+        "dataPrevisaoTermino": "2027-02-28",
+        "clienteNome": "Maria Souza"
       }
     ]
   },

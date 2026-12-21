@@ -49,7 +49,10 @@ export const DashboardClientePage = () => {
 
   // Return: obra sem etapas nem medições não é erro, cada card mostra o seu estado vazio.
   return (
-    <PageSection title={data.obra.nome} description={DESCRICAO}>
+    <PageSection
+      title={data.obra.nome}
+      description={data.obra.clienteNome ? `Cliente: ${data.obra.clienteNome} · ${DESCRICAO}` : DESCRICAO}
+    >
       <div className="flex flex-col gap-3.5">
         <DashboardKpis dashboard={data} />
         <div className="grid gap-3.5 lg:grid-cols-5">
