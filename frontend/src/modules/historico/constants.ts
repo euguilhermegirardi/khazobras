@@ -66,6 +66,7 @@ export const ACAO_LABEL: Readonly<Record<string, string>> = {
   rdo_atualizado: 'RDO atualizado',
   rdo_criado: 'RDO criado',
   rdo_removido: 'RDO removido',
+  relatorio_consolidado_gerado: 'Relatório consolidado gerado',
   relatorio_fotografico_criado: 'Relatório fotográfico criado',
   relatorio_fotografico_editado: 'Relatório fotográfico editado',
   relatorio_fotografico_excluido: 'Relatório fotográfico excluído',

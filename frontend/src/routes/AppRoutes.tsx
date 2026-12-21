@@ -38,6 +38,7 @@ import { RelatoriosFotograficosAdminPage } from '@/modules/relatorio-fotografico
 import { RelatorioAdminDetalhePage } from '@/modules/relatorio-mensal-admin/pages/RelatorioAdminDetalhePage';
 import { RelatorioAdminListaPage } from '@/modules/relatorio-mensal-admin/pages/RelatorioAdminListaPage';
 import { RelatorioAdminNovoPage } from '@/modules/relatorio-mensal-admin/pages/RelatorioAdminNovoPage';
+import { GerarRelatorioConsolidado } from '@/modules/relatorio-consolidado/components/GerarRelatorioConsolidado';
 import { RelatorioMensalPage } from '@/modules/relatorio-mensal/pages/RelatorioMensalPage';
 import { UsuariosAdminPage } from '@/modules/usuarios-admin/pages/UsuariosAdminPage';
 import { AdminLayout, ClientLayout } from '@/layouts/RoleLayouts';
@@ -101,7 +102,10 @@ export const AppRoutes = () => {
               />
             }
           />
-          <Route path="/admin/obras/:obraId" element={<DashboardAdminPage />} />
+          <Route
+            path="/admin/obras/:obraId"
+            element={<DashboardAdminPage renderAcoes={(obraId) => <GerarRelatorioConsolidado obraId={obraId} />} />}
+          />
           <Route path="/admin/obras/:obraId/proximas-acoes" element={<ProximasAcoesPage />} />
           <Route path="/admin/obras/:obraId/cronograma" element={<CronogramaPage mostrarCurvaS />} />
           <Route path="/admin/obras/:obraId/gantt" element={<GanttEditavelPage />} />

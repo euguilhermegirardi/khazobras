@@ -68,6 +68,7 @@ const ACOES_DO_BACKEND = [
   'rdo_atualizado',
   'rdo_criado',
   'rdo_removido',
+  'relatorio_consolidado_gerado',
   'relatorio_fotografico_criado',
   'relatorio_fotografico_editado',
   'relatorio_fotografico_excluido',

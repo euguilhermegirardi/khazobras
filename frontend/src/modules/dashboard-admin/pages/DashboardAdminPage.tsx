@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useParams } from 'react-router-dom';
 import { ErrorState } from '@/components/ErrorState';
 import { PageSection } from '@/components/PageSection';
@@ -16,11 +17,19 @@ const TITULO = 'Dashboard';
 const DESCRICAO = 'Indicadores internos da obra: custo real, margem, prazo e avanço.';
 const MENSAGEM_ERRO = 'Não foi possível carregar o dashboard.';
 
+interface DashboardAdminPageProps {
+  /**
+   * Ações extras no cabeçalho, recebidas da rota (módulo não importa módulo): hoje, o botão do PDF consolidado.
+   * Recebe o id da obra da rota.
+   */
+  renderAcoes?: (obraId: string) => ReactNode;
+}
+
 /**
  * Dashboard admin da obra (SPEC §6 item 2), Admin e Master. Mostra custo real, margem, SPI e CPI: esta é a única tela
  * que os usa; a visão cliente tem DTO e rota próprios (regra 7 do CLAUDE.md). As fórmulas ainda são provisórias.
  */
-export const DashboardAdminPage = () => {
+export const DashboardAdminPage = ({ renderAcoes }: DashboardAdminPageProps) => {
   // Hooks
   const { obraId = '' } = useParams();
   const { data, isPending, isError, error, refetch } = useDashboardAdmin(obraId);
@@ -62,7 +71,12 @@ export const DashboardAdminPage = () => {
     <PageSection
       title={data.obra.nome}
       description={DESCRICAO}
-      actions={<Badge variant={STATUS_BADGE[data.obra.status]}>{STATUS_LABEL[data.obra.status]}</Badge>}
+      actions={
+        <>
+          <Badge variant={STATUS_BADGE[data.obra.status]}>{STATUS_LABEL[data.obra.status]}</Badge>
+          {renderAcoes?.(obraId)}
+        </>
+      }
     >
       <div className="flex flex-col gap-3.5">
         <AvisosIndicadores
