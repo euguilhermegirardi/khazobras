@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { useDevolverFoco } from '@/hooks/useDevolverFoco';
 import type { RdoResumo } from '@/interfaces/rdo';
-import { formatDateOnly, formatDateTime, formatWeekdayShort } from '@/utils/dates';
+import { formatDateOnly, formatDateTime, formatWeekdayLong } from '@/utils/dates';
 import { useRdoDetalhe } from '../hooks';
 import { RdoClima } from './RdoClima';
 import { RdoCondicaoBadge } from './RdoCondicaoBadge';
@@ -48,7 +48,9 @@ export const RdoDetalheDialog = ({ obraId, rdo, onClose }: RdoDetalheDialogProps
       <DialogContent className="sm:max-w-2xl" onCloseAutoFocus={handleCloseAutoFocus}>
         <DialogHeader>
           <DialogTitle>RDO de {dataTexto}</DialogTitle>
-          <DialogDescription>Diário de obra de {formatWeekdayShort(rdo.data)}, somente leitura.</DialogDescription>
+          <DialogDescription>
+            Diário de {dataTexto} ({formatWeekdayLong(rdo.data)}), somente leitura
+          </DialogDescription>
         </DialogHeader>
 
         {isPending && (

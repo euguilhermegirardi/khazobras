@@ -692,6 +692,20 @@ Os tokens globais de contraste seguem como DECISÃO DO USUÁRIO (ver backlog da 
 - Editar busca o detalhe a cada abertura (a lista só tem o resumo); sem o detalhe a edição não abre (erro com "Tentar novamente").
 - Capturas e e2e não geradas/executadas pelo builder (sem navegador); o design-reviewer confere a tabela em 1280 (colunas fixas somam 832 px,
   estimativa de ~150 px para "Serviços executados") e o diálogo de novo RDO com equipe longa.
+- (a) Design-reviewer (FAILURE 1, corrigido): na lista, "Tarde: Chuva forte" sumia (coluna Clima de 144 px e `truncate` trocava o bloco
+  inteiro por reticências). Agora a coluna Clima tem `w-44` (176 px), os turnos usam `whitespace-nowrap` sem `truncate`; colunas fixas:
+  128 + 176 + 112 + 80 + 144 + 224 = 864 px (sobram ~118 px para "Serviços executados" em 1280, estimativa; o design-reviewer confirma).
+  Teste novo em `RdoLista.test.tsx` (Chuva forte nos dois turnos, sem `truncate` nos ancestrais). Texto do detalhe: "Diário de
+  18/12/2026 (sexta-feira), somente leitura" (`formatWeekdayLong` em `utils/dates.ts`).
+- (b) Observação de design: com 30 linhas de equipe o diálogo inteiro rola e o rodapé fica só no fim (comportamento do `DialogContent`
+  compartilhado). Melhoria geral para depois, não só do RDO.
+- (c) Segurança (security-reviewer GREEN, 2 baixos), para o backend: `equipe[].funcao` usa `DocumentoRegras.SemControle` (só
+  `char.IsControl`) e aceita U+202E e U+2066–2069 (bidi, categoria Cf); corrigir com `RelatorioMensalRegras.ConteudoSemCaracteresInvalidos`,
+  proibir `\n`, `\r` e `\t` e cobrir em `CorposInvalidos`. Sem limite de tamanho do corpo JSON (padrão Kestrel ~30 MB): sugerir ~64 KB
+  nas rotas JSON. A auditoria da exclusão fica fora da transação (padrão dos outros módulos).
+- (d) Lacunas de teste (tester), para outra rodada: 403 vindo da API (lista, POST, PUT, DELETE); 400 por campo na edição (PUT); 404 ao abrir
+  o detalhe para editar; página que fica vazia depois de remover o último item; envio duplo (`useEnvioUnico`); asserção
+  `api.posts toHaveLength(0)` trivial no teste de 400; ordenação provada só pelo mock.
 
 ### Backlog de segurança/design de Obras admin (20/12, tester e security-reviewer; achados baixos)
 - (a) Corrigidos nesta rodada: `updateObra` agora usa `encodeURIComponent(id)` no segmento da rota (módulo conferido, não há outro segmento dinâmico); `ObraRepository.GetPagedAsync` ordena por `created_at DESC, id` (ordem estável, igual à lista do cliente), com o fake espelhando a ordem e teste `Get_obras_do_admin_tem_ordem_estavel_com_o_mesmo_created_at`. `API.md` (PUT `/obras/{id}`) ganhou a ressalva de que JSON malformado/ausente devolve 400 antes do handler (model binding), só para Admin/Master.

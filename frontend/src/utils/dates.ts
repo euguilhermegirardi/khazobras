@@ -17,6 +17,11 @@ export function formatWeekdayShort(value: string): string {
   return new Intl.DateTimeFormat('pt-BR', { weekday: 'short' }).format(parseDateOnly(value)).replace('.', '');
 }
 
+/** Dia da semana por extenso, em minúsculas, de um DATE "yyyy-MM-dd" ("sexta-feira"). */
+export function formatWeekdayLong(value: string): string {
+  return new Intl.DateTimeFormat('pt-BR', { weekday: 'long' }).format(parseDateOnly(value));
+}
+
 const DATA_ISO = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /** `true` se o texto é uma data real "yyyy-MM-dd" (rejeita 2026-02-31). */

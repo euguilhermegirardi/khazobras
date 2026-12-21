@@ -107,6 +107,7 @@ describe('RDO - ver detalhe', () => {
 
     expect(await within(dialog).findByText('Concretagem da laje do 2º pavimento.')).toBeInTheDocument();
     expect(api.detalhes).toEqual([RDO_SEXTA.id]);
+    expect(within(dialog).getByText('Diário de 18/12/2026 (sexta-feira), somente leitura')).toBeInTheDocument();
     expect(within(dialog).getByText('Clima da manhã')).toBeInTheDocument();
     expect(within(dialog).getByText('Chuva forte')).toBeInTheDocument();
     expect(within(dialog).getByText('Parcial')).toBeInTheDocument();

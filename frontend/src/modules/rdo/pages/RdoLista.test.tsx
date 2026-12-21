@@ -39,6 +39,24 @@ describe('RDO - lista', () => {
     expect(screen.getByText('3 RDOs')).toBeInTheDocument();
   });
 
+  it('o clima "Chuva forte" dos dois turnos aparece com texto, sem truncate no elemento que o contém', async () => {
+    server.use(...rdoApi([rdo({ climaManha: 'ChuvaForte', climaTarde: 'ChuvaForte' })]).handlers);
+    renderApp(ROTA, 'Admin');
+
+    await screen.findByRole('table');
+    const textos = screen.getAllByText('Chuva forte');
+    expect(textos).toHaveLength(2);
+    for (const texto of textos) {
+      // Nenhum ancestral até a célula pode truncar (o truncate trocaria o rótulo inteiro por reticências).
+      for (let el: HTMLElement | null = texto; el && el.tagName !== 'TD'; el = el.parentElement) {
+        expect(el).not.toHaveClass('truncate');
+      }
+    }
+    const [linha] = linhas();
+    expect(linha).toHaveTextContent('Manhã: Chuva forte');
+    expect(linha).toHaveTextContent('Tarde: Chuva forte');
+  });
+
   it('o indicador "Com ocorrências" aparece só nos RDOs que têm ocorrências', async () => {
     server.use(...rdoApi(RDOS_TRES).handlers);
     renderApp(ROTA, 'Admin');

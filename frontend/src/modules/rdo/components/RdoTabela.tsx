@@ -16,10 +16,11 @@ interface RdoTabelaProps {
 /** RDOs da obra (data mais nova primeiro): data, clima, condição, pessoas, resumo dos serviços, ocorrências e ações. */
 export const RdoTabela = ({ rdos, onVer, onEditar, onRemover }: RdoTabelaProps) => (
   <Table className="table-fixed [&_td]:px-2 [&_th]:px-2">
-    {/* Tudo fixo menos os serviços, que usam o resto e truncam com title. */}
+    {/* Tudo fixo menos os serviços, que usam o resto e truncam com title. Clima (176 px) cabe "Tarde: Chuva forte"
+        com ícone, sem truncar; fixas somam 864 px, sobrando ~118 px para os serviços em 1280. */}
     <colgroup>
       <col className="w-32" />
-      <col className="w-36" />
+      <col className="w-44" />
       <col className="w-28" />
       <col className="w-20" />
       <col />
@@ -47,10 +48,10 @@ export const RdoTabela = ({ rdos, onVer, onEditar, onRemover }: RdoTabelaProps) 
             </TableCell>
             <TableCell>
               <div className="flex flex-col gap-0.5">
-                <span className="truncate">
+                <span className="whitespace-nowrap">
                   <span className="text-muted-foreground">Manhã:</span> <RdoClima clima={rdo.climaManha} />
                 </span>
-                <span className="truncate">
+                <span className="whitespace-nowrap">
                   <span className="text-muted-foreground">Tarde:</span> <RdoClima clima={rdo.climaTarde} />
                 </span>
               </div>
