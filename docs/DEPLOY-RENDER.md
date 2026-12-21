@@ -142,7 +142,12 @@ erro de biblioteca nativa (`libfontconfig`, `libSkiaSharp`), o log da requisiç�
   foto** (uma câmera de 24 MP, 6000x4000, ocupa ~96 MB). Com **2 gerações simultâneas**, o pico de decodificação é de ~200 MB se cada
   geração tiver uma foto decodificada por vez (mais, se a biblioteca mantiver várias decodificadas ao mesmo tempo), somado a até
   ~160 MB de bytes comprimidos (2 x 80 MB) e a ~100 a 150 MB do próprio .NET: **perto do teto de 512 MB**.
-- **Ajuste para planos de 512 MB (decisão do dono, padrão NÃO alterado):** em
+  **Pior caso:** um JPEG progressivo (ou 4:4:4/CMYK) de 25 MP guarda também os coeficientes da imagem inteira (cerca de
+  2 bytes por pixel por componente), então uma única foto assim pode chegar a **250 a 300 MB** decodificada (segundo a
+  revisão de segurança; estimativa, nunca medida).
+- **Recomendação firme para planos de 512 MB:** use `MaxGeracoesSimultaneas = 1` (padrão do código continua 2, para planos
+  maiores). Se a memória ainda estourar, baixe `MaxPixelsFoto`.
+- **Ajuste (decisão do dono, padrão NÃO alterado):** em
   `backend/src/KhazObras.Application/Relatorios/RelatorioConsolidadoLimites.cs`, `MaxGeracoesSimultaneas = 1` (a segunda
   pessoa recebe 429 com `Retry-After`); também dá para baixar `MaxPixelsFoto` (hoje 25_000_000) ou `MaxBytesTotalFotos`.
 - **O que monitorar no Render na primeira geração real:** (1) o gráfico de **memória** do serviço durante a geração, com uma obra
