@@ -643,6 +643,13 @@ Ao implementar uma, removê-la daqui e atualizar a tabela de telas. Faltam (prov
     Tipos: `clienteNome: string | null` em `Obra` e em `DashboardObra`. Enviar `clienteNome: null` (ou omitir) para limpar no PUT.
   - **Varredura do módulo Obras:** ver "Backlog de segurança de Cliente na obra" abaixo.
 
+### Backlog de segurança de Cliente na obra (21/12, gap-filler, autoavaliação; backend NÃO compilado nem testado; sem security-reviewer ainda; todos baixos)
+- (a) Varredura do módulo Obras contra o padrão (404 → acesso → corpo → gravação): `POST /obras` (sem id de pai), `PUT /obras/{id}`, `GET /obras/{id}` e `GET /obras` já seguem o padrão; nenhum achado médio ou alto, nada a corrigir além do campo.
+- (b) `nome` e `endereco` da obra (e os demais validators do projeto: fornecedor, prestador, estoque, empresa, equipe, pipeline, próximas ações) só recusam `char.IsControl`; **caracteres bidi (U+202E etc.) passam**. Só o `clienteNome` usa o helper novo `DocumentoRegras.SemControleNemBidi`. O PDF já limpa bidi (`TextoSeguro`), então o efeito é de exibição no front. Estender o helper aos outros campos de texto livre numa rodada própria (muda o contrato de vários módulos).
+- (c) `ObraService.UpdateAsync` lê a obra e depois grava (`GetByIdAsync` + `UPDATE ... RETURNING`) sem transação: dois PUTs simultâneos podem auditar `campos` calculados contra o estado anterior ao outro. Efeito só na auditoria (nomes de campos), nunca nos dados.
+- (d) Limite de 150 contado em unidades UTF-16 depois de aparar; o Postgres conta caracteres (pontos de código), então o servidor é no máximo mais restritivo (emoji conta 2), nunca mais permissivo. A coluna não tem índice (sem busca por cliente na 1.0.0).
+- (e) Sem teste de integração com Postgres real: o SQL de `cliente_nome` (INSERT, UPDATE ... RETURNING, SELECTs, CHECK) só se verifica ao rodar contra o banco depois de aplicar o script 013.
+
 ### Backlog de segurança/design da Administração (15/12, design-reviewer e security-reviewer)
 Itens (a) a (c) eram tokens globais herdados do protótipo (decisão do dono, autorizada em 20/12): **RESOLVIDOS na branch `feat/contraste-tokens`**
 (números em "Backlog — Contraste: resolução global" no fim do plano; vale para todas as telas abaixo que citam "DECISÃO DO USUÁRIO").

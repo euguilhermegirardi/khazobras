@@ -264,7 +264,7 @@ app.MapPost("/obras", async (CreateObraRequest request, IValidator<CreateObraReq
 .WithName("CreateObra")
 .WithTags("Obras")
 .WithSummary("Criar obra")
-.WithDescription("Cria nova obra em andamento (Admin/Master); 201 com Location e o corpo da obra; audita obra_criada. Usuário do token inexistente = 401 sem gravar")
+.WithDescription("Cria nova obra em andamento (Admin/Master); 201 com Location e o corpo da obra; audita obra_criada. clienteNome é opcional (até 150, aparado, vazio = null, sem controle/bidi), só informativo: não concede acesso (o vínculo é user_obra, só Master). Usuário do token inexistente = 401 sem gravar")
 .Produces<KhazObras.Application.Dtos.Obras.ObraResponse>(StatusCodes.Status201Created)
 .ProducesValidationProblem();
 
@@ -304,7 +304,7 @@ app.MapPut("/obras/{id:guid}", async (Guid id, UpdateObraRequest request, IValid
 .WithName("UpdateObra")
 .WithTags("Obras")
 .WithSummary("Editar obra")
-.WithDescription("Substitui nome, endereço, valorContratado, dataInicio, dataPrevisaoTermino e status (em_andamento, concluida, pausada; obrigatório). Obra inexistente = 404 (antes do corpo); sem acesso = 403; corpo inválido = 400. Não apaga nada: reduzir o valor contratado abaixo do medido é permitido (saldo negativo nos dashboards). Audita obra_atualizada (só os nomes dos campos alterados)")
+.WithDescription("Substitui nome, endereço, clienteNome, valorContratado, dataInicio, dataPrevisaoTermino e status (em_andamento, concluida, pausada; obrigatório). Substituição completa: clienteNome ausente, null, vazio ou só espaços limpa o cliente (texto informativo, não concede acesso). Obra inexistente = 404 (antes do corpo); sem acesso = 403; corpo inválido = 400. Não apaga nada: reduzir o valor contratado abaixo do medido é permitido (saldo negativo nos dashboards). Audita obra_atualizada (só os nomes dos campos alterados)")
 .Produces<KhazObras.Application.Dtos.Obras.ObraResponse>(StatusCodes.Status200OK)
 .ProducesValidationProblem()
 .Produces(StatusCodes.Status404NotFound);
@@ -325,7 +325,7 @@ app.MapGet("/obras/{id:guid}", async (Guid id, ObraService obraService, ObraAcce
 })
 .RequireAuthorization()
 .WithName("GetObraById")
-.WithDescription("Retorna detalhes de uma obra específica (acesso restrito por obra)");
+.WithDescription("Retorna detalhes de uma obra específica (acesso restrito por obra), inclusive clienteNome (texto informativo; o Client vê o da própria obra)");
 
 app.MapGet("/obras", async (ObraService obraService, ObraAccessService accessService, ClaimsPrincipal principal, int pageIndex = 0, int pageSize = 20) =>
 {
@@ -347,7 +347,7 @@ app.MapGet("/obras", async (ObraService obraService, ObraAccessService accessSer
 .RequireAuthorization()
 .WithName("GetObras")
 .WithTags("Obras")
-.WithDescription("Lista as obras (paginado, pageSize 1..100, mais nova primeiro). Admin/Master: todas. Cliente: só as vinculadas ao seu login (filtro no SQL). pageIndex/pageSize inválidos = 400");
+.WithDescription("Lista as obras (paginado, pageSize 1..100, mais nova primeiro). Admin/Master: todas. Cliente: só as vinculadas ao seu login (filtro no SQL). Cada item traz clienteNome (string ou null). pageIndex/pageSize inválidos = 400");
 
 app.MapPost("/etapas", async (CreateEtapaRequest request, IValidator<CreateEtapaRequest> validator, EtapaService etapaService, ObraAccessService accessService, ClaimsPrincipal principal) =>
 {
