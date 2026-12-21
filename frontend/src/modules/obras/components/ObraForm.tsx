@@ -14,7 +14,7 @@ import type { Obra } from '@/interfaces/obra';
 import { ApiError } from '@/services/apiClient';
 import { toMensagemErro, type MensagemErro } from '@/utils/erros';
 import { mapServerErrors } from '@/utils/serverErrors';
-import { OBRA_ENDERECO_MAX, OBRA_NOME_MAX, OBRA_STATUS_OPCOES } from '../constants';
+import { OBRA_CLIENTE_MAX, OBRA_ENDERECO_MAX, OBRA_NOME_MAX, OBRA_STATUS_OPCOES } from '../constants';
 import { useAtualizarObra, useCriarObra } from '../hooks';
 import {
   OBRA_CAMPOS_SERVIDOR,
@@ -37,7 +37,8 @@ interface ObraFormProps {
 
 const MENSAGEM_FALHA = 'Não foi possível salvar a obra. Tente novamente.';
 const NAO_ENCONTRADO = 'Obra não encontrada: ela pode ter sido removida. Feche e confira a lista.';
-const AJUDA_CLIENTE = 'Para dar acesso a um cliente, vincule-o à obra em Gestão de usuários.';
+const AJUDA_CLIENTE =
+  'Só informativo. Para dar acesso à obra a um cliente, o Master faz o vínculo em Gestão de usuários.';
 const AVISO_REDUCAO =
   'Reduzir o valor contratado muda os percentuais e saldos de todas as telas da obra; confira antes de salvar.';
 
@@ -117,6 +118,15 @@ export const ObraForm = ({ obra, onCancel, onSaved }: ObraFormProps) => {
         {(c) => <Input {...c} maxLength={OBRA_ENDERECO_MAX} autoComplete="off" {...register('endereco')} />}
       </FormField>
 
+      <FormField
+        id="obra-cliente"
+        label="Cliente (nome do contratante)"
+        error={errors.clienteNome?.message}
+        hint={AJUDA_CLIENTE}
+      >
+        {(c) => <Input {...c} maxLength={OBRA_CLIENTE_MAX} autoComplete="off" {...register('clienteNome')} />}
+      </FormField>
+
       <div className="grid gap-3.5 sm:grid-cols-2">
         <FormField
           id="obra-valor"
@@ -165,8 +175,6 @@ export const ObraForm = ({ obra, onCancel, onSaved }: ObraFormProps) => {
           {(c) => <Input {...c} type="date" {...register('dataPrevisaoTermino')} />}
         </FormField>
       </div>
-
-      <p className="text-[11px] text-muted-foreground">{AJUDA_CLIENTE}</p>
 
       <DialogFooter className="mt-1">
         <Button type="button" variant="outline" onClick={onCancel} disabled={ocupado}>

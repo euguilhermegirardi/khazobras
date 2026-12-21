@@ -3,7 +3,7 @@ import type { Obra, ObraRequest, ObraStatusRequest, ObraUpdateRequest } from '@/
 import { isDataValida } from '@/utils/dates';
 import { parseDecimal, VALOR_MAX } from '@/utils/decimal';
 import { temCaractereDeControle } from '@/utils/documento';
-import { OBRA_ENDERECO_MAX, OBRA_NOME_MAX, OBRA_STATUS_REQUEST } from './constants';
+import { OBRA_CLIENTE_MAX, OBRA_ENDERECO_MAX, OBRA_NOME_MAX, OBRA_STATUS_REQUEST } from './constants';
 
 /**
  * Formulário de obra. Espelha o validator de POST/PUT /obras: nome 1..150, endereço até 255 (ambos sem caractere de
@@ -18,8 +18,21 @@ export interface ObraFormValues {
   /** `yyyy-MM-dd` do `<input type="date">`; vazio = sem data. */
   dataInicio: string;
   dataPrevisaoTermino: string;
+  /** Nome do contratante, só informativo (não dá acesso); vazio = sem cliente. */
+  clienteNome: string;
   /** Só vai no PUT; no cadastro a obra sempre nasce em andamento. */
   status: ObraStatusRequest;
+}
+
+/** Bidi/direção do texto (U+200E, U+200F, U+061C, U+202A a U+202E, U+2066 a U+2069): o backend recusa no cliente. */
+const BIDI = /[\u200E\u200F\u061C\u202A-\u202E\u2066-\u2069]/u;
+/** Controles C0, DEL e C1 (`char.IsControl` do backend). */
+// oxlint-disable-next-line no-control-regex
+const CONTROLE = /[\u0000-\u001F\u007F-\u009F]/u;
+
+/** Texto com controle ou bidi, como o validator de `clienteNome` recusa. */
+export function temControleOuBidi(texto: string): boolean {
+  return CONTROLE.test(texto) || BIDI.test(texto);
 }
 
 export type ObraCampo = keyof ObraFormValues;
@@ -30,6 +43,7 @@ export const OBRA_FORM_VAZIO: ObraFormValues = {
   valorContratado: '',
   dataInicio: '',
   dataPrevisaoTermino: '',
+  clienteNome: '',
   status: 'em_andamento',
 };
 
@@ -38,6 +52,7 @@ export const OBRA_CAMPOS_SERVIDOR: Record<string, ObraCampo> = {
   nome: 'nome',
   endereco: 'endereco',
   valorcontratado: 'valorContratado',
+  clientenome: 'clienteNome',
   datainicio: 'dataInicio',
   dataprevisaotermino: 'dataPrevisaoTermino',
   status: 'status',
@@ -65,6 +80,7 @@ export function toObraFormValues(obra: Obra): ObraFormValues {
     valorContratado: toValorTexto(obra.valorContratado),
     dataInicio: obra.dataInicio ?? '',
     dataPrevisaoTermino: obra.dataPrevisaoTermino ?? '',
+    clienteNome: obra.clienteNome ?? '',
     status: OBRA_STATUS_REQUEST[obra.status],
   };
 }
@@ -82,6 +98,7 @@ export const obraFormSchema = z
     valorContratado: z.string(),
     dataInicio: z.string(),
     dataPrevisaoTermino: z.string(),
+    clienteNome: z.string(),
     status: z.enum(['em_andamento', 'concluida', 'pausada']),
   })
   .superRefine((v, ctx) => {
@@ -96,6 +113,11 @@ export const obraFormSchema = z
     if (endereco.length > OBRA_ENDERECO_MAX) {
       erro('endereco', `O endereço aceita no máximo ${OBRA_ENDERECO_MAX} caracteres.`);
     } else if (temCaractereDeControle(endereco)) erro('endereco', 'O endereço contém caracteres inválidos.');
+
+    const cliente = v.clienteNome.trim();
+    if (cliente.length > OBRA_CLIENTE_MAX) {
+      erro('clienteNome', `O nome do cliente aceita no máximo ${OBRA_CLIENTE_MAX} caracteres.`);
+    } else if (temControleOuBidi(cliente)) erro('clienteNome', 'O nome do cliente contém caracteres inválidos.');
 
     const valor = parseValorBR(v.valorContratado);
     if (valor === null)
@@ -128,6 +150,7 @@ export function toObraBody(v: ObraFormValues): ObraRequest {
     valorContratado: Number(parseValorBR(v.valorContratado)),
     dataInicio: vazioParaNull(v.dataInicio),
     dataPrevisaoTermino: vazioParaNull(v.dataPrevisaoTermino),
+    clienteNome: vazioParaNull(v.clienteNome),
   };
 }
 

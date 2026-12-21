@@ -35,7 +35,8 @@ public sealed class RelatorioConsolidadoPdfNativoTests
     private static RelatorioConsolidadoModelo ModeloCompleto() => new(
         new CapaConsolidada(
             "Edifício São João — Ação & \"Cia\"", "Rua das Flores, 100 — São Paulo/SP", "Concluída",
-            new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 20), 1500000.50m, new DateOnly(2026, 10, 20), "Khaz Engenharia"),
+            new DateOnly(2026, 1, 5), new DateOnly(2026, 12, 20), 1500000.50m, new DateOnly(2026, 10, 20), "Khaz Engenharia",
+            "Construtora Ação & Filhos Ltda"),
         new ResumoConsolidado(70m, 1500000.50m, 100000m, 1400000.50m, 100000m),
         [new EtapaConsolidada("Fundação", new DateOnly(2026, 1, 5), new DateOnly(2026, 3, 1), new DateOnly(2026, 1, 8), null, 100m, "Concluída")],
         [
@@ -83,6 +84,19 @@ public sealed class RelatorioConsolidadoPdfNativoTests
 
         Assert.NotEmpty(bytes);
         Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytes, 0, 5));
+    }
+
+    [Fact]
+    public void Gera_pdf_valido_com_e_sem_cliente_na_capa()
+    {
+        var semCliente = ModeloVazio();
+        var comCliente = semCliente with { Capa = semCliente.Capa with { NomeCliente = "João e Maria Silva — Construções Ltda" } };
+
+        var bytesSem = new QuestPdfRelatorioConsolidado().Gerar(semCliente);
+        var bytesCom = new QuestPdfRelatorioConsolidado().Gerar(comCliente);
+
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytesSem, 0, 5));
+        Assert.Equal("%PDF-", Encoding.ASCII.GetString(bytesCom, 0, 5));
     }
 
     [Fact]

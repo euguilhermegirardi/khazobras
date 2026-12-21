@@ -51,6 +51,7 @@ describe('Obras admin - criar: corpo exato do POST', () => {
       const dialog = await abrirNova(u);
       preencher(dialog, 'Nome', 'Casa Nova');
       preencher(dialog, 'Endereço', 'Rua B, 20');
+      preencher(dialog, 'Cliente (nome do contratante)', 'Maria Souza');
       preencher(dialog, 'Valor contratado (R$)', '1.500.000,00');
       preencher(dialog, 'Início', '2026-05-10');
       preencher(dialog, 'Previsão de término', '2027-01-31');
@@ -64,6 +65,7 @@ describe('Obras admin - criar: corpo exato do POST', () => {
           valorContratado: 1500000,
           dataInicio: '2026-05-10',
           dataPrevisaoTermino: '2027-01-31',
+          clienteNome: 'Maria Souza',
         },
       ]);
       expect(Object.keys(api.posts[0] as ObraRequest)).not.toContain('status');
@@ -457,6 +459,7 @@ describe('Obras admin - editar: corpo exato do PUT', () => {
       valorContratado: 1600000.5,
       dataInicio: '2026-04-01',
       dataPrevisaoTermino: null,
+      clienteNome: null,
       status: 'em_andamento',
     });
     expect(await screen.findByRole('heading', { name: 'Aurora Revisada' })).toBeInTheDocument();
@@ -482,6 +485,7 @@ describe('Obras admin - editar: corpo exato do PUT', () => {
       valorContratado: 1234.5,
       dataInicio: null,
       dataPrevisaoTermino: null,
+      clienteNome: null,
       status: 'em_andamento',
     });
   });

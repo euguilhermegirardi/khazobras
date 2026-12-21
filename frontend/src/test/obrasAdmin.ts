@@ -16,6 +16,7 @@ export const obra = (over: Partial<Obra> = {}): Obra => ({
   dataPrevisaoTermino: '2026-12-15',
   status: 'EmAndamento',
   createdAt: '2026-02-20T12:00:00Z',
+  clienteNome: null,
   ...over,
 });
 
@@ -25,6 +26,7 @@ export const HORIZONTE = obra({
   nome: 'Edifício Horizonte',
   status: 'Concluida',
   valorContratado: 800000,
+  clienteNome: 'Maria Souza',
 });
 
 const STATUS_DA_RESPOSTA: Record<ObraStatusRequest, Obra['status']> = {
@@ -56,7 +58,13 @@ export function obrasApi(inicial: Obra[]) {
       http.post(`${API}/obras`, async ({ request }) => {
         const body = (await request.json()) as ObraRequest;
         api.posts.push(body);
-        const criada = obra({ ...body, id: ID_OBRA_NOVA, status: 'EmAndamento', createdAt: '2026-12-20T12:00:00Z' });
+        const criada = obra({
+          ...body,
+          clienteNome: body.clienteNome ?? null,
+          id: ID_OBRA_NOVA,
+          status: 'EmAndamento',
+          createdAt: '2026-12-20T12:00:00Z',
+        });
         atual = [criada, ...atual];
         return HttpResponse.json(criada, { status: 201, headers: { Location: `/obras/${criada.id}` } });
       }),
@@ -66,7 +74,13 @@ export function obrasApi(inicial: Obra[]) {
         api.puts.push({ id, body });
         const alvo = atual.find((o) => o.id === id);
         if (!alvo) return HttpResponse.json({}, { status: 404 });
-        const nova: Obra = { ...alvo, ...body, status: STATUS_DA_RESPOSTA[body.status] };
+        // Substituição completa: clienteNome ausente/null limpa, como no backend.
+        const nova: Obra = {
+          ...alvo,
+          ...body,
+          clienteNome: body.clienteNome ?? null,
+          status: STATUS_DA_RESPOSTA[body.status],
+        };
         atual = atual.map((o) => (o.id === id ? nova : o));
         return HttpResponse.json(nova);
       }),

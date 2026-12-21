@@ -20,14 +20,15 @@ public sealed class ObraRepository : IObraRepository
         using var connection = _connectionFactory.CreateConnection();
 
             const string sql = @"
-                INSERT INTO obras (id, nome, endereco, valor_contratado, data_inicio, data_previsao_termino, status, created_at, updated_at)
-                VALUES (@Id, @Nome, @Endereco, @ValorContratado, @DataInicio, @DataPrevisaoTermino, @Status::obra_status, @CreatedAt, @UpdatedAt)";
+                INSERT INTO obras (id, nome, endereco, cliente_nome, valor_contratado, data_inicio, data_previsao_termino, status, created_at, updated_at)
+                VALUES (@Id, @Nome, @Endereco, @ClienteNome, @ValorContratado, @DataInicio, @DataPrevisaoTermino, @Status::obra_status, @CreatedAt, @UpdatedAt)";
 
         await connection.ExecuteAsync(sql, new
         {
             obra.Id,
             obra.Nome,
             obra.Endereco,
+            obra.ClienteNome,
             obra.ValorContratado,
             DataInicio = obra.DataInicio?.ToDateTime(TimeOnly.MinValue),
             DataPrevisaoTermino = obra.DataPrevisaoTermino?.ToDateTime(TimeOnly.MinValue),
@@ -44,7 +45,7 @@ public sealed class ObraRepository : IObraRepository
         using var connection = _connectionFactory.CreateConnection();
 
         const string sql = @"
-            SELECT id, nome, endereco, valor_contratado AS ValorContratado,
+            SELECT id, nome, endereco, cliente_nome AS ClienteNome, valor_contratado AS ValorContratado,
                    data_inicio AS DataInicio, data_previsao_termino AS DataPrevisaoTermino,
                    status, created_at AS CreatedAt, updated_at AS UpdatedAt
             FROM obras
@@ -62,7 +63,7 @@ public sealed class ObraRepository : IObraRepository
         var totalItems = await connection.ExecuteScalarAsync<int>(countSql);
 
         const string pagedSql = @"
-            SELECT id, nome, endereco, valor_contratado AS ValorContratado,
+            SELECT id, nome, endereco, cliente_nome AS ClienteNome, valor_contratado AS ValorContratado,
                    data_inicio AS DataInicio, data_previsao_termino AS DataPrevisaoTermino,
                    status, created_at AS CreatedAt, updated_at AS UpdatedAt
             FROM obras
@@ -90,7 +91,7 @@ public sealed class ObraRepository : IObraRepository
         var totalItems = await connection.ExecuteScalarAsync<int>(countSql, new { UserId = userId });
 
         const string pagedSql = @"
-            SELECT o.id, o.nome, o.endereco, o.valor_contratado AS ValorContratado,
+            SELECT o.id, o.nome, o.endereco, o.cliente_nome AS ClienteNome, o.valor_contratado AS ValorContratado,
                    o.data_inicio AS DataInicio, o.data_previsao_termino AS DataPrevisaoTermino,
                    o.status, o.created_at AS CreatedAt, o.updated_at AS UpdatedAt
             FROM obras o
@@ -117,13 +118,14 @@ public sealed class ObraRepository : IObraRepository
             UPDATE obras
             SET nome = @Nome,
                 endereco = @Endereco,
+                cliente_nome = @ClienteNome,
                 valor_contratado = @ValorContratado,
                 data_inicio = @DataInicio,
                 data_previsao_termino = @DataPrevisaoTermino,
                 status = @Status::obra_status,
                 updated_at = @UpdatedAt
             WHERE id = @Id
-            RETURNING id, nome, endereco, valor_contratado AS ValorContratado,
+            RETURNING id, nome, endereco, cliente_nome AS ClienteNome, valor_contratado AS ValorContratado,
                       data_inicio AS DataInicio, data_previsao_termino AS DataPrevisaoTermino,
                       status::text AS Status, created_at AS CreatedAt, updated_at AS UpdatedAt";
 
@@ -132,6 +134,7 @@ public sealed class ObraRepository : IObraRepository
             obra.Id,
             obra.Nome,
             obra.Endereco,
+            obra.ClienteNome,
             obra.ValorContratado,
             DataInicio = obra.DataInicio?.ToDateTime(TimeOnly.MinValue),
             DataPrevisaoTermino = obra.DataPrevisaoTermino?.ToDateTime(TimeOnly.MinValue),
@@ -155,6 +158,7 @@ public sealed class ObraRepository : IObraRepository
         public Guid Id { get; set; }
         public string Nome { get; set; } = string.Empty;
         public string? Endereco { get; set; }
+        public string? ClienteNome { get; set; }
         public decimal ValorContratado { get; set; }
         public DateTime? DataInicio { get; set; }
         public DateTime? DataPrevisaoTermino { get; set; }
@@ -167,6 +171,7 @@ public sealed class ObraRepository : IObraRepository
             Id = Id,
             Nome = Nome,
             Endereco = Endereco,
+            ClienteNome = ClienteNome,
             ValorContratado = ValorContratado,
             DataInicio = DataInicio.HasValue ? DateOnly.FromDateTime(DataInicio.Value) : null,
             DataPrevisaoTermino = DataPrevisaoTermino.HasValue ? DateOnly.FromDateTime(DataPrevisaoTermino.Value) : null,

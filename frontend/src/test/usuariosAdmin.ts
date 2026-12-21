@@ -64,6 +64,7 @@ export const obra = (id: string, nome: string): Obra => ({
   dataPrevisaoTermino: '2026-12-31',
   status: 'EmAndamento',
   createdAt: '2026-01-05T12:00:00Z',
+  clienteNome: null,
 });
 
 export const OBRAS_TRES = [

@@ -41,7 +41,7 @@ public sealed class DashboardClienteService
         }
 
         return new DashboardClienteResponse(
-            new DashboardObraResponse(obra.Id, obra.Nome, obra.DataInicio, obra.DataPrevisaoTermino, obra.Status.ToString()),
+            new DashboardObraResponse(obra.Id, obra.Nome, obra.DataInicio, obra.DataPrevisaoTermino, obra.Status.ToString(), obra.ClienteNome),
             CalcularAvancoFisico(etapas),
             new DashboardPrazoResponse(
                 obra.DataPrevisaoTermino is { } previsao ? (int?)(previsao.DayNumber - hoje.DayNumber) : null,

@@ -16,6 +16,18 @@ public static class DocumentoRegras
 
     public static bool SemControle(string? valor) => valor is null || !valor.Any(char.IsControl);
 
+    /// <summary>
+    /// Sem caractere de controle nem de direcao do texto (U+200E, U+200F, U+061C, U+202A a U+202E, U+2066 a U+2069), que
+    /// disfarcam conteudo (mesma lista do <c>TextoSeguro</c>). Acentos e Unicode normal passam.
+    /// </summary>
+    public static bool SemControleNemBidi(string? valor) =>
+        valor is null || !valor.Any(c => char.IsControl(c) || EhDirecional(c));
+
+    private static bool EhDirecional(char c) =>
+        c is >= '\u202A' and <= '\u202E'
+        or >= '\u2066' and <= '\u2069'
+        or '\u200E' or '\u200F' or '\u061C';
+
     /// <summary>Vazio e aceito (campo opcional). Informado: 11 ou 14 digitos, com ou sem <c>. - /</c> e espacos.</summary>
     public static bool CnpjOuCpfPlausivel(string? valor)
     {

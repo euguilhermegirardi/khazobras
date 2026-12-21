@@ -68,6 +68,7 @@ describe('toObraUpdateBody', () => {
       valorContratado: 10.5,
       dataInicio: null,
       dataPrevisaoTermino: null,
+      clienteNome: null,
       status: 'concluida',
     });
   });

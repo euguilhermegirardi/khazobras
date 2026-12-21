@@ -16,7 +16,7 @@ public sealed class DashboardAdminRepository : IDashboardAdminRepository
 {
     // 5 consultas agregadas numa unica ida ao banco (QueryMultiple), todas presas a obra (WHERE obra_id / id = @ObraId).
     private const string SqlObra = @"
-        SELECT id, nome, valor_contratado AS ValorContratado, data_inicio AS DataInicio,
+        SELECT id, nome, cliente_nome AS ClienteNome, valor_contratado AS ValorContratado, data_inicio AS DataInicio,
                data_previsao_termino AS DataPrevisaoTermino, status::text AS Status
         FROM obras
         WHERE id = @ObraId;
@@ -193,6 +193,7 @@ public sealed class DashboardAdminRepository : IDashboardAdminRepository
     {
         public Guid Id { get; set; }
         public string Nome { get; set; } = string.Empty;
+        public string? ClienteNome { get; set; }
         public decimal ValorContratado { get; set; }
         public DateTime? DataInicio { get; set; }
         public DateTime? DataPrevisaoTermino { get; set; }
@@ -202,6 +203,7 @@ public sealed class DashboardAdminRepository : IDashboardAdminRepository
         {
             Id = Id,
             Nome = Nome,
+            ClienteNome = ClienteNome,
             ValorContratado = ValorContratado,
             DataInicio = ToDateOnly(DataInicio),
             DataPrevisaoTermino = ToDateOnly(DataPrevisaoTermino),

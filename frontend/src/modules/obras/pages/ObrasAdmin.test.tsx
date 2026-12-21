@@ -56,7 +56,7 @@ describe('Obras admin - criar', () => {
 
     const dialog = await abrirNova(u);
     expect(within(dialog).queryByLabelText('Situação')).not.toBeInTheDocument();
-    expect(within(dialog).getByText(/vincule-o à obra em Gestão de usuários/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/o Master faz o vínculo em Gestão de usuários/)).toBeInTheDocument();
     preencher(dialog, 'Nome', '  Casa Nova ');
     preencher(dialog, 'Valor contratado (R$)', '1.250.000,50');
     await u.click(within(dialog).getByRole('button', { name: 'Criar obra' }));
@@ -64,7 +64,14 @@ describe('Obras admin - criar', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     expect(await screen.findByText('Obra criada.')).toBeInTheDocument();
     expect(api.posts).toEqual([
-      { nome: 'Casa Nova', endereco: null, valorContratado: 1250000.5, dataInicio: null, dataPrevisaoTermino: null },
+      {
+        nome: 'Casa Nova',
+        endereco: null,
+        valorContratado: 1250000.5,
+        dataInicio: null,
+        dataPrevisaoTermino: null,
+        clienteNome: null,
+      },
     ]);
     expect(await screen.findByRole('heading', { name: 'Casa Nova' })).toBeInTheDocument();
   });
@@ -166,6 +173,7 @@ describe('Obras admin - editar', () => {
           valorContratado: 1500000,
           dataInicio: '2026-03-01',
           dataPrevisaoTermino: '2026-12-15',
+          clienteNome: null,
           status: 'pausada',
         },
       },

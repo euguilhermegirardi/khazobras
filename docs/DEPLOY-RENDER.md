@@ -21,7 +21,7 @@ Três recursos no Render, mais o bucket no Cloudflare R2 (que já existe se voc�
 
 | # | Recurso | Tipo no Render | O que é |
 |---|---|---|---|
-| 1 | Banco | PostgreSQL | Dados do sistema (23 tabelas, scripts `database/schema/001..012`). |
+| 1 | Banco | PostgreSQL | Dados do sistema (23 tabelas, scripts `database/schema/001..013`). |
 | 2 | API | Web Service (Docker) | .NET 10, `backend/Dockerfile`. Health check em `/healthcheck`. |
 | 3 | Front | Static Site | React + Vite, build estático em `frontend/dist`. |
 | - | Arquivos | Cloudflare R2 (fora do Render) | Bucket privado; só a API fala com ele. |
@@ -69,7 +69,7 @@ Host=<host>;Port=5432;Database=<banco>;Username=<usuario>;Password=<senha>
   `;SSL Mode=Require` (se o certificado for recusado, acrescente também `;Trust Server Certificate=true`, ver seção 8).
 - Se a senha tiver `;` ou aspas, envolva o valor da senha em aspas duplas na string.
 
-### 2.3 Aplicar o schema (001 a 012, na ordem)
+### 2.3 Aplicar o schema (001 a 013, na ordem)
 
 Pré-requisito: `psql` instalado na sua máquina (no macOS, `brew install libpq` ou `postgresql@16`).
 
@@ -86,7 +86,7 @@ Na raiz do repositório, aplique cada script em uma transação (se um falhar, n
 for f in database/schema/0*.sql; do echo "== $f"; psql "$DATABASE_URL" -v ON_ERROR_STOP=1 --single-transaction -f "$f" || break; done
 ```
 
-O glob `0*.sql` já ordena `001` a `011`. Os scripts **não são idempotentes** (`CREATE TYPE`, `CREATE TABLE`):
+O glob `0*.sql` já ordena `001` a `013`. Os scripts **não são idempotentes** (`CREATE TYPE`, `CREATE TABLE`):
 **não rode de novo** um script que já foi aplicado e nunca edite um script aplicado. Se o `for` parou num erro, corrija a
 causa e rode apenas os scripts que faltam, a partir do que falhou.
 

@@ -82,6 +82,63 @@ public sealed class ObraValidatorTests
         Assert.True(_create.Validate(new CreateObraRequest("Obra", new string('e', 255), 10m, null, null)).IsValid);
     }
 
+    // ---------- clienteNome (schema 013) ----------
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("Construtora X Ltda")]
+    [InlineData("João e Maria Silva")]
+    [InlineData("Açaí & Cia — Edificações (SP)")]
+    [InlineData("日本語 العربية")]
+    public void ClienteNome_valido_passa_no_create_e_no_update(string? cliente)
+    {
+        Assert.True(_create.Validate(new CreateObraRequest("Obra", null, 10m, null, null, cliente)).IsValid);
+        Assert.True(_update.Validate(Valido() with { ClienteNome = cliente }).IsValid);
+    }
+
+    [Fact]
+    public void ClienteNome_limite_e_150_depois_de_aparar()
+    {
+        Assert.True(_create.Validate(new CreateObraRequest("Obra", null, 10m, null, null, new string('c', 150))).IsValid);
+        Assert.True(_create.Validate(new CreateObraRequest("Obra", null, 10m, null, null, " " + new string('c', 150) + " ")).IsValid);
+        Assert.False(_create.Validate(new CreateObraRequest("Obra", null, 10m, null, null, new string('c', 151))).IsValid);
+        Assert.False(_update.Validate(Valido() with { ClienteNome = new string('c', 151) }).IsValid);
+    }
+
+    [Theory]
+    [InlineData("a\0b")]
+    [InlineData("a\nb")]
+    [InlineData("a\tb")]
+    [InlineData("\n")]
+    [InlineData("a\u202Eb")]
+    [InlineData("\u2066x\u2069")]
+    [InlineData("a\u200Eb")]
+    [InlineData("a\u200Fb")]
+    [InlineData("a\u061Cb")]
+    public void ClienteNome_com_controle_ou_bidi_e_recusado(string cliente)
+    {
+        var create = _create.Validate(new CreateObraRequest("Obra", null, 10m, null, null, cliente));
+        var update = _update.Validate(Valido() with { ClienteNome = cliente });
+
+        Assert.False(create.IsValid);
+        Assert.False(update.IsValid);
+        Assert.Contains(create.Errors, e => e.PropertyName == nameof(CreateObraRequest.ClienteNome));
+        Assert.Contains(update.Errors, e => e.PropertyName == nameof(UpdateObraRequest.ClienteNome));
+    }
+
+    [Theory]
+    [InlineData(null, null)]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData("  Construtora X  ", "Construtora X")]
+    [InlineData("Ação", "Ação")]
+    public void NormalizarClienteNome_apara_e_transforma_vazio_em_null(string? entrada, string? esperado)
+    {
+        Assert.Equal(esperado, ObraService.NormalizarClienteNome(entrada));
+    }
+
     [Fact]
     public void Update_com_nome_nulo_nao_lanca_e_falha()
     {

@@ -35,6 +35,7 @@ export const dashboardAdmin = (over: Partial<DashboardAdminResponse> = {}): Dash
     dataInicio: '2026-01-10',
     dataPrevisaoTermino: '2026-12-31',
     status: 'EmAndamento',
+    clienteNome: null,
   },
   valores: {
     valorContratado: 100000,

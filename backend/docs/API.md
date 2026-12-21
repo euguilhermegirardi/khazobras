@@ -343,6 +343,7 @@ Cria uma obra nova, sempre em andamento (`status = EmAndamento`). Para mudar o s
 |---|---|---|
 | `nome` | string | obrigatório, 1 a 150 caracteres, sem caracteres de controle |
 | `endereco` | string? | opcional, até 255 caracteres, sem caracteres de controle |
+| `clienteNome` | string? | opcional, nome do cliente/contratante em **texto livre** (ex.: "Construtora X Ltda"). Aparado (`Trim`); vazio ou só espaços vira `null`; até 150 caracteres **depois de aparar**; sem caracteres de controle nem de direção do texto (U+200E, U+200F, U+061C, U+202A a U+202E, U+2066 a U+2069). Acentos e Unicode normal são aceitos. **Só informativo: não concede acesso a ninguém** (o vínculo cliente↔obra é `user_obra`, só o Master, em Gestão de usuários). Exige o script `013_obra_cliente_nome.sql` |
 | `valorContratado` | decimal | obrigatório, > 0, até 12 dígitos inteiros e 2 casas decimais (`NUMERIC(14,2)`) |
 | `dataInicio` | `yyyy-MM-dd`? | opcional |
 | `dataPrevisaoTermino` | `yyyy-MM-dd`? | opcional; se as duas datas existem, não pode ser anterior a `dataInicio` |
@@ -355,6 +356,7 @@ curl -X POST http://localhost:5285/obras \
   -d '{
     "nome": "Residência João Silva",
     "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "clienteNome": "João e Maria Silva",
     "valorContratado": 500000.00,
     "dataInicio": "2026-10-15",
     "dataPrevisaoTermino": "2027-06-30"
@@ -371,9 +373,11 @@ curl -X POST http://localhost:5285/obras \
   "dataInicio": "2026-10-15",
   "dataPrevisaoTermino": "2027-06-30",
   "status": "EmAndamento",
-  "createdAt": "2026-10-12T10:00:00Z"
+  "createdAt": "2026-10-12T10:00:00Z",
+  "clienteNome": "João e Maria Silva"
 }
 ```
+`clienteNome` é sempre devolvido (string já normalizada, ou `null` se não informado). Ausente, `null`, `""` e `"   "` gravam `null`.
 
 **Erros:** 400 (validação, `{ errors: { campo: [...] } }`), 401 (sem token, ou usuário do token não existe mais; nada é gravado), 403 (Client).
 **Auditoria:** `obra_criada` (ator = id do token, entidade `obra`, sem detalhes).
@@ -381,7 +385,7 @@ curl -X POST http://localhost:5285/obras \
 ### 2. Editar Obra
 **PUT** `/obras/{id}`
 
-Substitui os campos editáveis da obra (substituição completa: campo opcional omitido vira `null`). Não apaga nada:
+Substitui os campos editáveis da obra (substituição completa: campo opcional omitido vira `null`, **inclusive `clienteNome`: omitir, `null`, `""` ou só espaços limpa o cliente da obra**). Não apaga nada:
 etapas, medições, financeiro e demais dados da obra continuam intactos, qualquer que seja o novo status.
 
 **Autorização:** Admin ou Master (`AdminOrMaster`). Client = 403 sem corpo, inclusive em obra alheia ou inexistente.
@@ -404,6 +408,7 @@ curl -X PUT http://localhost:5285/obras/770e8400-e29b-41d4-a716-446655440000 \
   -d '{
     "nome": "Residência João Silva",
     "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "clienteNome": "João e Maria Silva",
     "valorContratado": 520000.00,
     "dataInicio": "2026-10-15",
     "dataPrevisaoTermino": "2027-08-31",
@@ -411,10 +416,10 @@ curl -X PUT http://localhost:5285/obras/770e8400-e29b-41d4-a716-446655440000 \
   }'
 ```
 
-**Response (200 OK):** a obra atualizada, no mesmo formato do `POST` (`status` em PascalCase: `EmAndamento`, `Concluida`, `Pausada`).
+**Response (200 OK):** a obra atualizada, no mesmo formato do `POST` (`status` em PascalCase: `EmAndamento`, `Concluida`, `Pausada`; `clienteNome` normalizado ou `null`).
 
 **Erros:** 400 (validação), 401 (sem token, ou usuário do token não existe mais), 403 (Client), 404 (obra inexistente).
-**Auditoria:** `obra_atualizada` (entidade `obra`), com `detalhes = {"campos":["nome","status",...]}`: só os NOMES dos campos que mudaram, nunca os valores.
+**Auditoria:** `obra_atualizada` (entidade `obra`), com `detalhes = {"campos":["nome","clienteNome","status",...]}`: só os NOMES dos campos que mudaram (`clienteNome` entra quando o cliente mudou ou foi limpo), nunca os valores.
 
 **Regras de negócio (decisões):**
 - **Reduzir `valorContratado` abaixo do já medido não é bloqueado** (sem 409): os dashboards já tratam saldo negativo
@@ -426,6 +431,9 @@ curl -X PUT http://localhost:5285/obras/770e8400-e29b-41d4-a716-446655440000 \
   Fora da versão 1.0.0; para encerrar uma obra, use `status = concluida` (ou `pausada`).
 - A resposta de obra é a mesma para todos os perfis e só tem valores contratados/previstos: não existe campo de custo real nem margem
   (coberto por teste de reflexão em `ObrasAdminTests`).
+- **`clienteNome` é texto informativo e não concede acesso.** Quem enxerga a obra continua sendo definido só por `user_obra` (Master, Gestão de
+  usuários). O Client vê o `clienteNome` da **própria** obra (não é custo nem margem); a obra de outro Client segue 403. Também aparece na capa
+  do PDF consolidado ("Cliente: ...", linha omitida se `null`) e em `obra.clienteNome` do dashboard do cliente e do dashboard admin.
 
 ### 3. Listar Obras
 **GET** `/obras?pageIndex=0&pageSize=10`
@@ -458,11 +466,13 @@ curl -X GET "http://localhost:5285/obras?pageIndex=0&pageSize=10" \
       "dataInicio": "2026-10-15",
       "dataPrevisaoTermino": "2027-06-30",
       "status": "EmAndamento",
-      "createdAt": "2026-10-12T10:00:00Z"
+      "createdAt": "2026-10-12T10:00:00Z",
+      "clienteNome": "João e Maria Silva"
     }
   ]
 }
 ```
+Cada item traz `clienteNome` (string, ou `null` se a obra não tem cliente informado), para Admin/Master e para o Client (só das obras dele).
 
 ### 4. Obter Obra por ID
 **GET** `/obras/{id}`
@@ -477,7 +487,7 @@ curl -X GET http://localhost:5285/obras/770e8400-e29b-41d4-a716-446655440000 \
   -H "Authorization: Bearer <token>"
 ```
 
-**Response (200 OK):** mesmo formato do `POST`.
+**Response (200 OK):** mesmo formato do `POST` (inclui `clienteNome`).
 
 **Erros:** 401, 403 (Client sem vínculo; também para obra inexistente, para não revelar quais ids existem), 404 (Admin/Master, obra inexistente).
 
@@ -827,6 +837,7 @@ margem, lançamentos do financeiro, peso das etapas, `storageKey` nem ids de usu
 | Campo | Regra |
 |---|---|
 | `obra.status` | `EmAndamento`, `Concluida` ou `Pausada` (igual ao `GET /obras/{id}`). `dataInicio`/`dataPrevisaoTermino` podem ser `null`. |
+| `obra.clienteNome` | Nome do cliente/contratante (texto livre informativo) ou `null`; o mesmo valor do `GET /obras/{id}`. Também no dashboard admin. |
 | `avancoFisicoPercentual` | Média de `percentualConcluido` ponderada pelo peso das etapas (`Σ(pct × peso) / Σ(peso)`); pesos todos 0 = média simples; sem etapas = 0. Uma casa decimal. |
 | `prazo.diasRestantes` | `dataPrevisaoTermino − hoje`; **negativo = atrasado**, 0 = vence hoje, `null` sem data de previsão. "Hoje" = data UTC do servidor menos 3h (America/Sao_Paulo). |
 | `valores.valorContratado` | `obras.valor_contratado`. |
@@ -2184,7 +2195,7 @@ conjunto de records próprio, sem nenhum tipo de custo (teste de reflexão em `R
 | `Cache-Control` | `no-store` |
 | `X-Content-Type-Options` | `nosniff` |
 
-Seções, nesta ordem (seção sem dados mostra "Sem registros."; nunca é erro): **capa** (obra, endereço, situação, datas, valor contratado, data de
+Seções, nesta ordem (seção sem dados mostra "Sem registros."; nunca é erro): **capa** (obra, **cliente** (`clienteNome`, linha omitida se a obra não tem cliente informado), endereço, situação, datas, valor contratado, data de
 geração, nome da empresa); **1. Resumo e avanço físico** (os mesmos números do dashboard do cliente); **2. Etapas**; **3. Medições** (status em
 português, datas de aprovação e NF, itens que o cliente já vê); **4. Contratos e pagamentos recebidos**; **5. Relatórios mensais** (**só os
 publicados**; o Markdown vira texto simples, HTML nunca é renderizado); **6. Relatório fotográfico** (por relatório mensal e por etapa, **imagens

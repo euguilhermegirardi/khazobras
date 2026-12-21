@@ -68,20 +68,30 @@ public sealed class FakeObraRepository : IObraRepository
 
     public Task<Obra?> UpdateAsync(Obra obra)
     {
-        var existente = _obras.FirstOrDefault(o => o.Id == obra.Id);
-        if (existente is null)
+        var indice = _obras.FindIndex(o => o.Id == obra.Id);
+        if (indice < 0)
         {
             return Task.FromResult<Obra?>(null);
         }
 
         Gravacoes++;
-        existente.Nome = obra.Nome;
-        existente.Endereco = obra.Endereco;
-        existente.ValorContratado = obra.ValorContratado;
-        existente.DataInicio = obra.DataInicio;
-        existente.DataPrevisaoTermino = obra.DataPrevisaoTermino;
-        existente.Status = obra.Status;
-        existente.UpdatedAt = obra.UpdatedAt;
-        return Task.FromResult<Obra?>(existente);
+        // Como o UPDATE ... RETURNING real: devolve uma linha NOVA e deixa intacto o objeto lido antes (o servico compara
+        // "antes" e "depois" para auditar os campos alterados; mutar o mesmo objeto zeraria a diferenca).
+        var existente = _obras[indice];
+        var atualizada = new Obra
+        {
+            Id = existente.Id,
+            Nome = obra.Nome,
+            Endereco = obra.Endereco,
+            ClienteNome = obra.ClienteNome,
+            ValorContratado = obra.ValorContratado,
+            DataInicio = obra.DataInicio,
+            DataPrevisaoTermino = obra.DataPrevisaoTermino,
+            Status = obra.Status,
+            CreatedAt = existente.CreatedAt,
+            UpdatedAt = obra.UpdatedAt
+        };
+        _obras[indice] = atualizada;
+        return Task.FromResult<Obra?>(atualizada);
     }
 }

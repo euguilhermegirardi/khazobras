@@ -70,7 +70,7 @@ export const DashboardAdminPage = ({ renderAcoes }: DashboardAdminPageProps) => 
   return (
     <PageSection
       title={data.obra.nome}
-      description={DESCRICAO}
+      description={data.obra.clienteNome ? `Cliente: ${data.obra.clienteNome} · ${DESCRICAO}` : DESCRICAO}
       actions={
         <>
           <Badge variant={STATUS_BADGE[data.obra.status]}>{STATUS_LABEL[data.obra.status]}</Badge>

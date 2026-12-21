@@ -104,13 +104,15 @@ curl -X POST http://localhost:5285/obras \
   -d '{
     "nome": "Residência João Silva",
     "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "clienteNome": "João e Maria Silva",
     "valorContratado": 500000.00,
     "dataInicio": "2026-10-15",
     "dataPrevisaoTermino": "2027-06-30"
   }' | jq .
 ```
+`clienteNome` é opcional (até 150 caracteres), só informativo: **não dá acesso** à obra (o vínculo é feito pelo Master em Gestão de usuários).
 
-### Editar obra (Admin/Master; substituição completa; status em snake_case: em_andamento, concluida, pausada)
+### Editar obra (Admin/Master; substituição completa; status em snake_case: em_andamento, concluida, pausada; `clienteNome` omitido limpa o cliente)
 ```bash
 curl -X PUT http://localhost:5285/obras/<OBRA_ID> \
   -H "Authorization: Bearer $TOKEN" \
@@ -118,6 +120,7 @@ curl -X PUT http://localhost:5285/obras/<OBRA_ID> \
   -d '{
     "nome": "Residência João Silva",
     "endereco": "Rua das Flores, 123, São Paulo, SP",
+    "clienteNome": "João e Maria Silva",
     "valorContratado": 520000.00,
     "dataInicio": "2026-10-15",
     "dataPrevisaoTermino": "2027-08-31",

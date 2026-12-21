@@ -83,7 +83,7 @@ public sealed class DashboardAdminService
         }
 
         return new DashboardAdminResponse(
-            new DashboardObraResponse(obra.Id, obra.Nome, obra.DataInicio, obra.DataPrevisaoTermino, obra.Status.ToString()),
+            new DashboardObraResponse(obra.Id, obra.Nome, obra.DataInicio, obra.DataPrevisaoTermino, obra.Status.ToString(), obra.ClienteNome),
             new DashboardAdminValoresResponse(
                 Arred2(obra.ValorContratado),
                 Arred2(ind.ValorMedido),

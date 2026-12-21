@@ -182,6 +182,31 @@ public sealed class DashboardClienteTests : IClassFixture<ApiFactory>
     private static async Task<JsonElement> JsonAsync(HttpResponseMessage response) =>
         JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement.Clone();
 
+    // ===== Cliente da obra (texto informativo, schema 013) =====
+
+    [Fact]
+    public async Task Cabecalho_da_obra_traz_clienteNome_ou_null_e_o_Client_nao_ve_o_nome_de_outra_obra()
+    {
+        var c = await CriarCenarioAsync();
+        c.Obras.Obras.Single(o => o.Id == OutraObraId).ClienteNome = "Construtora Outra Secreta";
+
+        using var semCliente = await GetDashboardAsync(c, UserRole.Client, c.ClienteId);
+        Assert.Equal(HttpStatusCode.OK, semCliente.StatusCode);
+        Assert.Equal(JsonValueKind.Null, (await JsonAsync(semCliente)).GetProperty("obra").GetProperty("clienteNome").ValueKind);
+
+        c.Obras.Obras.Single(o => o.Id == ObraId).ClienteNome = "João e Maria Silva";
+        using var comCliente = await GetDashboardAsync(c, UserRole.Client, c.ClienteId);
+        var texto = await comCliente.Content.ReadAsStringAsync();
+        Assert.Equal(HttpStatusCode.OK, comCliente.StatusCode);
+        Assert.Equal("João e Maria Silva", JsonDocument.Parse(texto).RootElement.GetProperty("obra").GetProperty("clienteNome").GetString());
+        Assert.DoesNotContain("Secreta", texto);
+
+        // Obra alheia continua 403 e sem vazar o nome do cliente dela.
+        using var alheia = await GetDashboardAsync(c, UserRole.Client, c.ClienteId, OutraObraId);
+        Assert.Equal(HttpStatusCode.Forbidden, alheia.StatusCode);
+        Assert.DoesNotContain("Secreta", await alheia.Content.ReadAsStringAsync());
+    }
+
     // ===== Acesso =====
 
     [Fact]

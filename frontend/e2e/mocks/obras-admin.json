@@ -12,7 +12,8 @@
         "valorContratado": 552055.0,
         "dataInicio": "2025-02-03",
         "dataPrevisaoTermino": "2026-09-30",
-        "createdAt": "2025-01-20T12:00:00Z"
+        "createdAt": "2025-01-20T12:00:00Z",
+        "clienteNome": "Maria Souza"
       },
       {
         "id": "b2",
@@ -22,7 +23,8 @@
         "valorContratado": 620000.0,
         "dataInicio": "2024-05-10",
         "dataPrevisaoTermino": "2025-09-25",
-        "createdAt": "2024-04-20T12:00:00Z"
+        "createdAt": "2024-04-20T12:00:00Z",
+        "clienteNome": "ConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstrutoraConstru"
       },
       {
         "id": "c3",
@@ -32,7 +34,8 @@
         "valorContratado": 1280000.0,
         "dataInicio": "2026-01-12",
         "dataPrevisaoTermino": "2027-06-30",
-        "createdAt": "2025-12-20T12:00:00Z"
+        "createdAt": "2025-12-20T12:00:00Z",
+        "clienteNome": "Condomínio Horizonte Empreendimentos Imobiliários SPE Ltda."
       }
     ]
   },
@@ -46,7 +49,8 @@
       "valorContratado": 350000.0,
       "dataInicio": null,
       "dataPrevisaoTermino": null,
-      "createdAt": "2026-12-20T12:00:00Z"
+      "createdAt": "2026-12-20T12:00:00Z",
+      "clienteNome": null
     }
   },
   "PUT /obras/*": {
@@ -57,6 +61,7 @@
     "valorContratado": 552055.0,
     "dataInicio": "2025-02-03",
     "dataPrevisaoTermino": "2026-09-30",
-    "createdAt": "2025-01-20T12:00:00Z"
+    "createdAt": "2025-01-20T12:00:00Z",
+    "clienteNome": "Maria Souza"
   }
 }

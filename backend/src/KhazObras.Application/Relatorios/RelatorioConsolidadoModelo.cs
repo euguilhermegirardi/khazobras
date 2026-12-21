@@ -20,7 +20,10 @@ public sealed record RelatorioConsolidadoModelo(
     IReadOnlyList<DocumentoConsolidado> Documentos,
     RdoConsolidado Rdo);
 
-/// <summary>Capa. <c>GeradoEm</c> e a data de hoje em Sao Paulo (RelogioSaoPaulo); <c>NomeEmpresa</c> e null se a empresa nao foi cadastrada.</summary>
+/// <summary>
+/// Capa. <c>GeradoEm</c> e a data de hoje em Sao Paulo (RelogioSaoPaulo); <c>NomeEmpresa</c> e null se a empresa nao foi cadastrada;
+/// <c>NomeCliente</c> e o contratante da obra (texto livre informativo, ja limpo) e e null se nao informado (a linha "Cliente" some).
+/// </summary>
 public sealed record CapaConsolidada(
     string NomeObra,
     string? Endereco,
@@ -29,7 +32,8 @@ public sealed record CapaConsolidada(
     DateOnly? DataPrevisaoTermino,
     decimal ValorContratado,
     DateOnly GeradoEm,
-    string? NomeEmpresa);
+    string? NomeEmpresa,
+    string? NomeCliente = null);
 
 /// <summary>
 /// Os mesmos numeros do dashboard do cliente (DashboardClienteService): avanco fisico, contratado, medido acumulado (medicoes

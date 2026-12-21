@@ -28,6 +28,11 @@ export const ObraCard = ({ obra, to, actions }: ObraCardProps) => {
               <h2 className="text-[15px] font-medium text-foreground">{obra.nome}</h2>
             </CardTitle>
             {obra.endereco && <CardDescription>{obra.endereco}</CardDescription>}
+            {obra.clienteNome && (
+              <CardDescription className="col-start-1 truncate" title={obra.clienteNome}>
+                Cliente: {obra.clienteNome}
+              </CardDescription>
+            )}
             <CardAction>
               <Badge variant={OBRA_STATUS_BADGE[obra.status]}>{OBRA_STATUS_LABEL[obra.status]}</Badge>
             </CardAction>

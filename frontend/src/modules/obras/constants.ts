@@ -37,3 +37,4 @@ export const OBRA_STATUS_OPCOES: { value: ObraStatusRequest; label: string }[] =
 /** Limites do backend (validator de POST/PUT /obras). */
 export const OBRA_NOME_MAX = 150;
 export const OBRA_ENDERECO_MAX = 255;
+export const OBRA_CLIENTE_MAX = 150;

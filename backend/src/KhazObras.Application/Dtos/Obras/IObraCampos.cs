@@ -5,6 +5,7 @@ public interface IObraCampos
 {
     string? Nome { get; }
     string? Endereco { get; }
+    string? ClienteNome { get; }
     decimal ValorContratado { get; }
     DateOnly? DataInicio { get; }
     DateOnly? DataPrevisaoTermino { get; }

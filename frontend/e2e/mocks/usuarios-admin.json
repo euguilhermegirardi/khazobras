@@ -74,7 +74,8 @@
         "dataInicio": "2026-01-10",
         "dataPrevisaoTermino": "2026-12-31",
         "status": "EmAndamento",
-        "createdAt": "2026-01-05T12:00:00Z"
+        "createdAt": "2026-01-05T12:00:00Z",
+        "clienteNome": "Maria Souza"
       },
       {
         "id": "20000000-0000-0000-0000-00000000000b",
@@ -84,7 +85,8 @@
         "dataInicio": "2026-03-01",
         "dataPrevisaoTermino": "2027-03-01",
         "status": "EmAndamento",
-        "createdAt": "2026-02-20T12:00:00Z"
+        "createdAt": "2026-02-20T12:00:00Z",
+        "clienteNome": null
       },
       {
         "id": "20000000-0000-0000-0000-00000000000c",
@@ -94,7 +96,8 @@
         "dataInicio": null,
         "dataPrevisaoTermino": null,
         "status": "Pausada",
-        "createdAt": "2026-04-12T12:00:00Z"
+        "createdAt": "2026-04-12T12:00:00Z",
+        "clienteNome": null
       }
     ]
   },

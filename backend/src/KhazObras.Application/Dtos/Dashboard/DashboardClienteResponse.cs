@@ -13,12 +13,14 @@ public sealed record DashboardClienteResponse(
     IReadOnlyList<DashboardEtapaResponse> AvancoPorEtapa,
     IReadOnlyList<DashboardMedidoMesResponse> MedidoPorMes);
 
+/// <summary>Cabecalho da obra. <c>ClienteNome</c> = nome do contratante (texto livre informativo, null se nao informado); nao e custo nem margem.</summary>
 public sealed record DashboardObraResponse(
     Guid Id,
     string Nome,
     DateOnly? DataInicio,
     DateOnly? DataPrevisaoTermino,
-    string Status);
+    string Status,
+    string? ClienteNome = null);
 
 /// <summary>DiasRestantes negativo = atrasado; null quando a obra nao tem data de previsao de termino.</summary>
 public sealed record DashboardPrazoResponse(int? DiasRestantes, DateOnly? DataPrevisaoTermino);
