@@ -247,7 +247,9 @@ unset ConnectionStrings__Postgres
 unset DATABASE_URL
 ```
 
-**Passo 1b (só se precisar trocar a senha de um Master existente):**
+**Passo 1b (só se precisar trocar a senha de um Master existente):** defina de novo a `ConnectionStrings__Postgres`
+(`read -rs ConnectionStrings__Postgres` e `export ConnectionStrings__Postgres`, como no Passo 1), porque o `unset` acima a
+removeu e, sem ela, o reset cai no banco local. Depois rode:
 
 ```bash
 dotnet run --project tools/ResetMasterPassword -- <e-mail do Master>
