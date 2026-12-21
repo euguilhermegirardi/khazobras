@@ -71,7 +71,7 @@ public sealed class RelatorioConsolidadoPdfNativoTests
                 new RdoDiaConsolidado(
                     new DateOnly(2026, 10, 15), "sol", "chuva forte", "parcial",
                     [new RdoEquipeConsolidada("Pedreiro", 4), new RdoEquipeConsolidada("Servente", 2)], 6,
-                    "Concretagem da laje", "Alagamento no subsolo", "Avisar o cliente")
+                    "Concretagem da laje")
             ],
             450,
             true));

@@ -397,9 +397,8 @@ public sealed class RelatorioConsolidadoService
         RotuloCondicao(r.CondicaoTrabalho),
         r.Equipe.Select(e => new RdoEquipeConsolidada(TextoSeguro.LimparLinha(e.Funcao), e.Quantidade)).ToList(),
         RdoRegras.TotalPessoas(r.Equipe),
-        TextoSeguro.Limpar(r.ServicosExecutados).Trim(),
-        TextoSeguro.LimparOpcional(r.Ocorrencias),
-        TextoSeguro.LimparOpcional(r.Observacoes));
+        // Ocorrencias e observacoes NAO entram: anotacoes internas, e o PDF pode ser entregue ao cliente.
+        TextoSeguro.Limpar(r.ServicosExecutados).Trim());
 
     private static string RotuloGrupoFotos(RelatorioFotografico r, IReadOnlyDictionary<Guid, string> nomeEtapa)
     {

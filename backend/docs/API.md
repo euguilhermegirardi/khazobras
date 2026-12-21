@@ -2191,7 +2191,9 @@ publicados**; o Markdown vira texto simples, HTML nunca é renderizado); **6. Re
 embutidas**, no máximo **60 fotos**; as demais entram só como lista de legendas com a nota "N fotos adicionais não incluídas"; foto que não
 pôde ser baixada, é maior que 4 MB ou não decodifica vira "legenda + (imagem indisponível)"); **7. Projetos e documentos técnicos** (lista,
 sem embutir arquivos); **8. Diário de obra (RDO)** (todos em ordem cronológica crescente; limite de **400**: acima disso entram os 400 mais
-recentes e uma nota). Rodapé em todas as páginas: nome da obra e "Página X de Y". Textos em português do Brasil; datas `dd/MM/yyyy`;
+recentes e uma nota; cada dia traz só data, clima da manhã e da tarde, condição de trabalho, equipe com função, quantidade e total, e
+serviços executados. **`ocorrencias` e `observacoes` NÃO entram**: são anotações internas e o PDF pode ir ao cliente; nem existem no modelo
+do documento). Rodapé em todas as páginas: nome da obra e "Página X de Y". Textos em português do Brasil; datas `dd/MM/yyyy`;
 moeda `R$ 1.234,56` (formato fixo, não depende do servidor).
 
 **Fora do PDF (pós-1.0.0):** Financeiro (custos), Rentabilidade, KPIs, Curva S, gráficos, assinatura digital, fotos de RDO, fornecedores,

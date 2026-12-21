@@ -145,6 +145,24 @@ public sealed class RelatorioConsolidadoModeloTests
     }
 
     [Fact]
+    public void Record_do_RDO_do_modelo_nao_tem_ocorrencias_nem_observacoes()
+    {
+        var nomes = typeof(RdoDiaConsolidado).GetProperties().Select(p => p.Name).ToList();
+
+        Assert.DoesNotContain(nomes, n => n.Contains("Ocorrencia", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(nomes, n => n.Contains("Observac", StringComparison.OrdinalIgnoreCase));
+
+        // E em nenhum tipo alcancavel pelo modelo.
+        var todos = GrafoDeTipos()
+            .Where(t => t.Namespace == NamespaceDoModelo)
+            .SelectMany(t => t.GetProperties(BindingFlags.Public | BindingFlags.Instance))
+            .Select(p => p.Name)
+            .ToList();
+        Assert.DoesNotContain(todos, n => n.Contains("Ocorrencia", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(todos, n => n.Contains("Observac", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
     public void Nenhuma_chave_de_armazenamento_nem_url_no_modelo_de_fotos()
     {
         var nomes = typeof(FotoConsolidada).GetProperties().Select(p => p.Name).ToList();

@@ -501,8 +501,6 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
             rdo.ClimaTarde = Rdo.ClimaNublado;
             rdo.CondicaoTrabalho = Rdo.CondicaoParcial;
             rdo.Equipe = [new RdoEquipeItem("Pedreiro", 4), new RdoEquipeItem("Servente", 2)];
-            rdo.Ocorrencias = "Alagamento";
-            rdo.Observacoes = "Avisar cliente";
             d.Rdos.Semear(rdo);
             return Task.CompletedTask;
         });
@@ -516,8 +514,30 @@ public sealed class RelatorioConsolidadoTests : IClassFixture<ApiFactory>
         Assert.Equal(6, dia.TotalPessoas);
         Assert.Equal(2, dia.Equipe.Count);
         Assert.Equal("Concretagem da laje", dia.ServicosExecutados);
-        Assert.Equal("Alagamento", dia.Ocorrencias);
-        Assert.Equal("Avisar cliente", dia.Observacoes);
+    }
+
+    [Fact]
+    public async Task Ocorrencias_e_observacoes_do_RDO_nunca_chegam_ao_gerador_de_pdf()
+    {
+        const string marcadorOcorrencia = "OCORRENCIA-INTERNA-7731";
+        const string marcadorObservacao = "OBSERVACAO-INTERNA-9918";
+        var c = await CriarAsync(d =>
+        {
+            var rdo = NovoRdo(d.ObraId, new DateOnly(2026, 10, 15), "Concretagem da laje");
+            rdo.Ocorrencias = marcadorOcorrencia;
+            rdo.Observacoes = marcadorObservacao;
+            d.Rdos.Semear(rdo);
+            return Task.CompletedTask;
+        });
+
+        using var response = await c.Client.SendAsync(c.PedidoAdmin());
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var json = JsonSerializer.Serialize(c.D.Pdf.UltimoModelo);
+        Assert.Contains("Concretagem da laje", json); // o RDO entrou...
+        Assert.DoesNotContain(marcadorOcorrencia, json); // ...sem as anotacoes internas
+        Assert.DoesNotContain(marcadorObservacao, json);
+        Assert.DoesNotContain(marcadorOcorrencia, c.D.Logs.Logs.Single().Detalhes);
     }
 
     // ---------- Concorrencia e tempo ----------

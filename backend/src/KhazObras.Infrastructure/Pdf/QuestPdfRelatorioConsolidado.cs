@@ -430,8 +430,6 @@ public sealed class QuestPdfRelatorioConsolidado : IRelatorioConsolidadoPdf
 
                     bloco.Item().Text($"Total de pessoas: {dia.TotalPessoas}").FontSize(9);
                     Campo(bloco, "Serviços executados", dia.ServicosExecutados);
-                    Campo(bloco, "Ocorrências", dia.Ocorrencias);
-                    Campo(bloco, "Observações", dia.Observacoes);
                 });
             }
         }

@@ -120,8 +120,7 @@ public sealed record RdoDiaConsolidado(
     string Condicao,
     IReadOnlyList<RdoEquipeConsolidada> Equipe,
     int TotalPessoas,
-    string ServicosExecutados,
-    string? Ocorrencias,
-    string? Observacoes);
+    string ServicosExecutados);
+// De proposito SEM ocorrencias nem observacoes: sao anotacoes internas e o PDF pode ir ao cliente (decisao do dono, 21/12).
 
 public sealed record RdoEquipeConsolidada(string Funcao, int Quantidade);
