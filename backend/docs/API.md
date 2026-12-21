@@ -34,6 +34,7 @@ produção a rota responde 404. Não há Swagger UI nem Scalar, só o documento 
 14. [Módulo Estoque](#módulo-estoque)
     - 14b. [Módulo Próximas ações](#módulo-próximas-ações)
     - 14c. [Módulo RDO](#módulo-rdo) (diário de obra: só Admin/Master; o cliente não vê)
+    - 14d. [Módulo Relatório consolidado (PDF)](#módulo-relatório-consolidado-pdf) (PDF final da obra: só Admin/Master; nunca traz custo real nem margem)
 15. [Módulo Pipeline](#módulo-pipeline)
 16. [Módulo Notificações](#módulo-notificações)
 16b. [Módulo Administração](#módulo-administração) (empresa e equipe; troca da própria senha em [Usuários](#módulo-usuários))
@@ -2162,6 +2163,62 @@ obra nesta data." }`; vale também quando a duplicata só aparece na gravação,
 (inclusive ao repetir a chamada ou RDO de outra obra). Auditoria: `rdo_removido` (só o id).
 
 **Fora desta versão:** fotos no RDO (o relatório fotográfico já existe; pós-1.0.0), assinatura e PDF do RDO.
+
+---
+
+## Módulo Relatório consolidado (PDF)
+
+PDF único com todos os registros da obra, por seção (SPEC §7). Gerado **na hora**, nada é salvo no R2. **Somente Admin e Master**
+(`AdminOrMaster`): o cliente recebe o PDF entregue pelo engenheiro, por isso o conteúdo é só o que o cliente já pode ver. **O PDF nunca
+tem custo real nem margem** (nada de Rentabilidade, KPIs, custo por categoria, lançamentos do Financeiro): o modelo do documento é um
+conjunto de records próprio, sem nenhum tipo de custo (teste de reflexão em `RelatorioConsolidadoModeloTests`).
+
+### 1. Gerar o PDF
+**GET** `/obras/{obraId}/relatorio-consolidado` — Admin, Master. Sem parâmetros de query nem corpo.
+
+**200** `Content-Type: application/pdf`, corpo binário (começa com `%PDF-`). Cabeçalhos:
+
+| Cabeçalho | Valor |
+|---|---|
+| `Content-Disposition` | `attachment; filename="relatorio-consolidado-<slug>-<yyyy-MM-dd>.pdf"`. `<slug>` é o nome da obra só com `[a-z0-9-]` (sem acento, no máximo 60 caracteres; `obra` se não sobrar nada); a data é a de geração em São Paulo. O nome bruto da obra **nunca** vai ao cabeçalho. Só `filename` (ASCII), sem `filename*`. |
+| `Cache-Control` | `no-store` |
+| `X-Content-Type-Options` | `nosniff` |
+
+Seções, nesta ordem (seção sem dados mostra "Sem registros."; nunca é erro): **capa** (obra, endereço, situação, datas, valor contratado, data de
+geração, nome da empresa); **1. Resumo e avanço físico** (os mesmos números do dashboard do cliente); **2. Etapas**; **3. Medições** (status em
+português, datas de aprovação e NF, itens que o cliente já vê); **4. Contratos e pagamentos recebidos**; **5. Relatórios mensais** (**só os
+publicados**; o Markdown vira texto simples, HTML nunca é renderizado); **6. Relatório fotográfico** (por relatório mensal e por etapa, **imagens
+embutidas**, no máximo **60 fotos**; as demais entram só como lista de legendas com a nota "N fotos adicionais não incluídas"; foto que não
+pôde ser baixada, é maior que 4 MB ou não decodifica vira "legenda + (imagem indisponível)"); **7. Projetos e documentos técnicos** (lista,
+sem embutir arquivos); **8. Diário de obra (RDO)** (todos em ordem cronológica crescente; limite de **400**: acima disso entram os 400 mais
+recentes e uma nota). Rodapé em todas as páginas: nome da obra e "Página X de Y". Textos em português do Brasil; datas `dd/MM/yyyy`;
+moeda `R$ 1.234,56` (formato fixo, não depende do servidor).
+
+**Fora do PDF (pós-1.0.0):** Financeiro (custos), Rentabilidade, KPIs, Curva S, gráficos, assinatura digital, fotos de RDO, fornecedores,
+prestadores, estoque, pipeline, notificações. O PDF não é armazenado nem enviado por e-mail.
+
+**Erros** (todos sem corpo, exceto 429 e 504, que trazem `{ "message": "..." }` em português):
+
+| Status | Quando |
+|---|---|
+| **401** | Sem token, ou token de usuário que não existe mais (checado **antes** de gerar e de gravar a auditoria). |
+| **403** | Client (qualquer obra, inclusive a própria), sem corpo. |
+| **404** | Obra inexistente. |
+| **429** | Já há 2 PDFs sendo gerados nesta instância e a espera por uma vaga (5 s) acabou. Traz `Retry-After: 10`. A tela pode tentar de novo. |
+| **504** | A geração passou de 60 s (consultas, fotos e PDF). A tela pede para tentar de novo. |
+
+**Ordem dos checks:** obra 404 → acesso (`EnsureAccessAsync`, 403) → usuário do token 401 → vaga de geração 429 → leituras do banco, **todas
+presas a `obra_id`** → só então o R2 (fotos, uma por vez, nunca URL pública) → PDF (fora do thread da requisição) → auditoria.
+
+**Tamanho e tempo esperados:** poucos MB para uma obra típica (as fotos são reduzidas a ~144 dpi pelo QuestPDF); até algumas dezenas de MB
+com 60 fotos grandes. Memória: as imagens ficam em RAM durante a geração (teto de 4 MB por foto e 80 MB por geração, no máximo 2 gerações
+simultâneas). Uma obra grande pode levar dezenas de segundos: a tela precisa de carregamento longo e botão desabilitado enquanto gera.
+
+**Auditoria:** `relatorio_consolidado_gerado` (entidade `obra`, `entidadeId` = obra, ator = id do token), `detalhes` =
+`{ "secoes": ["capa","resumo","etapas","medicoes","contratos","relatorios_mensais","relatorio_fotografico","projetos_documentos","rdo"], "totalRdo": 12, "totalFotos": 40 }`
+(só nomes de seção e contagens; nunca conteúdo). Gravada depois de o PDF existir; 429, 504 e erros não geram registro.
+
+CORS: `Content-Disposition` e `Retry-After` são expostos ao navegador.
 
 ---
 

@@ -122,6 +122,26 @@ no painel), então o caminho mais simples e reproduzível é Docker. Foram adici
 **Revise os dois arquivos antes de publicar.** Eles não foram compilados no ambiente onde foram escritos (não há Docker
 nem `dotnet` lá): o primeiro build no Render é o teste. Se falhar, o log do build mostra o passo.
 
+**PDF consolidado (QuestPDF): fontes e bibliotecas no Docker.** O QuestPDF usa o SkiaSharp, que no Linux precisa de
+`libfontconfig1` e de fontes do sistema. O `backend/Dockerfile` ganhou uma camada própria na imagem de execução (antes de
+`USER app`): `apt-get update`, `apt-get install -y --no-install-recommends libfontconfig1 fonts-liberation` e limpeza das listas.
+O PDF usa a fonte padrão do QuestPDF (Lato, embutida no pacote; os acentos do português renderizam), então as fontes do sistema
+são só uma rede de segurança. **O Dockerfile continua nunca compilado**: o primeiro build no Render é o teste; se o PDF falhar com
+erro de biblioteca nativa (`libfontconfig`, `libSkiaSharp`), o log da requisição mostra qual faltou.
+
+**PDF consolidado: licença, memória e tempo.**
+
+- **Licença:** QuestPDF Community (grátis abaixo de US$ 1 milhão por ano de faturamento); o dono confirma que se aplica (CHANGELOG).
+- **Memória do plano:** a geração mantém as imagens em RAM (teto de 4 MB por foto e 80 MB por geração; até 2 gerações simultâneas,
+  então ~160 MB de fotos no pior caso, mais a decodificação e o PDF). O plano gratuito/Starter do Render (512 MB, conferir no painel)
+  é **apertado** para uma obra com 60 fotos grandes: se o serviço for reiniciado por falta de memória (OOM) ao gerar, suba de plano
+  ou reduza `MaxBytesTotalFotos`/`MaxGeracoesSimultaneas` em `RelatorioConsolidadoLimites`. Acompanhe o gráfico de memória do
+  serviço na primeira geração real.
+- **Tempo:** a API corta a geração em 60 s (resposta 504). O Render também tem um limite próprio de tempo de resposta por requisição
+  (conferir no painel); 60 s costuma caber. Um serviço do plano gratuito que estava dormindo leva dezenas de segundos para acordar:
+  gere o PDF com o serviço já acordado (`/healthcheck`).
+- **429:** com 2 PDFs em geração, o terceiro pedido espera 5 s e recebe 429 com `Retry-After: 10`.
+
 **Como a porta é lida.** O `Program.cs` não define porta nem `UseUrls`: o ASP.NET usa `ASPNETCORE_URLS`. O Render
 informa a porta na variável `PORT` e exige escutar em `0.0.0.0` (conferir no painel: o padrão costuma ser 10000). Por isso o
 `ENTRYPOINT` do Dockerfile monta `ASPNETCORE_URLS=http://0.0.0.0:${PORT:-8080}` na hora de subir. **Nenhuma mudança em
