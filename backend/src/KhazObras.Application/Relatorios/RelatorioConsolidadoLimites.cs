@@ -20,12 +20,16 @@ public static class RelatorioConsolidadoLimites
 
     /// <summary>
     /// Area maxima (largura x altura) de uma foto no PDF, em pixels (25 megapixels; cobre cameras de 24 MP). Decodificada ocupa
-    /// largura x altura x 4 bytes (25 MP = 100 MB por foto), o que mantem 2 geracoes simultaneas em ~200 MB de decodificacao.
+    /// largura x altura x 4 bytes (25 MP = 100 MB por foto): com 1 geracao por vez, ~100 MB de decodificacao (planos de 512 MB).
     /// </summary>
     public const long MaxPixelsFoto = 25_000_000;
 
-    /// <summary>Geracoes simultaneas na instancia (CPU e memoria).</summary>
-    public const int MaxGeracoesSimultaneas = 2;
+    /// <summary>
+    /// Geracoes simultaneas na instancia (CPU e memoria). 1 porque o plano do Render e de 512 MB (decisao do dono, 21/12/2026):
+    /// a segunda pessoa que pedir enquanto uma geracao roda espera <see cref="EsperaPorVaga"/> e recebe 429 com Retry-After.
+    /// Em plano maior, pode subir para 2.
+    /// </summary>
+    public const int MaxGeracoesSimultaneas = 1;
 
     /// <summary>Quanto uma requisicao espera por vaga antes de receber 429.</summary>
     public static readonly TimeSpan EsperaPorVaga = TimeSpan.FromSeconds(5);
