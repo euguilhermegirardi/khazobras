@@ -103,7 +103,7 @@ psql "$DATABASE_URL" -c "\dt"
 psql "$DATABASE_URL" -c "SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';"
 ```
 
-Esperado: lista de tabelas e contagem **22** (SPEC §9). Se a contagem diferir, compare com `\dt` antes de seguir.
+Esperado: lista de tabelas e contagem **23** (as 22 do SPEC §9 mais a tabela `rdo`, do script 012). Se a contagem diferir, compare com `\dt` antes de seguir.
 Ao terminar a sessão: `unset DATABASE_URL`.
 
 ---
@@ -132,8 +132,8 @@ erro de biblioteca nativa (`libfontconfig`, `libSkiaSharp`), o log da requisiç�
 **PDF consolidado: licença, memória e tempo.**
 
 - **Licença:** QuestPDF Community (grátis abaixo de US$ 1 milhão por ano de faturamento); o dono confirma que se aplica (CHANGELOG).
-- **Memória do plano:** a geração mantém as imagens em RAM (teto de 4 MB por foto e 80 MB por geração; até 2 gerações simultâneas,
-  então ~160 MB de fotos no pior caso, mais a decodificação e o PDF). O plano gratuito/Starter do Render (512 MB, conferir no painel)
+- **Memória do plano:** a geração mantém as imagens em RAM (teto de 4 MB por foto e 80 MB por geração; 1 geração por vez,
+  então ~80 MB de fotos no pior caso, mais a decodificação e o PDF). O plano gratuito/Starter do Render (512 MB, conferir no painel)
   é **apertado** para uma obra com 60 fotos grandes: se o serviço for reiniciado por falta de memória (OOM) ao gerar, suba de plano
   ou reduza `MaxBytesTotalFotos`/`MaxGeracoesSimultaneas` em `RelatorioConsolidadoLimites`. Acompanhe o gráfico de memória do
   serviço na primeira geração real.
@@ -145,18 +145,17 @@ erro de biblioteca nativa (`libfontconfig`, `libSkiaSharp`), o log da requisiç�
   **Pior caso:** um JPEG progressivo (ou 4:4:4/CMYK) de 25 MP guarda também os coeficientes da imagem inteira (cerca de
   2 bytes por pixel por componente), então uma única foto assim pode chegar a **250 a 300 MB** decodificada (segundo a
   revisão de segurança; estimativa, nunca medida).
-- **Recomendação firme para planos de 512 MB:** use `MaxGeracoesSimultaneas = 1` (padrão do código continua 2, para planos
-  maiores). Se a memória ainda estourar, baixe `MaxPixelsFoto`.
-- **Ajuste (decisão do dono, padrão NÃO alterado):** em
-  `backend/src/KhazObras.Application/Relatorios/RelatorioConsolidadoLimites.cs`, `MaxGeracoesSimultaneas = 1` (a segunda
-  pessoa recebe 429 com `Retry-After`); também dá para baixar `MaxPixelsFoto` (hoje 25_000_000) ou `MaxBytesTotalFotos`.
+- **Decisão do dono (21/12/2026): `MaxGeracoesSimultaneas = 1` é o padrão do código**, pensado para planos de 512 MB. Se a memória
+  ainda estourar, baixe `MaxPixelsFoto`. Em plano maior, dá para subir para 2.
+- **Onde ajustar:** `backend/src/KhazObras.Application/Relatorios/RelatorioConsolidadoLimites.cs` (a segunda pessoa que pedir
+  enquanto uma geração roda recebe 429 com `Retry-After`); também dá para baixar `MaxPixelsFoto` (hoje 25_000_000) ou `MaxBytesTotalFotos`.
 - **O que monitorar no Render na primeira geração real:** (1) o gráfico de **memória** do serviço durante a geração, com uma obra
   de ~60 fotos; (2) os **eventos do serviço** por reinícios com "Out of memory"; (3) no log, os avisos "foto(s) sem imagem" e
   "passou do tempo máximo"; (4) as respostas **504** (passou de 60 s) e **429** (já há gerações em andamento).
 - **Tempo:** a API corta a geração em 60 s (resposta 504). O Render também tem um limite próprio de tempo de resposta por requisição
   (conferir no painel); 60 s costuma caber. Um serviço do plano gratuito que estava dormindo leva dezenas de segundos para acordar:
   gere o PDF com o serviço já acordado (`/healthcheck`).
-- **429:** com 2 PDFs em geração, o terceiro pedido espera 5 s e recebe 429 com `Retry-After: 10`.
+- **429:** com 1 PDF em geração, o pedido seguinte espera 5 s e recebe 429 com `Retry-After: 10`.
 
 **Como a porta é lida.** O `Program.cs` não define porta nem `UseUrls`: o ASP.NET usa `ASPNETCORE_URLS`. O Render
 informa a porta na variável `PORT` e exige escutar em `0.0.0.0` (conferir no painel: o padrão costuma ser 10000). Por isso o

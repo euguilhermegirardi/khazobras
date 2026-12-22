@@ -260,7 +260,7 @@ public sealed class RelatorioConsolidadoUtilitariosTests
         var padrao = RelatorioConsolidadoLimitador.Padrao();
         Assert.Equal(TimeSpan.FromSeconds(5), padrao.Espera);
         Assert.Equal(TimeSpan.FromSeconds(60), padrao.TempoMaximo);
-        Assert.Equal(2, RelatorioConsolidadoLimites.MaxGeracoesSimultaneas);
+        Assert.Equal(1, RelatorioConsolidadoLimites.MaxGeracoesSimultaneas);
         Assert.Equal(60, RelatorioConsolidadoLimites.MaxFotos);
         Assert.Equal(400, RelatorioConsolidadoLimites.MaxRdos);
     }
